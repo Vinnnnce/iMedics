@@ -6,10 +6,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
-  const fns = ["findFirst", "findMany", "create", "update", "updateMany"] as const;
+  const fns = ["findUnique", "findFirst", "findMany", "create", "update", "updateMany"] as const;
   const make = () => Object.fromEntries(fns.map((f) => [f, vi.fn()]));
   return {
     prisma: {
+      labStaffProfile: make(),
       facilityStaff: make(),
       breakGlassAccess: make(),
       staffPatientAccess: make(),

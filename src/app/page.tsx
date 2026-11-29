@@ -2,12 +2,22 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { ImedicsHomepage } from "@/components/home/imedics-homepage";
+import { siteUrl } from "@/lib/site-url";
 import { getHomepageData } from "@/lib/home/home-data";
 
 export const metadata: Metadata = {
-  title: "Medic1905 — Healthcare, all in one place",
+  title: "Medic1905 — Connected Healthcare. Smarter Decisions. Better Outcomes.",
   description:
-    "Discover medical resources, explore healthcare services, and find the information you need to take your next step with confidence.",
+    "Medic1905 connects patients, doctors, hospitals, laboratories, diagnostic centres and pharmacies through one intelligent healthcare ecosystem.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Medic1905",
+    title: "Medic1905 — Connected Healthcare",
+    description:
+      "One intelligent healthcare ecosystem for patients, doctors, hospitals, laboratories, diagnostic centres and pharmacies.",
+    images: [{ url: "/home/hero-consultation.jpg", alt: "A doctor speaking with a patient during a video consultation" }],
+  },
 };
 
 export default async function HomePage() {
@@ -17,13 +27,24 @@ export default async function HomePage() {
   // existing role-based entry into the application, unchanged.
   if (!user) {
     const home = await getHomepageData();
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Medic1905",
+      url: siteUrl(),
+      logo: `${siteUrl()}/medic1905-logo.png`,
+      email: "support@medic1905.com",
+    };
     return (
+      <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <ImedicsHomepage
         topDoctors={home.topDoctors}
         topFacilities={home.topFacilities}
         carouselAds={home.carouselAds}
         bannerAd={home.bannerAd}
       />
+      </>
     );
   }
 

@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { PublicEntryLink as Link } from "@/components/shared/public-entry-link";
 import {
   ArrowRight, ArrowUpRight, Building2, Calendar, ChevronDown, FlaskConical,
-  HeartPulse, Mail, Menu, Mic, Moon, Newspaper, Pill,
-  ShieldCheck, Smartphone, Sparkles, Star, Sun, X, type LucideIcon,
+  HeartPulse, Mail, Mic, Newspaper, Pill,
+  Star, type LucideIcon,
 } from "lucide-react";
-import { useTheme } from "@/components/theme-provider";
+import { SiteHeader } from "@/components/home/site-header";
+import { SiteFooter } from "@/components/home/site-footer";
+import { EcosystemSection, FinalCta, Hero, PlatformShowcase, TrustSection } from "@/components/home/home-sections";
 import { HomeAdsCarousel } from "@/components/home/home-ads-carousel";
 import { HomeSingleAdBanner } from "@/components/home/home-single-ad-banner";
 import { IMEDICS_ICONS } from "@/components/home/imedics-icons";
 import {
   IMEDICS_AUDIENCES, IMEDICS_BENEFITS, IMEDICS_CONTACT, IMEDICS_FAQS,
-  IMEDICS_FEATURED_PANEL, IMEDICS_FOOTER_LINKS, IMEDICS_HOW_IT_WORKS_STEPS,
-  IMEDICS_NAV_LINKS, IMEDICS_SERVICE_CARDS,
+  IMEDICS_FEATURED_PANEL, IMEDICS_HOW_IT_WORKS_STEPS,
+  IMEDICS_SERVICE_CARDS,
   type ImedicsServiceCard, type ImedicsHomeSlide,
 } from "@/lib/home/imedics-home-content";
 
@@ -26,8 +27,6 @@ export interface ImedicsHomeAd {
   linkUrl?: string | null;
 }
 
-const PRIMARY_NAV_LINKS = IMEDICS_NAV_LINKS.filter((link) => !link.compactOnly);
-const MORE_NAV_LINKS = IMEDICS_NAV_LINKS.filter((link) => link.compactOnly);
 
 export interface TopRatedDoctor {
   id: string;
@@ -170,19 +169,6 @@ function RatingGroup({
   );
 }
 
-function BrandMark({ className }: { className?: string }) {
-  return (
-    <Image
-      src="/medic1905-logo.png"
-      alt="Medic1905"
-      width={465}
-      height={180}
-      priority
-      className={`w-auto dark:rounded-lg dark:bg-white dark:p-1.5 dark:shadow-sm ${className ?? "h-9"}`}
-    />
-  );
-}
-
 function ServiceCard({ card }: { card: ImedicsServiceCard }) {
   const Icon = IMEDICS_ICONS[card.icon];
 
@@ -271,27 +257,6 @@ export function ImedicsHomepage({
   carouselAds?: ImedicsHomeAd[];
   bannerAd?: ImedicsHomeAd | null;
 }) {
-  const { theme, toggleTheme } = useTheme();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!moreOpen) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Node && !moreMenuRef.current?.contains(event.target)) setMoreOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMoreOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [moreOpen]);
-
   const adSlides: ImedicsHomeSlide[] | undefined = carouselAds
     ? carouselAds.map((ad, index) => ({
         id: `ad-${index}`,
@@ -306,222 +271,15 @@ export function ImedicsHomepage({
 
   return (
     <div className="im-mono flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between gap-3 px-3 sm:gap-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="flex shrink-0 items-center rounded-xl transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            aria-label="Medic1905 home"
-          >
-            <BrandMark className="h-8 sm:h-9" />
-          </Link>
-
-          <nav className="hidden items-center gap-0.5 rounded-full border border-border/70 bg-card/70 p-1 lg:flex" aria-label="Primary">
-            {PRIMARY_NAV_LINKS.map((link) => (
-              <Link
-                key={link.href + link.label}
-                href={link.href}
-                aria-current={link.href === "/" ? "page" : undefined}
-                className={`whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                  link.href === "/" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <div className="relative" ref={moreMenuRef}>
-              <button
-                type="button"
-                onClick={() => setMoreOpen((open) => !open)}
-                aria-expanded={moreOpen}
-                aria-controls="im-desktop-more-menu"
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                More
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-              {moreOpen && (
-                <div
-                  id="im-desktop-more-menu"
-                  className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-border bg-background p-2 shadow-xl"
-                >
-                  {MORE_NAV_LINKS.map((link) => (
-                    <Link
-                      key={link.href + link.label}
-                      href={link.href}
-                      onClick={() => setMoreOpen(false)}
-                      className="block rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-              data-testid="button-home-theme-toggle"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {theme === "dark" ? (
-                <Sun className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Moon className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-
-            <Link
-              href="/auth/login"
-              data-testid="link-home-login"
-              className="hidden h-10 items-center rounded-full border border-border px-4 text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex"
-            >
-              Log in
-            </Link>
-
-            <Link
-              href="/auth/signup"
-              data-testid="link-home-signup"
-              className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-foreground px-3 text-xs font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 sm:text-sm"
-            >
-              Sign up
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-expanded={menuOpen}
-              aria-controls="im-mobile-menu"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              data-testid="button-home-mobile-menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
-            >
-              {menuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {menuOpen && (
-          <nav
-            id="im-mobile-menu"
-            aria-label="Mobile"
-            className="border-t border-border bg-background px-4 py-3 lg:hidden"
-          >
-            <ul className="flex flex-col">
-              {IMEDICS_NAV_LINKS.map((link) => (
-                <li key={link.href + link.label}>
-                  <Link
-                    href={link.href}
-                    onClick={() => setMenuOpen(false)}
-                    className="block rounded-lg px-2 py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
-              <Link
-                href="/auth/login"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-full border border-border px-4 py-2.5 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Log in
-              </Link>
-
-              <Link
-                href="/auth/signup"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-full bg-foreground px-4 py-2.5 text-center text-sm font-semibold text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Sign up
-              </Link>
-            </div>
-          </nav>
-        )}
-      </header>
+      <SiteHeader />
 
       <main className="flex-1 pb-20">
-        {/* Beeline-style hero: large headline, concise value proposition, two actions */}
-        <section
-          aria-labelledby="welcome-heading"
-          className="mx-auto w-full max-w-7xl px-4 pb-10 pt-10 lg:px-8 lg:pt-16"
-        >
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Healthcare, organised in one place
-              </span>
-
-              <h1
-                id="welcome-heading"
-                className="mt-4 text-4xl font-extrabold leading-[1.08] tracking-tight md:text-5xl xl:text-6xl"
-              >
-                Find care.
-                <br />
-                Book visits.
-                <br />
-                Manage health.
-              </h1>
-
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-                Medic1905 connects you with verified doctors, hospitals, laboratories, diagnostic
-                centres and pharmacies. Discover providers, book appointments, and follow results,
-                prescriptions and your case file in one secure place.
-              </p>
-
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/doctors"
-                  data-testid="link-hero-find-doctor"
-                  className="rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Find a doctor
-                </Link>
-
-                <Link
-                  href="/facilities"
-                  className="rounded-full border border-border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Explore facilities
-                </Link>
-
-                <Link
-                  href="/auth/signup"
-                  className="rounded-full px-6 py-3 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Create a free account
-                </Link>
-              </div>
-            </div>
-
-            <div className="relative mx-auto aspect-4/3 w-full max-w-xl overflow-hidden rounded-3xl border border-border lg:aspect-4/5">
-              <Image
-                src="/home/hero-consultation.jpg"
-                alt="A doctor speaking with a patient during a video consultation"
-                fill
-                priority
-                sizes="(max-width: 1024px) 90vw, 45vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </section>
+        <Hero />
 
         {/* Quick category tiles — similar to the reference page's grouped entry points */}
         <section
           aria-labelledby="quick-links-heading"
-          className="mx-auto w-full max-w-7xl px-4 lg:px-8"
+          className="mx-auto w-full max-w-7xl px-4 pt-16 lg:px-8"
         >
           <h2 id="quick-links-heading" className="sr-only">
             Quick links
@@ -534,7 +292,6 @@ export function ImedicsHomepage({
               href="/facilities"
               cta="Explore care"
               icon={HeartPulse}
-              wide
             />
 
             <PromoTile
@@ -572,6 +329,9 @@ export function ImedicsHomepage({
           <HomeSingleAdBanner ad={bannerAd} />
         </div>
 
+        <EcosystemSection />
+        <PlatformShowcase />
+
         {/* Services */}
         <section
           id="services"
@@ -593,7 +353,7 @@ export function ImedicsHomepage({
             </div>
 
             <Link
-              href="/services"
+              href="#platform"
               className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
             >
               See all services
@@ -903,44 +663,8 @@ export function ImedicsHomepage({
           </div>
         </section>
 
-        {/* App download — reference-style callout */}
-        <section
-          aria-labelledby="app-heading"
-          className="mx-auto w-full max-w-7xl px-4 pt-16 lg:px-8"
-        >
-          <div className="grid items-center gap-6 rounded-3xl border border-border bg-card p-6 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
-            <div>
-              <h2
-                id="app-heading"
-                className="text-2xl font-bold tracking-tight md:text-3xl"
-              >
-                Everything under control in the app
-              </h2>
-
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Book appointments, follow results, manage prescriptions and keep your health records
-                organised wherever you are.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/app"
-                className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <Smartphone className="h-4 w-4" aria-hidden="true" />
-                Download app
-              </Link>
-
-              <Link
-                href="/help"
-                className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Learn more
-              </Link>
-            </div>
-          </div>
-        </section>
+        <TrustSection />
+        <FinalCta />
 
         {/* Contact */}
         <section
@@ -987,50 +711,7 @@ export function ImedicsHomepage({
         </section>
       </main>
 
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4 lg:px-8">
-          <div>
-            <div className="flex items-center gap-2">
-              <BrandMark className="h-9" />
-            </div>
-
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              A healthcare platform, not a medical provider. Doctors and facilities are responsible
-              for clinical decisions; AI content is informational only.
-            </p>
-
-            <p className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Secure records · role-based access · full audit trail
-            </p>
-          </div>
-
-          {IMEDICS_FOOTER_LINKS.map((group) => (
-            <nav key={group.heading} aria-label={group.heading}>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {group.heading}
-              </h3>
-
-              <ul className="mt-4 space-y-2.5">
-                {group.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
-
-        <div className="border-t border-border px-4 py-5 text-center text-xs text-muted-foreground lg:px-8">
-          © 2026 Medic1905. All rights reserved.
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

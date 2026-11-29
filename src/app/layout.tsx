@@ -7,6 +7,7 @@ import "./globals.css";
 import "./experience.css";
 import { Navbar } from "@/components/layout/navbar";
 import { ThemeProvider } from "@/components/theme-provider";
+import { siteUrl } from "@/lib/site-url";
 import { MeProvider } from "@/lib/use-me";
 import { getNavMe } from "@/lib/me";
 import { CookiePreferences } from "@/components/legal/cookie-preferences";
@@ -22,6 +23,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "Medic1905 — Nigeria 1st Telemedicine",
   description: "Connect with doctors, hospitals, diagnostic centres and laboratories anywhere nationwide. Get AI-powered health insights.",
 };
