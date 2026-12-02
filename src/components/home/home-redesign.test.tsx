@@ -1,12 +1,13 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import {
   IMEDICS_ECOSYSTEM_NODES, IMEDICS_PLATFORM_MODULES, IMEDICS_SERVICE_MENU, IMEDICS_SITE_FOOTER,
   IMEDICS_TRUST_PILLARS,
 } from "@/lib/home/imedics-home-content";
 
+vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ theme: "light", toggleTheme: () => undefined }) }));
 
 import { SiteHeader } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";

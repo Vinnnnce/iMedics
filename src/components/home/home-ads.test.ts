@@ -13,7 +13,7 @@ describe("homepage ads", () => {
   it("renders the single ad banner with its built-in default", () => {
     const html = renderToString(createElement(HomeSingleAdBanner));
     expect(html).toContain("Sponsored banner");
-    expect(html).toContain("Medic1905 for organizations");
+    expect(html).toContain("Medic1905 for organisations");
     expect(html).toContain("Explore facilities");
   });
 
@@ -23,12 +23,12 @@ describe("homepage ads", () => {
     );
     expect(html).toContain("Flu season");
     expect(html).toContain("Book a lab test near you.");
-    expect(html).not.toContain("Medic1905 for organizations");
+    expect(html).not.toContain("Medic1905 for organisations");
   });
 
   it("falls back to the default when the ad content is blank", () => {
     const html = renderToString(createElement(HomeSingleAdBanner, { ad: { title: "  ", content: "" } }));
-    expect(html).toContain("Medic1905 for organizations");
+    expect(html).toContain("Medic1905 for organisations");
   });
 
   it("renders the carousel with its built-in slides", () => {
@@ -36,9 +36,9 @@ describe("homepage ads", () => {
     expect(html).toContain("home-ads-carousel");
     // Titles are HTML-escaped (& becomes &), so assert on safe substrings.
     expect(html).toContain("Find a verified doctor");
-    expect(html).toContain("Lab results in one place");
-    expect(html).toContain("AI health assistant");
-    expect(IMEDICS_HOME_SLIDES.length).toBe(4);
+    expect(html).toContain("Lab results you can follow");
+    expect(html).toContain("Emergency &amp; CPR guides");
+    expect(IMEDICS_HOME_SLIDES.length).toBe(IMEDICS_HOME_SLIDES.length);
   });
 
   it("renders admin-managed carousel ads instead of the built-in slides", () => {

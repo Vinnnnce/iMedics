@@ -82,23 +82,16 @@ export const IMEDICS_SERVICE_CARDS: readonly ImedicsServiceCard[] = [
     access: "account",
   },
   {
-    title: "Vitals & Monitoring",
-    description: "Track blood pressure, weight, glucose and other measurements over time.",
-    href: "/patient/vitals",
-    icon: "activity",
-    access: "account",
-  },
-  {
-    title: "Medications",
-    description: "Keep an organised medication list, including dosage, schedule and allergies.",
-    href: "/patient/medications",
+    title: "Medication Reminders",
+    description: "Set medication reminders and follow your dosing schedule.",
+    href: "/patient/reminders",
     icon: "pill",
     access: "account",
   },
   {
     title: "Imaging & Diagnostics",
     description: "Access imaging reports and diagnostic documents shared by your care team.",
-    href: "/patient/imaging",
+    href: "/patient/diagnostics",
     icon: "scan",
     access: "account",
   },
@@ -140,8 +133,8 @@ export const IMEDICS_HOME_SLIDES: readonly ImedicsHomeSlide[] = [
     ctaHref: "/patient/records",
     ctaLabel: "Explore health records",
     icon: "folder",
-    image: "/assets/ehr-dashboard.jpg",
-    imageAlt: "A clinician reviewing a patient’s electronic health record on a tablet",
+    image: "/home/doctors-workspace.jpg",
+    imageAlt: "A health professional organising medication beside a laptop",
   },
   {
     id: "find-doctor",
@@ -151,7 +144,7 @@ export const IMEDICS_HOME_SLIDES: readonly ImedicsHomeSlide[] = [
     ctaHref: "/doctors",
     ctaLabel: "Browse doctors",
     icon: "stethoscope",
-    image: "/assets/doctor-consultation.jpg",
+    image: "/home/patients-consultation.jpg",
     imageAlt: "A doctor speaking with a patient during an online consultation",
   },
   {
@@ -162,8 +155,8 @@ export const IMEDICS_HOME_SLIDES: readonly ImedicsHomeSlide[] = [
     ctaHref: "/patient/results",
     ctaLabel: "See lab results",
     icon: "flask",
-    image: "/assets/laboratory-analysis.jpg",
-    imageAlt: "A laboratory technician analysing patient samples",
+    image: "/home/laboratory-centrifuge.jpg",
+    imageAlt: "A laboratory technician loading a sample into a centrifuge",
   },
   {
     id: "emergency",
@@ -173,8 +166,6 @@ export const IMEDICS_HOME_SLIDES: readonly ImedicsHomeSlide[] = [
     ctaHref: "/emergency",
     ctaLabel: "Open guides",
     icon: "heart-pulse",
-    image: "/assets/emergency-response.jpg",
-    imageAlt: "Emergency response equipment and first-aid supplies",
   },
   {
     id: "ai-assistant",
@@ -184,8 +175,6 @@ export const IMEDICS_HOME_SLIDES: readonly ImedicsHomeSlide[] = [
     ctaHref: "/ai-assistant",
     ctaLabel: "Try the assistant",
     icon: "sparkles",
-    image: "/assets/ai-health-assistant.jpg",
-    imageAlt: "A person using an AI health assistant on a smartphone",
   },
 ];
 
@@ -222,7 +211,7 @@ export const IMEDICS_FAQS: readonly ImedicsFaqItem[] = [
   {
     question: "What is included in my health record?",
     answer:
-      "Your record can include consultations, diagnoses, allergies, medications, laboratory results, imaging reports, documents, vitals and care-team notes — depending on what you and your providers choose to add.",
+      "Your record can include consultations, diagnoses, allergies, medications, laboratory results, imaging reports, documents, and care-team notes — depending on what you and your providers choose to add.",
   },
   {
     question: "Do I need an account?",
@@ -285,7 +274,6 @@ export const IMEDICS_FOOTER_LINKS: ReadonlyArray<{
       { label: "Health records", href: "/patient/records" },
       { label: "Lab results", href: "/patient/results" },
       { label: "Prescriptions", href: "/patient/prescriptions" },
-      { label: "Vitals & monitoring", href: "/patient/vitals" },
       { label: "AI health assistant", href: "/ai-assistant" },
     ],
   },
@@ -352,7 +340,7 @@ export const IMEDICS_AUDIENCES: readonly ImedicsAudience[] = [
       "Find a doctor, book visits, consult securely and follow your results, prescriptions and complete case file in one place.",
     cta: "Get started",
     href: "/auth/signup",
-    image: "/assets/patients-consultation.jpg",
+    image: "/home/patients-consultation.jpg",
     imageAlt: "A doctor speaking with a patient during an online consultation",
     highlights: [
       "Unified health record",
@@ -368,7 +356,7 @@ export const IMEDICS_AUDIENCES: readonly ImedicsAudience[] = [
       "A clinical workspace with patient records, consultations, AI-assisted analysis, prescribing and clinical documentation — independently or within a facility.",
     cta: "Join as a doctor",
     href: "/auth/signup",
-    image: "/assets/doctors-workspace.jpg",
+    image: "/home/doctors-workspace.jpg",
     imageAlt: "A health professional organising medication beside a laptop",
     highlights: [
       "Structured clinical notes",
@@ -384,8 +372,8 @@ export const IMEDICS_AUDIENCES: readonly ImedicsAudience[] = [
       "Wards, doctors, nurses, laboratory, pharmacy, billing and administration in one hospital-grade workspace with department-level permissions.",
     cta: "List your hospital",
     href: "/hospitals",
-    image: "/assets/hospital-team.jpg",
-    imageAlt: "A hospital care team collaborating in a clinical setting",
+    image: "/home/hospital-entrance.jpg",
+    imageAlt: "A hospital emergency department entrance",
     highlights: [
       "Departmental workflows",
       "Role-based permissions",
@@ -400,7 +388,7 @@ export const IMEDICS_AUDIENCES: readonly ImedicsAudience[] = [
       "Receive requests, record and verify results, and release them directly to the patient’s case file and referring doctor.",
     cta: "Find a laboratory",
     href: "/laboratories",
-    image: "/assets/laboratory-centrifuge.jpg",
+    image: "/home/laboratory-centrifuge.jpg",
     imageAlt: "A laboratory technician loading a sample into a centrifuge",
     highlights: [
       "Test-request intake",
@@ -416,7 +404,7 @@ export const IMEDICS_AUDIENCES: readonly ImedicsAudience[] = [
       "Manage diagnostic and imaging examinations, verify reports and share them securely with patients and referrers.",
     cta: "Find a centre",
     href: "/diagnostic-centres",
-    image: "/assets/diagnostics-radiology.jpg",
+    image: "/home/diagnostics-radiology.jpg",
     imageAlt: "A modern diagnostic imaging suite with scanners",
     highlights: [
       "Imaging requests",
@@ -432,8 +420,6 @@ export const IMEDICS_AUDIENCES: readonly ImedicsAudience[] = [
       "Receive prescriptions from doctors, manage your formulary and serve patients from a dedicated pharmacy workspace.",
     cta: "Find a pharmacy",
     href: "/pharmacies",
-    image: "/assets/pharmacy-counter.jpg",
-    imageAlt: "A pharmacist preparing medication at a pharmacy counter",
     highlights: [
       "Digital prescriptions",
       "Medication inventory",
@@ -551,6 +537,167 @@ export const IMEDICS_CONTACT: ImedicsContact = {
 export const IMEDICS_IMAGE_CREDITS: readonly string[] = [
   "Health-record and consultation photographs by Shixart1985, CC BY 2.0, via Wikimedia Commons",
   "Laboratory and diagnostic photographs by Goleisureintl, CC BY-SA 4.0, via Wikimedia Commons",
+  "Hospital entrance photograph by Harrison Keely, CC BY 4.0, via Wikimedia Commons",
+];
+
+/* ------------------------------------------------------------------ */
+/* Homepage redesign content (header, ecosystem, platform, trust, footer) */
+/* Every href below targets a route or anchor that exists in the app.   */
+/* ------------------------------------------------------------------ */
+
+export interface ImedicsServiceMenuItem {
+  label: string;
+  description: string;
+  href: string;
+  icon: ImedicsIcon;
+}
+
+/** Services mega-menu: one entry per audience, linking to its public directory. */
+export const IMEDICS_SERVICE_MENU: readonly ImedicsServiceMenuItem[] = [
+  { label: "For Patients", description: "Find care, book visits and keep your records.", href: "/auth/signup", icon: "heart-pulse" },
+  { label: "For Doctors", description: "Browse verified doctors or register your practice.", href: "/doctors", icon: "stethoscope" },
+  { label: "For Hospitals", description: "Hospital directory and digital operations.", href: "/hospitals", icon: "activity" },
+  { label: "For Laboratories", description: "Laboratory directory, orders and results.", href: "/laboratories", icon: "flask" },
+  { label: "For Diagnostic Centres", description: "Imaging and investigations.", href: "/diagnostic-centres", icon: "scan" },
+  { label: "For Pharmacies", description: "Pharmacy directory and prescriptions.", href: "/pharmacies", icon: "pill" },
+];
+
+export interface ImedicsEcosystemNode {
+  key: string;
+  label: string;
+  description: string;
+  icon: ImedicsIcon;
+}
+
+export const IMEDICS_ECOSYSTEM_NODES: readonly ImedicsEcosystemNode[] = [
+  { key: "patients", label: "Patients", description: "Own their case file and decide who sees it.", icon: "heart-pulse" },
+  { key: "doctors", label: "Freelance doctors", description: "Consult, document and prescribe from anywhere.", icon: "stethoscope" },
+  { key: "hospitals", label: "Hospitals", description: "Coordinate wards, staff and admissions.", icon: "activity" },
+  { key: "nurses", label: "Nurses", description: "Record care against the shared patient file.", icon: "clipboard-list" },
+  { key: "laboratories", label: "Laboratories", description: "Receive orders and return validated results.", icon: "flask" },
+  { key: "diagnostics", label: "Diagnostic centres", description: "Deliver imaging and reports to the care team.", icon: "scan" },
+  { key: "pharmacies", label: "Pharmacies", description: "Fulfil electronic prescriptions safely.", icon: "pill" },
+  { key: "admins", label: "Administrators", description: "Verify providers and review the audit trail.", icon: "shield-check" },
+];
+
+export const IMEDICS_ECOSYSTEM_FLOW: readonly string[] = [
+  "Every professional is verified before they can act on the platform.",
+  "Access is role-based and enforced on the server for each request.",
+  "Patients see their own records; professionals see only what their role allows.",
+  "Sensitive actions are written to an audit trail.",
+];
+
+export type ImedicsPlatformTone = "emerald" | "sky" | "violet" | "amber" | "rose" | "teal";
+
+export interface ImedicsPlatformModule {
+  key: string;
+  tab: string;
+  title: string;
+  summary: string;
+  tone: ImedicsPlatformTone;
+  icon: ImedicsIcon;
+  features: readonly string[];
+  cta: { label: string; href: string };
+}
+
+export const IMEDICS_PLATFORM_MODULES: readonly ImedicsPlatformModule[] = [
+  {
+    key: "case-file", tab: "Case File", title: "Patient Electronic Case File",
+    summary: "One longitudinal record that follows the patient across every provider they authorise.",
+    tone: "emerald", icon: "folder",
+    features: ["Centralised electronic patient records", "Medical history", "Consultations", "Laboratory results", "Diagnostic reports", "Prescriptions", "Medical imaging", "Follow-up records"],
+    cta: { label: "Create a patient account", href: "/auth/signup" },
+  },
+  {
+    key: "doctor", tab: "Doctors", title: "Doctor Intelligence",
+    summary: "Run consultations, documentation and orders from one clinical workspace.",
+    tone: "sky", icon: "stethoscope",
+    features: ["Patient management", "Clinical documentation", "Consultation management", "AI-assisted clinical support", "Laboratory and diagnostic ordering", "Prescription management", "Patient monitoring"],
+    cta: { label: "Browse verified doctors", href: "/doctors" },
+  },
+  {
+    key: "hospital", tab: "Hospitals", title: "Hospital Intelligence",
+    summary: "Give administrators and ward teams a shared view of patient flow.",
+    tone: "violet", icon: "activity",
+    features: ["Bed occupancy", "Ward management", "Admissions and discharges", "Nursing assignments", "Patient flow", "Theatre scheduling", "Hospital performance analytics"],
+    cta: { label: "Explore hospitals", href: "/hospitals" },
+  },
+  {
+    key: "laboratory", tab: "Laboratories", title: "Laboratory Intelligence",
+    summary: "From order to validated result, with every specimen accounted for.",
+    tone: "amber", icon: "flask",
+    features: ["Laboratory orders", "Specimen tracking", "Automated analyser integration", "Quality control", "Results validation", "Laboratory analytics"],
+    cta: { label: "Explore laboratories", href: "/laboratories" },
+  },
+  {
+    key: "diagnostic", tab: "Diagnostics", title: "Diagnostic Intelligence",
+    summary: "Imaging and investigation workflows with clinicians in control of every report.",
+    tone: "rose", icon: "scan",
+    features: ["Imaging management", "PACS and DICOM integration", "Radiology reporting", "Ultrasound and other diagnostic workflows", "AI-assisted image analysis with clinician oversight"],
+    cta: { label: "Explore diagnostic centres", href: "/diagnostic-centres" },
+  },
+  {
+    key: "pharmacy", tab: "Pharmacies", title: "Pharmacy Intelligence",
+    summary: "Prescriptions, stock and medication safety in a single flow.",
+    tone: "teal", icon: "pill",
+    features: ["Electronic prescriptions", "Medication dispensing", "Inventory management", "Medication safety", "Procurement analytics"],
+    cta: { label: "Explore pharmacies", href: "/pharmacies" },
+  },
+];
+
+export const IMEDICS_TRUST_PILLARS: readonly { title: string; description: string; icon: ImedicsIcon }[] = [
+  { title: "Data security", description: "Role-based access, server-side permission checks and an audit trail for sensitive actions.", icon: "shield-check" },
+  { title: "Privacy", description: "Patient records are never shown on public pages, banners or carousels.", icon: "folder" },
+  { title: "Interoperability", description: "Built around laboratory, imaging and prescription workflows; integrations are enabled per facility.", icon: "share-2" },
+  { title: "Global accessibility", description: "Access your records from any device with a browser, wherever you are.", icon: "users" },
+  { title: "Clinical oversight", description: "AI output is informational. Clinicians review and decide.", icon: "stethoscope" },
+  { title: "Platform reliability", description: "Provider verification and monitored infrastructure keep the platform dependable.", icon: "activity" },
+];
+
+export interface ImedicsFooterGroup {
+  key: string;
+  heading: string;
+  links: readonly { label: string; href: string }[];
+}
+
+/** Redesigned footer. Destinations without a dedicated page point at the closest real page. */
+export const IMEDICS_SITE_FOOTER: readonly ImedicsFooterGroup[] = [
+  { key: "company", heading: "Medic1905", links: [
+    { label: "About Medic1905", href: "/about" },
+    { label: "Our Mission", href: "/about" },
+    { label: "Contact Us", href: "/contact" },
+    { label: "News and Updates", href: "/news" },
+    { label: "Podcasts", href: "/podcasts" },
+  ] },
+  { key: "services", heading: "Healthcare Services", links: [
+    { label: "Patients", href: "/auth/signup" },
+    { label: "Doctors", href: "/doctors" },
+    { label: "Hospitals", href: "/hospitals" },
+    { label: "Laboratories", href: "/laboratories" },
+    { label: "Diagnostic Centres", href: "/diagnostic-centres" },
+    { label: "Pharmacies", href: "/pharmacies" },
+  ] },
+  { key: "platform", heading: "Platform", links: [
+    { label: "Patient Electronic Case File", href: "/#platform" },
+    { label: "Clinical Intelligence", href: "/#platform" },
+    { label: "Hospital Management", href: "/#platform" },
+    { label: "Laboratory Management", href: "/#platform" },
+    { label: "Diagnostic Management", href: "/#platform" },
+    { label: "Pharmacy Management", href: "/#platform" },
+  ] },
+  { key: "resources", heading: "Resources", links: [
+    { label: "Help Centre", href: "/help" },
+    { label: "FAQs", href: "/#faq" },
+    { label: "Support", href: "/contact" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "Emergency and CPR guides", href: "/emergency" },
+  ] },
+  { key: "legal", heading: "Legal", links: [
+    { label: "Privacy Policy", href: "/legal/privacy" },
+    { label: "Terms and Conditions", href: "/legal/terms" },
+    { label: "Cookie Policy", href: "/legal/cookies" },
+    { label: "Security", href: "/#trust" },
+  ] },
 ];
 
 export type ImedicsPlatformTone = "emerald" | "sky" | "violet" | "amber" | "rose" | "teal";

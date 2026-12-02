@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import "./experience.css";
 import { Navbar } from "@/components/layout/navbar";
+import { ThemeProvider } from "@/components/theme-provider";
 import { siteUrl } from "@/lib/site-url";
 import { MeProvider } from "@/lib/use-me";
 import { getNavMe } from "@/lib/me";

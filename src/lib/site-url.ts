@@ -1,4 +1,5 @@
+/** Canonical public origin, used for sitemap, robots and canonical URLs. */
 export function siteUrl(): string {
-  const url = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return url;
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  return (configured && /^https?:\/\//.test(configured) ? configured : "https://medic1905.vercel.app").replace(/\/+$/, "");
 }

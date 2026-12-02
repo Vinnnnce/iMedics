@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { PublicEntryLink as Link } from "@/components/shared/public-entry-link";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
+import { useTheme } from "@/components/theme-provider";
 import { IMEDICS_ICONS } from "@/components/home/imedics-icons";
 import { IMEDICS_SERVICE_MENU } from "@/lib/home/imedics-home-content";
 
@@ -18,19 +19,20 @@ export function BrandMark({ className }: { className?: string }) {
       width={465}
       height={180}
       priority
-      className={`w-auto ${className ?? "h-9"}`}
+      className={`w-auto dark:rounded-lg dark:bg-white dark:p-1.5 dark:shadow-sm ${className ?? "h-9"}`}
     />
   );
 }
 
 /**
  * Public site header: logo left, Services mega menu / About / Contact Us in the
- * centre, Log in + Get started on the right. Becomes denser and
+ * centre, theme toggle + Log in + Get started on the right. Becomes denser and
  * gains a shadow once the page scrolls. The Services menu is a disclosure
  * button (Enter/Space/Arrow Down opens, Arrow keys move, Escape closes and
  * returns focus) and also opens on hover for pointer users.
  */
 export function SiteHeader() {
+  const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -146,7 +148,7 @@ export function SiteHeader() {
                 className="absolute left-0 top-full z-50 w-[34rem] pt-3"
               >
                 <ul className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-popover p-3 shadow-xl">
-                  {IMEDICS_SERVICE_MENU.map((item: typeof IMEDICS_SERVICE_MENU[0]) => {
+                  {IMEDICS_SERVICE_MENU.map((item) => {
                     const Icon = IMEDICS_ICONS[item.icon];
                     return (
                       <li key={item.label}>
@@ -176,6 +178,15 @@ export function SiteHeader() {
         </nav>
 
         <div className="col-start-3 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            data-testid="button-home-theme-toggle"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${focusRing}`}
+          >
+            {theme === "dark" ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
+          </button>
           <Link
             href="/auth/login"
             data-testid="link-home-login"
@@ -217,7 +228,7 @@ export function SiteHeader() {
           </button>
           {mobileServicesOpen && (
             <ul className="mb-2 ml-2 border-l border-border pl-3">
-              {IMEDICS_SERVICE_MENU.map((item: typeof IMEDICS_SERVICE_MENU[0]) => (
+              {IMEDICS_SERVICE_MENU.map((item) => (
                 <li key={item.label}>
                   <Link href={item.href} onClick={() => setMenuOpen(false)} className={`block rounded-lg px-2 py-3 text-sm text-muted-foreground hover:text-foreground ${focusRing}`}>
                     {item.label}

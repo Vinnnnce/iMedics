@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PublicEntryLink as Link } from "@/components/shared/public-entry-link";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { IMEDICS_HOME_SLIDES, type ImedicsHomeSlide } from "@/lib/home/imedics-home-content";
@@ -51,20 +51,40 @@ export function HomeAdsCarousel({ slides }: { slides?: readonly ImedicsHomeSlide
     return () => window.clearInterval(timer);
   }, [paused, total]);
 
+  // Touch swipe: a mostly-horizontal drag of 40px or more changes slide.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (event: React.TouchEvent) => {
+    const touch = event.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const onTouchEnd = (event: React.TouchEvent) => {
+    const start = touchStart.current;
+    const touch = event.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch || total < 2) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) goTo(index + (dx < 0 ? 1 : -1));
+  };
+
   const goTo = (i: number) => setRawIndex(((i % total) + total) % total);
 
   return (
     <section
       aria-label="Medic1905 highlights"
       aria-roledescription="carousel"
-      className="mx-auto w-full max-w-5xl px-4"
+      className="mx-auto w-full"
       onMouseEnter={() => setHoverPaused(true)}
       onMouseLeave={() => setHoverPaused(false)}
       onFocusCapture={() => setFocusPaused(true)}
       onBlurCapture={() => setFocusPaused(false)}
       data-testid="home-ads-carousel"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card">
+      <div
+        className="relative touch-pan-y overflow-hidden rounded-2xl border border-border bg-card"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <div
           className="flex transition-transform duration-500 ease-in-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${index * 100}%)` }}

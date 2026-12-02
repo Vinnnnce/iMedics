@@ -16,12 +16,12 @@ const primaryBtn = `inline-flex items-center justify-center gap-2 rounded-full b
 const secondaryBtn = `inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent ${focusRing}`;
 
 const TONES: Record<ImedicsPlatformTone, { panel: string; chip: string; dot: string }> = {
-  emerald: { panel: "bg-emerald-500/[0.07] border-emerald-500/25", chip: "bg-emerald-500/15 text-emerald-700", dot: "bg-emerald-500" },
-  sky: { panel: "bg-sky-500/[0.07] border-sky-500/25", chip: "bg-sky-500/15 text-sky-700", dot: "bg-sky-500" },
-  violet: { panel: "bg-violet-500/[0.07] border-violet-500/25", chip: "bg-violet-500/15 text-violet-700", dot: "bg-violet-500" },
-  amber: { panel: "bg-amber-500/[0.08] border-amber-500/30", chip: "bg-amber-500/15 text-amber-800", dot: "bg-amber-500" },
-  rose: { panel: "bg-rose-500/[0.07] border-rose-500/25", chip: "bg-rose-500/15 text-rose-700", dot: "bg-rose-500" },
-  teal: { panel: "bg-teal-500/[0.07] border-teal-500/25", chip: "bg-teal-500/15 text-teal-700", dot: "bg-teal-500" },
+  emerald: { panel: "bg-emerald-500/[0.07] border-emerald-500/25", chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", dot: "bg-emerald-500" },
+  sky: { panel: "bg-sky-500/[0.07] border-sky-500/25", chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300", dot: "bg-sky-500" },
+  violet: { panel: "bg-violet-500/[0.07] border-violet-500/25", chip: "bg-violet-500/15 text-violet-700 dark:text-violet-300", dot: "bg-violet-500" },
+  amber: { panel: "bg-amber-500/[0.08] border-amber-500/30", chip: "bg-amber-500/15 text-amber-800 dark:text-amber-300", dot: "bg-amber-500" },
+  rose: { panel: "bg-rose-500/[0.07] border-rose-500/25", chip: "bg-rose-500/15 text-rose-700 dark:text-rose-300", dot: "bg-rose-500" },
+  teal: { panel: "bg-teal-500/[0.07] border-teal-500/25", chip: "bg-teal-500/15 text-teal-700 dark:text-teal-300", dot: "bg-teal-500" },
 };
 
 const SECTION = "mx-auto w-full max-w-7xl px-4 lg:px-8";
@@ -105,7 +105,7 @@ export function EcosystemSection() {
         />
       </Reveal>
       <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {IMEDICS_ECOSYSTEM_NODES.map((node, i: number) => {
+        {nodes.map((node, i) => {
           const Icon = IMEDICS_ICONS[node.icon];
           return (
             <Reveal key={node.key} delay={(i % 4) * 60}>
@@ -126,7 +126,7 @@ export function EcosystemSection() {
               <p className="mt-3 text-2xl font-bold tracking-tight md:text-3xl">Shared securely, only with those authorised.</p>
             </div>
             <ol className="space-y-3">
-              {IMEDICS_ECOSYSTEM_FLOW.map((step: string, i: number) => (
+              {IMEDICS_ECOSYSTEM_FLOW.map((step, i) => (
                 <li key={step} className="flex gap-3 text-sm leading-relaxed opacity-90">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-background/40 text-xs font-semibold">{i + 1}</span>
                   {step}
@@ -170,7 +170,7 @@ export function PlatformShowcase() {
         />
       </Reveal>
       <div role="tablist" aria-label="Platform modules" className="mt-10 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]">
-        {modules.map((module, i: number) => (
+        {modules.map((module, i) => (
           <button
             key={module.key}
             id={`platform-tab-${module.key}`}
@@ -204,7 +204,7 @@ export function PlatformShowcase() {
           </Link>
         </div>
         <ul className="grid content-start gap-2.5 sm:grid-cols-2">
-          {current.features.map((feature: string) => (
+          {current.features.map((feature) => (
             <li key={feature} className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-background/70 px-3.5 py-3 text-sm font-medium">
               <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${tone.chip}`} aria-hidden="true"><Check className="h-3 w-3" /></span>
               {feature}
@@ -228,7 +228,7 @@ export function TrustSection() {
         />
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {IMEDICS_TRUST_PILLARS.map((pillar, i: number) => {
+        {IMEDICS_TRUST_PILLARS.map((pillar, i) => {
           const Icon = IMEDICS_ICONS[pillar.icon];
           return (
             <Reveal key={pillar.title} delay={(i % 3) * 60}>
