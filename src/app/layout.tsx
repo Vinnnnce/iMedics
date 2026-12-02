@@ -16,6 +16,7 @@ import { headers } from "next/headers";
 import { moduleForPath } from "@/lib/platform/policy";
 import { getCurrentUser } from "@/lib/auth";
 import { assertPlatformPolicy } from "@/lib/platform/access";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const inter = Inter({
   variable: "--font-sans",
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </MeProvider>
           </ThemeProvider>
           <Analytics />
+          <SpeedInsights />
         </body>
       </html>
     </ClerkProvider>
