@@ -32,3 +32,30 @@ export async function controlAudit(db: Prisma.TransactionClient, actorId: string
   await db.controlAuditEvent.create({ data: { actorId, facilityId, action, resourceId, details } });
   await db.auditLog.create({ data: { userId: actorId, facilityId, action, resourceType: "OrganizationControl", resourceId: /^[0-9a-f-]{36}$/i.test(resourceId) ? resourceId : undefined, details } });
 }
+
+/** Deepest department nesting allowed. Configurable per deployment (DEPARTMENT_MAX_DEPTH); a root department has depth 1. */
+export function maxDepartmentDepth(): number {
+  const configured = Number(process.env.DEPARTMENT_MAX_DEPTH);
+  return Number.isInteger(configured) && configured >= 1 && configured <= 12 ? configured : 6;
+}
+
+/**
+ * Reject a move/create that would nest departments deeper than `max`. The node's own subtree height counts,
+ * so moving a department that already has children cannot push its descendants past the limit.
+ */
+export function assertDepthWithin(id: string | null, parentId: string | null, rows: { id: string; parentId: string | null }[], max: number = maxDepartmentDepth()) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  let depthAbove = 0;
+  for (let next = parentId; next; next = byId.get(next)?.parentId ?? null) {
+    depthAbove += 1;
+    if (depthAbove > 64) throw badRequest("Department hierarchy is malformed");
+  }
+  const height = (node: string, seen: Set<string>): number => {
+    if (seen.has(node)) throw badRequest("Department hierarchy contains a cycle");
+    seen.add(node);
+    const kids = rows.filter((r) => r.parentId === node);
+    return 1 + (kids.length ? Math.max(...kids.map((k) => height(k.id, new Set(seen)))) : 0);
+  };
+  const subtree = id ? height(id, new Set()) : 1;
+  if (depthAbove + subtree > max) throw badRequest(`Departments can be nested at most ${max} levels deep`);
+}

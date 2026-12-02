@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useClerk } from "@clerk/nextjs";
 import {
-  BellRing, Building2, ChevronRight, Globe, Moon, Palette,
-  ShieldCheck, Sun, User as UserIcon, type LucideIcon,
+  BellRing, Building2, ChevronRight, Globe,
+  ShieldCheck, User as UserIcon, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NotificationPreferences } from "@/components/shared/notification-preferences";
 import { SignOutButton } from "@/components/shared/sign-out-button";
-import { useTheme, type ThemePreference } from "@/components/theme-provider";
 import { useMe, type MeFacility } from "@/lib/use-me";
 import { apiClient } from "@/lib/api-client";
 
@@ -31,7 +30,6 @@ interface Section {
 
 const SECTIONS: readonly Section[] = [
   { id: "profile", label: "Profile", icon: UserIcon },
-  { id: "appearance", label: "Appearance", icon: Palette },
   { id: "notifications", label: "Notifications", icon: BellRing },
   { id: "security", label: "Account & security", icon: ShieldCheck },
   { id: "organization", label: "Organization", icon: Building2 },
@@ -263,8 +261,6 @@ export function SettingsClient({ initial }: { initial: SettingsInitial }) {
             </CardContent>
           </Card>
 
-          <AppearanceSection />
-
           <div id="notifications" className="scroll-mt-20">
             <NotificationPreferences />
           </div>
@@ -383,52 +379,3 @@ export function SettingsClient({ initial }: { initial: SettingsInitial }) {
   );
 }
 
-/** Appearance: light, dark or system — applied instantly and persisted. */
-function AppearanceSection() {
-  const { preference, setThemePreference } = useTheme();
-
-  const options: { value: ThemePreference; label: string; description: string; icon: LucideIcon }[] = [
-    { value: "light", label: "Light", description: "Bright surfaces for daytime use.", icon: Sun },
-    { value: "dark", label: "Dark", description: "Low-light surfaces, easier at night.", icon: Moon },
-    { value: "system", label: "System", description: "Follow your device's colour scheme.", icon: Palette },
-  ];
-
-  return (
-    <Card id="appearance" className="beeline-card scroll-mt-20">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Palette className="h-5 w-5" /> Appearance
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div
-          role="radiogroup"
-          aria-label="Theme"
-          className="grid gap-3 sm:grid-cols-3"
-        >
-          {options.map((option) => {
-            const active = preference === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setThemePreference(option.value)}
-                className={`flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors ${
-                  active
-                    ? "border-foreground/40 bg-accent"
-                    : "border-border hover:bg-accent/50"
-                }`}
-              >
-                <option.icon className="h-5 w-5" aria-hidden="true" />
-                <span className="text-sm font-semibold">{option.label}</span>
-                <span className="text-xs text-muted-foreground">{option.description}</span>
-              </button>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}

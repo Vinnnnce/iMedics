@@ -47,8 +47,8 @@ export function ReportsCentre() {
   return (
     <div className="space-y-6">
       <div><h1 className="text-xl font-semibold">Management reports</h1><p className="text-sm text-muted-foreground">Every report states its period, data scope, comparison basis and calculation definitions. Exports are recorded in the audit trail.</p></div>
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</div>}
-      {message && <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{message}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+      {message && <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">{message}</div>}
       <section className="rounded-xl border bg-card p-4">
         <h2 className="text-sm font-semibold">Generate a report</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

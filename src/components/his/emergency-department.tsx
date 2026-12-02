@@ -247,7 +247,7 @@ export function EmergencyDepartment({ triageCategories }: { triageCategories: st
       )}
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="text-ed-error">{error}</p>}
-      {message && <p className="text-sm text-emerald-600 dark:text-emerald-400" data-testid="text-ed-message">{message}</p>}
+      {message && <p className="text-sm text-emerald-600" data-testid="text-ed-message">{message}</p>}
       {triageCategories.length === 0 && (
         <p className="text-xs text-muted-foreground">No approved triage protocol configured. Triage categories are disabled until one is set in Hospital settings.</p>
       )}
@@ -271,10 +271,10 @@ export function EmergencyDepartment({ triageCategories }: { triageCategories: st
                 const critical = r.priority === "EMERGENCY";
                 const overdue = r.reassessmentDueAt !== null && new Date(r.reassessmentDueAt) < new Date();
                 return (
-                  <tr key={r.id} className={`border-t ${critical ? "bg-red-50 dark:bg-red-950/30" : ""} ${overdue ? "ring-1 ring-inset ring-orange-400" : ""}`} data-testid={`row-ed-${r.encounterNumber}`}>
+                  <tr key={r.id} className={`border-t ${critical ? "bg-red-50" : ""} ${overdue ? "ring-1 ring-inset ring-orange-400" : ""}`} data-testid={`row-ed-${r.encounterNumber}`}>
                     <td className="p-3">
                       {r.patient.unidentified ? (
-                        <span className="font-medium">{r.temporaryLabel ?? r.patient.lastName} <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">unidentified</span></span>
+                        <span className="font-medium">{r.temporaryLabel ?? r.patient.lastName} <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">unidentified</span></span>
                       ) : (
                         <Link href={`/lab/patients/${r.patient.id}`} className="font-medium hover:underline">{r.patient.firstName} {r.patient.lastName}</Link>
                       )}
@@ -282,7 +282,7 @@ export function EmergencyDepartment({ triageCategories }: { triageCategories: st
                     </td>
                     <td className="p-3 text-xs">{ARRIVAL_LABEL[r.arrivalMode ?? ""] ?? "—"}<div className="text-muted-foreground">{new Date(r.registeredAt).toLocaleTimeString()}</div></td>
                     <td className="p-3 text-xs">
-                      {r.triageCategory ? <span className={`rounded-full px-2 py-1 text-xs font-semibold ${critical ? "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200" : "bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200"}`}>{r.triageCategory}</span> : <span className="text-muted-foreground">Not triaged</span>}
+                      {r.triageCategory ? <span className={`rounded-full px-2 py-1 text-xs font-semibold ${critical ? "bg-red-100 text-red-800" : "bg-blue-100 text-blue-800"}`}>{r.triageCategory}</span> : <span className="text-muted-foreground">Not triaged</span>}
                       {triageCategories.length > 0 && (
                         <select className="mt-1 h-7 w-full rounded border text-xs" aria-label="Set triage category" value="" onChange={(e) => e.target.value && patchEncounter(r.id, { triageCategory: e.target.value, reassessmentInMinutes: 30 })}>
                           <option value="">Triage…</option>

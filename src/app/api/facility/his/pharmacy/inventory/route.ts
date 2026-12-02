@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { badRequest, notFound } from "@/lib/errors";
 import { hasPermission, requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { appendLedger } from "@/lib/pharmacy/ledger";
 
 /**
  * Pharmacy stock inventory (Module 04). Stock is held in batches (lots) with
@@ -110,6 +111,7 @@ export const POST = withAuth(null, async (req, { user }) => {
         notes: body.notes ?? undefined,
       },
     });
+    await appendLedger(tx, { facilityId: access.facility.id, batchId: row.id, productId: row.productId, kind: "RECEIPT", quantityDelta: body.quantity, balanceAfter: row.quantity, reason: "Stock received", actorId: user.id });
     // Controlled medicines: receipt must enter the register.
     const formulary = await tx.formularyItem.findFirst({
       where: { facilityId: access.facility.id, medicationName: body.medicationName, controlled: true },

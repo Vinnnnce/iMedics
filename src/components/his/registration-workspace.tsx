@@ -16,7 +16,6 @@
  * by authorised staff before submission; nothing is sent to external AI.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTheme } from "@/components/theme-provider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -136,7 +135,6 @@ const STEPS = [
 /* ---------------------------------------------------------------- */
 
 export function RegistrationWorkspace() {
-  const { theme } = useTheme();
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [view, setView] = useState<"dashboard" | "workspace">("dashboard");
   const [step, setStep] = useState(1);
@@ -250,8 +248,8 @@ export function RegistrationWorkspace() {
                     <TableCell><Badge variant="secondary">{r.status.replace(/_/g, " ").toLowerCase()}</Badge></TableCell>
                     <TableCell>
                       {r.consentsRecorded
-                        ? <Badge className="bg-emerald-600 text-white dark:bg-emerald-600">Recorded</Badge>
-                        : <Badge variant="outline" className="text-amber-600 dark:text-amber-400">Missing</Badge>}
+                        ? <Badge className="bg-emerald-600 text-white">Recorded</Badge>
+                        : <Badge variant="outline" className="text-amber-600">Missing</Badge>}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{new Date(r.registeredAt).toLocaleString()}</TableCell>
                   </TableRow>
@@ -263,7 +261,6 @@ export function RegistrationWorkspace() {
             </Table>
           </CardContent>
         </Card>
-        <span className="hidden">{theme}</span>
       </div>
     );
   }
@@ -430,12 +427,12 @@ export function RegistrationWorkspace() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+        <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
         </div>
       )}
       {success && (
-        <div className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+        <div className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> {success}
         </div>
       )}
@@ -526,7 +523,7 @@ export function RegistrationWorkspace() {
                               {h.caseNumber} · DOB {h.dateOfBirth}
                               {h.score > 0 && ` · ${Math.round(h.score * 100)}% possible match`}
                             </div>
-                            {h.reasons.length > 0 && <div className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">{h.reasons.join(" · ")}</div>}
+                            {h.reasons.length > 0 && <div className="mt-0.5 text-xs text-amber-600">{h.reasons.join(" · ")}</div>}
                           </div>
                           <Button size="sm" variant="outline" onClick={() => { set("patientMode", "EXISTING"); set("caseNumber", h.caseNumber); set("dob", h.dateOfBirth); }}>
                             This is the patient
@@ -607,7 +604,7 @@ export function RegistrationWorkspace() {
               </div>
               <div className="md:col-span-3 border-t pt-3">
                 <h4 className="mb-2 text-sm font-medium">
-                  Guardian / authorised representative {minor && <span className="text-red-600 dark:text-red-400">(required for this minor)</span>}
+                  Guardian / authorised representative {minor && <span className="text-red-600">(required for this minor)</span>}
                 </h4>
                 <div className="grid gap-3 md:grid-cols-4">
                   <div><Label>Full name</Label><Input value={form.guardianName} onChange={(e) => set("guardianName", e.target.value)} /></div>
@@ -740,7 +737,7 @@ export function RegistrationWorkspace() {
                 <div key={c.key} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
                   <div className="text-sm">
                     <div className="font-medium">{c.title} <span className="text-xs text-muted-foreground">v{c.version}</span></div>
-                    {c.required && <div className="text-xs text-amber-600 dark:text-amber-400">Required</div>}
+                    {c.required && <div className="text-xs text-amber-600">Required</div>}
                   </div>
                   <Select value={form.consents[c.key] ?? ""} onValueChange={(v) => setForm((f) => ({ ...f, consents: { ...f.consents, [c.key]: v as "GIVEN" | "REFUSED" | "NOT_APPLICABLE" } }))}>
                     <SelectTrigger className="w-40"><SelectValue placeholder="Not recorded" /></SelectTrigger>

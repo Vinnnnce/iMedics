@@ -161,7 +161,7 @@ export function LabEquipmentManager({ canManage }: { canManage: boolean }) {
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="text-lab-error">{error}</p>}
-      {notice && <p className="text-sm text-emerald-600 dark:text-emerald-400" data-testid="text-lab-notice">{notice}</p>}
+      {notice && <p className="text-sm text-emerald-600" data-testid="text-lab-notice">{notice}</p>}
 
       {tab === "equipment" && (
         <div className="space-y-4">
@@ -194,7 +194,7 @@ export function LabEquipmentManager({ canManage }: { canManage: boolean }) {
                         <div className="text-xs text-muted-foreground">{[eq.kind, eq.model, eq.location].filter(Boolean).join(" · ")}</div>
                       </td>
                       <td className="p-3 text-xs">
-                        <span className={`rounded-full px-2 py-1 font-semibold ${eq.status === "OPERATIONAL" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200" : eq.status === "MAINTENANCE" ? "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200" : "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200"}`}>{eq.status}</span>
+                        <span className={`rounded-full px-2 py-1 font-semibold ${eq.status === "OPERATIONAL" ? "bg-emerald-100 text-emerald-800" : eq.status === "MAINTENANCE" ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800"}`}>{eq.status}</span>
                       </td>
                       <td className="p-3 text-xs">
                         Last: {eq.lastServicedAt ? new Date(eq.lastServicedAt).toLocaleDateString() : "—"}
@@ -245,7 +245,7 @@ export function LabEquipmentManager({ canManage }: { canManage: boolean }) {
                 <thead className="text-left text-xs text-muted-foreground"><tr><th className="p-3">Reagent</th><th className="p-3">Stock</th><th className="p-3">Expiry</th><th className="p-3">Status</th></tr></thead>
                 <tbody>
                   {reagents.map((r) => (
-                    <tr key={r.id} className={`border-t ${r.expired ? "bg-red-50 dark:bg-red-950/30" : r.lowStock ? "bg-amber-50 dark:bg-amber-950/20" : ""}`}>
+                    <tr key={r.id} className={`border-t ${r.expired ? "bg-red-50" : r.lowStock ? "bg-amber-50" : ""}`}>
                       <td className="p-3"><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{[r.manufacturer, r.lotNumber].filter(Boolean).join(" · ") || "—"}</div></td>
                       <td className="p-3 tabular-nums text-xs">{r.quantity} {r.unit}</td>
                       <td className="p-3 text-xs">{r.expiresAt ? new Date(r.expiresAt).toLocaleDateString() : "—"}</td>
@@ -292,7 +292,7 @@ export function LabEquipmentManager({ canManage }: { canManage: boolean }) {
                       <td className="p-3 text-xs">{new Date(q.performedAt).toLocaleString()}</td>
                       <td className="p-3 text-xs">{q.controlName}{q.testName ? ` · ${q.testName}` : ""}{q.expected ? ` · expected ${q.expected}, observed ${q.observed}` : ` · observed ${q.observed}`}</td>
                       <td className="p-3 text-xs">
-                        <span className={`rounded-full px-2 py-1 font-semibold ${q.result === "PASS" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200" : q.result === "FAIL" ? "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"}`}>{q.result}</span>
+                        <span className={`rounded-full px-2 py-1 font-semibold ${q.result === "PASS" ? "bg-emerald-100 text-emerald-800" : q.result === "FAIL" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{q.result}</span>
                       </td>
                       <td className="p-3 text-xs">{q.performedBy?.name ?? "—"}</td>
                     </tr>

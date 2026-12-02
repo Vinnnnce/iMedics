@@ -7,6 +7,7 @@ import { hasPermission, requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { buildEPrescriptionPayload } from "@/lib/his/medication-safety";
 import { validateMedicationTransition, transitionRequiresReview, type MedicationStatus } from "@/lib/his/nursing";
+import { dispenseFefo } from "@/lib/pharmacy/ledger";
 
 const patchSchema = z.object({
   status: z.enum(["SUBMITTED", "REVIEWED", "DISPENSED", "COMPLETED", "CANCELLED"]),
@@ -59,25 +60,8 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   if (status === "DISPENSED") {
     const dispensed = await prisma.$transaction(async (tx) => {
       const quantity = Math.max(1, Number.parseInt(order.duration ?? "1", 10) || 1);
-      let remaining = quantity;
-      const batches = await tx.pharmacyStockBatch.findMany({
-        where: {
-          facilityId: access.facility.id,
-          medicationName: order.medicationName,
-          quantity: { gt: 0 },
-          expiresAt: { gt: now },
-        },
-        orderBy: { expiresAt: "asc" },
-      });
-      for (const batch of batches) {
-        if (remaining <= 0) break;
-        const take = Math.min(batch.quantity, remaining);
-        await tx.pharmacyStockBatch.update({
-          where: { id: batch.id },
-          data: { quantity: { decrement: take } },
-        });
-        remaining -= take;
-      }
+      // FEFO over dispensable stock only (never quarantined, recalled or expired), with guarded atomic decrements and a ledger row per batch.
+      const result = await dispenseFefo(tx, { facilityId: access.facility.id, medicationName: order.medicationName, quantity, actorId: user.id, prescriptionId: order.id, now });
       // Controlled medicines: every dispense enters the register.
       const formulary = await tx.formularyItem.findFirst({
         where: { facilityId: access.facility.id, medicationName: order.medicationName, controlled: true },
@@ -97,7 +81,7 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
           },
         });
       }
-      return { fullyCovered: remaining <= 0, tracked: batches.length > 0 };
+      return { fullyCovered: result.covered, tracked: result.tracked };
     });
     await prisma.auditLog.create({
       data: {

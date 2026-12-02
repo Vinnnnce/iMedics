@@ -14,6 +14,7 @@ vi.mock("@/lib/prisma", () => {
       medicationOrder: make(),
       patient: make(),
       pharmacyStockBatch: make(),
+      inventoryTransaction: make(),
       formularyItem: make(),
       controlledSubstanceEvent: make(),
       ePrescriptionOutbox: make(),
@@ -94,10 +95,11 @@ describe("PATCH /api/facility/his/medication-orders/[id]", () => {
     vi.mocked(prisma.medicationOrder.update).mockResolvedValue({ ...ORDER, status: "DISPENSED" } as never);
     // two batches: the earlier-expiring one must be consumed first
     vi.mocked(prisma.pharmacyStockBatch.findMany).mockResolvedValue([
-      { id: "batch-sooner", quantity: 6, expiresAt: new Date("2026-12-01") },
-      { id: "batch-later", quantity: 50, expiresAt: new Date("2027-06-01") },
+      { id: "batch-sooner", quantity: 6, expiresAt: new Date(Date.now() + 30 * 86_400_000) },
+      { id: "batch-later", quantity: 50, expiresAt: new Date(Date.now() + 365 * 86_400_000) },
     ] as never);
-    vi.mocked(prisma.pharmacyStockBatch.update).mockResolvedValue({} as never);
+    vi.mocked(prisma.pharmacyStockBatch.updateMany).mockResolvedValue({ count: 1 } as never);
+    vi.mocked(prisma.inventoryTransaction.create).mockResolvedValue({} as never);
     vi.mocked(prisma.formularyItem.findFirst).mockResolvedValue({ controlled: true } as never);
     vi.mocked(prisma.controlledSubstanceEvent.create).mockResolvedValue({} as never);
     vi.mocked(prisma.auditLog.create).mockResolvedValue({} as never);
@@ -105,10 +107,13 @@ describe("PATCH /api/facility/his/medication-orders/[id]", () => {
     const res = await PATCH(patchRequest({ status: "DISPENSED" }), makeCtx());
     expect(res.status).toBe(200);
     // duration "10" → quantity 10: take 6 from the sooner batch, 4 from the later one
-    const calls = vi.mocked(prisma.pharmacyStockBatch.update).mock.calls;
+    // Each decrement is a guarded atomic update (never below zero) and writes one ledger row.
+    const calls = vi.mocked(prisma.pharmacyStockBatch.updateMany).mock.calls;
     expect(calls).toHaveLength(2);
-    expect(calls[0][0]).toMatchObject({ where: { id: "batch-sooner" }, data: { quantity: { decrement: 6 } } });
-    expect(calls[1][0]).toMatchObject({ where: { id: "batch-later" }, data: { quantity: { decrement: 4 } } });
+    expect(calls[0][0]).toMatchObject({ where: { id: "batch-sooner", quantity: { gte: 6 } }, data: { quantity: { decrement: 6 } } });
+    expect(calls[1][0]).toMatchObject({ where: { id: "batch-later", quantity: { gte: 4 } }, data: { quantity: { decrement: 4 } } });
+    const ledger = vi.mocked(prisma.inventoryTransaction.create).mock.calls.map((c) => (c[0] as { data: Record<string, unknown> }).data);
+    expect(ledger).toMatchObject([{ kind: "DISPENSE", quantityDelta: -6, balanceAfter: 0 }, { kind: "DISPENSE", quantityDelta: -4, balanceAfter: 46 }]);
     expect(prisma.controlledSubstanceEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

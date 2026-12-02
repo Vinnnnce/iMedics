@@ -34,6 +34,7 @@ const prismaTx = vi.hoisted(() => ({
   patient: { create: vi.fn() },
   doctorProfile: { create: vi.fn() },
   labStaffProfile: { create: vi.fn() },
+  facilityStaff: { create: vi.fn() },
   policySnapshot: { findUnique: vi.fn(), createMany: vi.fn(), findUniqueOrThrow: vi.fn() },
   policyReceipt: { createMany: vi.fn() },
 }));
@@ -54,6 +55,8 @@ const USER_ID = "11111111-2222-4333-8444-555555555555";
 // A user mid-onboarding: incomplete and pending — exactly who this route is for.
 const onboardingUser = {
   id: USER_ID,
+  email: "owner@example.test",
+  name: "Owner Person",
   role: "PATIENT",
   status: "PENDING",
   onboardingComplete: false,
@@ -94,6 +97,7 @@ describe("POST /api/users/register (onboarding)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMock.requireUser.mockResolvedValue(onboardingUser);
+    prismaTx.labStaffProfile.create.mockResolvedValue({ id: "facility-new" });
     prismaTx.policySnapshot.findUnique.mockResolvedValue({ content: POLICY_RELEASE });
   });
 
@@ -206,6 +210,11 @@ describe("POST /api/users/register (onboarding)", () => {
     expect(createData.logoUrl).toBe(
       `/api/profile-images/${USER_ID}/0f0e0d0c-0b0a-4009-8008-700600500400`,
     );
+    // The registering account is written as its facility's OWNER in the same transaction.
+    expect(prismaTx.facilityStaff.create).toHaveBeenCalledTimes(1);
+    expect(prismaTx.facilityStaff.create.mock.calls[0][0].data).toMatchObject({
+      facilityId: "facility-new", userId: USER_ID, facilityRole: "OWNER", status: "ACTIVE", accessLevel: "FULL",
+    });
   });
 
   it("registers a pharmacy as a pending facility with the PHARMACY kind", async () => {

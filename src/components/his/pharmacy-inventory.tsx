@@ -131,7 +131,7 @@ export function PharmacyInventory() {
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="text-pharmacy-error">{error}</p>}
-      {message && <p className="text-sm text-emerald-600 dark:text-emerald-400" data-testid="text-pharmacy-message">{message}</p>}
+      {message && <p className="text-sm text-emerald-600" data-testid="text-pharmacy-message">{message}</p>}
 
       {tab === "stock" && (
         <div className="space-y-4">
@@ -180,7 +180,7 @@ export function PharmacyInventory() {
                   {batches.map((b) => {
                     const expired = new Date(b.expiresAt) < new Date();
                     return (
-                      <tr key={b.id} className={`border-t ${expired ? "bg-red-50 dark:bg-red-950/30" : ""}`} data-testid={`row-stock-${b.batchNumber}`}>
+                      <tr key={b.id} className={`border-t ${expired ? "bg-red-50" : ""}`} data-testid={`row-stock-${b.batchNumber}`}>
                         <td className="p-3">{b.medicationName}{b.strength ? ` (${b.strength})` : ""}</td>
                         <td className="p-3 text-xs">{b.batchNumber}</td>
                         <td className="p-3 tabular-nums">{b.quantity}</td>

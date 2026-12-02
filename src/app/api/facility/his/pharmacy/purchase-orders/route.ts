@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { conflict, notFound } from "@/lib/errors";
+import { appendLedger } from "@/lib/pharmacy/ledger";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 
@@ -134,7 +135,7 @@ export const PATCH = withAuth(null, async (req, { user }) => {
           where: { id: r.itemId },
           data: { receivedQuantity: { increment: r.receivedQuantity } },
         });
-        await tx.pharmacyStockBatch.upsert({
+        const received = await tx.pharmacyStockBatch.upsert({
           where: {
             facilityId_medicationName_batchNumber: {
               facilityId: access.facility.id,
@@ -155,6 +156,7 @@ export const PATCH = withAuth(null, async (req, { user }) => {
           },
           update: { quantity: { increment: r.receivedQuantity } },
         });
+        await appendLedger(tx, { facilityId: access.facility.id, batchId: received.id, productId: received.productId, kind: "RECEIPT", quantityDelta: r.receivedQuantity, balanceAfter: received.quantity, reason: `Received against purchase order ${order.id.slice(0, 8)}`, purchaseOrderId: order.id, actorId: user.id });
         const formulary = await tx.formularyItem.findFirst({
           where: { facilityId: access.facility.id, medicationName: item.medicationName, controlled: true },
           select: { controlled: true },

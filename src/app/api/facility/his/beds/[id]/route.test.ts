@@ -15,6 +15,7 @@ vi.mock("@/lib/prisma", () => {
       admission: make(),
       ward: make(),
       wardTransfer: make(),
+      bedEvent: make(),
       $transaction: vi.fn(),
     },
   };

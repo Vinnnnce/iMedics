@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import type { FacilityStaffRole, LabStaffProfile, User } from "@prisma/client";
 import { prisma } from "./prisma";
-import { badRequest, forbidden, notFound } from "./errors";
+import { forbidden, notFound } from "./errors";
 import { permissionsForRole, FACILITY_PERMISSIONS, type FacilityPermission } from "./facility-staff";
 import { assertClinicalPrivilege, filterClinicalPrivileges, REGULATED_PERMISSIONS } from "./organization/privileges";
 import { assertRequestPatientScope } from "./organization/patient-scope";
@@ -9,6 +9,10 @@ import type { StaffAccessLevel } from "./staff-access";
 import { assertPlatformPolicy, enforceRequestPolicy } from "./platform/access";
 import { setFacilityContext } from "./rls-context";
 import { assertFacilityMayWrite } from "./facility-subscriptions";
+import {
+  denialCodeForState, facilityIdFromCookieHeader, loadMembershipOverview, membershipDenied, membershipState,
+  newCorrelationId, primaryDenial, type MembershipDenialCode,
+} from "./facility-membership";
 
 /**
  * Role defaults plus the facility's per-staff permission overrides
@@ -68,7 +72,10 @@ interface MembershipRow {
  * rejected immediately even if the Clerk session is still alive.
  *
  * Facility selection is explicit: a user with several active memberships must
- * say which facility (query param `facilityId` or the `x-facility-id` header).
+ * say which facility (query param `facilityId`, the `x-facility-id` header, or the
+ * selection cookie set by POST /api/facility/memberships). Denials carry a stable
+ * `code` and a `correlationId` (see facility-membership.ts); a selection is never
+ * authority, membership is re-validated on every request.
  */
 export async function requireFacilityAccess(
   user: User,
@@ -76,47 +83,62 @@ export async function requireFacilityAccess(
   req?: NextRequest | Request,
   options: { requireVerified?: boolean } = {},
 ): Promise<FacilityAccess> {
-  if (user.status !== "ACTIVE") throw forbidden("Your account is not active");
+  const correlationId = newCorrelationId();
+  const denied = (code: MembershipDenialCode, facilityId?: string | null) => membershipDenied(code, { userId: user.id, facilityId, correlationId });
+  if (user.status !== "ACTIVE") throw denied("ACCOUNT_INACTIVE");
 
-  const requested =
+  const explicit =
     new URL(req?.url ?? "http://local").searchParams.get("facilityId") ??
     (req instanceof Request ? req.headers.get("x-facility-id") : null) ??
     undefined;
+  // A remembered selection (cookie) is only a tie-breaker for users with several active memberships.
+  const remembered = req instanceof Request ? facilityIdFromCookieHeader(req.headers.get("cookie")) : undefined;
+  const requested = explicit;
 
+  // Every membership the account holds, whatever its state, keyed by the stable internal user id
+  // (itself mapped from the Clerk user id). The state decides access; e-mail is never used here.
   const loadMemberships = (): Promise<MembershipRow[]> => prisma.facilityStaff.findMany({
-    where: { userId: user.id, status: { in: ["ACTIVE", "ON_LEAVE"] } },
+    where: { userId: user.id },
     select: { id: true, facilityRole: true, status: true, userId: true, accessLevel: true, permissionOverrides: true, accessStartsAt: true, accessExpiresAt: true, departmentIds: true, facility: true },
+    orderBy: { createdAt: "asc" },
   });
-  let memberships = await loadMemberships();
-  // Facility owners are administrators of their facility even if their membership row was never written.
-  if (memberships.length === 0 || (requested && !memberships.some((m) => m.id === requested || m.facility.id === requested))) {
-    if (await ensureOwnerMembership(user, requested ?? null)) memberships = await loadMemberships();
+  let rows = await loadMemberships();
+  const now = new Date();
+  const usable = () => rows.filter((m) => membershipState(m, now) === "ACTIVE");
+
+  // Owners get their OWNER row at registration (and from the integrity migration); this lazy backfill is a safety
+  // net for legacy data. It runs only when no usable membership exists or the requested facility is unknown, so
+  // ordinary staff requests pay no extra query. It never touches an existing row (a suspended owner stays blocked).
+  const requestedMissing = Boolean(requested && !rows.some((m) => m.id === requested || m.facility.id === requested));
+  if (usable().length === 0 || requestedMissing) {
+    if (await ensureOwnerMembership(user, requestedMissing ? requested : null)) rows = await loadMemberships();
   }
 
-  if (memberships.length === 0) {
-    throw forbidden("You are not an active staff member of any facility");
-  }
-
-  let membership = memberships[0];
+  let membership: MembershipRow | undefined;
   if (requested) {
-    const match =
-      memberships.find((m) => m.id === requested) ?? memberships.find((m) => m.facility.id === requested);
-    if (!match) throw forbidden("You are not a staff member of that facility");
+    const match = rows.find((m) => m.id === requested) ?? rows.find((m) => m.facility.id === requested);
+    if (!match) throw denied("NOT_MEMBER_OF_FACILITY", requested);
+    const state = membershipState(match, now);
+    if (state !== "ACTIVE") throw denied(denialCodeForState(state), match.facility.id);
     membership = match;
-  } else if (memberships.length > 1) {
-    throw badRequest("Select a facility to continue");
+  } else {
+    const active = usable();
+    if (active.length === 0) {
+      // Explain precisely why: pending invitation, suspended, revoked, expired, or no membership at all.
+      throw denied(primaryDenial(await loadMembershipOverview(user, now)));
+    }
+    if (active.length === 1) membership = active[0];
+    else {
+      membership = remembered ? active.find((m) => m.facility.id === remembered) : undefined;
+      if (!membership) throw denied("FACILITY_SELECTION_REQUIRED");
+    }
   }
 
-  if (membership.status !== "ACTIVE") {
-    throw forbidden("Your staff account is not active for this facility");
-  }
-  if ((membership.accessStartsAt && membership.accessStartsAt > new Date()) || (membership.accessExpiresAt && membership.accessExpiresAt <= new Date())) throw forbidden("This facility membership is outside its access period");
   const { facility } = membership;
   if (options.requireVerified !== false && facility.verificationStatus !== "VERIFIED") {
     throw forbidden("This facility is not verified yet");
   }
   const effective = effectivePermissions(membership);
-  if (membership.accessLevel === "NONE") throw forbidden("Facility access has been revoked");
   if (permission && !effective.includes(permission)) {
     throw forbidden("Your role does not allow this action");
   }
@@ -157,16 +179,15 @@ export async function ensureOwnerMembership(user: Pick<User, "id" | "email" | "n
   if (!own || (facilityId && own.id !== facilityId)) return false;
   const existing = await prisma.facilityStaff.findFirst({ where: { userId: user.id, facilityId: own.id }, select: { id: true } });
   if (existing) return false;
-  try {
-    await prisma.facilityStaff.create({
-      data: {
-        facilityId: own.id, userId: user.id, email: (user.email ?? "").slice(0, 120), fullName: (user.name || user.email || "Facility owner").slice(0, 120),
-        facilityRole: "OWNER", status: "ACTIVE", accessLevel: "FULL", invitationState: "ACCEPTED", acceptedAt: new Date(),
-      },
-    });
-  } catch {
-    // A concurrent request created it first; the caller re-reads memberships.
-  }
+  // createMany + skipDuplicates is idempotent: a concurrent request, or a (facility, email) clash with an
+  // existing roster row, is a no-op instead of an error. The caller re-reads memberships either way.
+  await prisma.facilityStaff.createMany({
+    skipDuplicates: true,
+    data: [{
+      facilityId: own.id, userId: user.id, email: (user.email ?? "").trim().toLowerCase().slice(0, 120), fullName: (user.name || user.email || "Facility owner").slice(0, 120),
+      facilityRole: "OWNER", status: "ACTIVE", accessLevel: "FULL", invitationState: "ACCEPTED", acceptedAt: new Date(),
+    }],
+  });
   return true;
 }
 

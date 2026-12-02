@@ -39,10 +39,17 @@ export function CreateLabOrderDialog() {
     Promise.all([
       fetch("/api/lab-tests").then((r) => r.json()),
       fetch("/api/facilities").then((r) => r.json()),
+      // Authorised partner laboratories. When the hospital keeps a partner directory, only those may be chosen.
+      fetch("/api/facility/provider-directory?kind=LABORATORY").then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ])
-      .then(([testsData, facilitiesData]) => {
+      .then(([testsData, facilitiesData, directory]) => {
         setTests(testsData.tests ?? []);
-        setLabs((facilitiesData.facilities ?? []).filter((f: Facility) => f.type === "LABORATORY"));
+        const all = (facilitiesData.facilities ?? []).filter((f: Facility) => f.type === "LABORATORY");
+        if (directory?.managed) {
+          setLabs((directory.providers as { facilityId: string | null; name: string; branchName: string | null; relationship: string }[])
+            .filter((p) => p.facilityId)
+            .map((p) => ({ id: p.facilityId as string, name: `${p.name}${p.branchName ? ` — ${p.branchName}` : ""} (${p.relationship.toLowerCase().replace(/_/g, " ")})`, type: "LABORATORY" })));
+        } else setLabs(all);
       })
       .catch(() => undefined);
   }, [open]);

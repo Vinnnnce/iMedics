@@ -2,16 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId } from "@/lib/api";
-import { notFound } from "@/lib/errors";
+import { badRequest, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { requireFacilityAccess, assertSameFacility } from "@/lib/facility-auth";
-import { validateOrganizationLinks, assertAcyclic, controlAudit } from "@/lib/organization/security";
+import { validateOrganizationLinks, assertAcyclic, assertDepthWithin, controlAudit } from "@/lib/organization/security";
 
 const patchSchema = z.object({
   code: z.string().trim().min(1).max(30).nullish(),
   parentId: z.string().uuid().nullish(),
   deputyStaffId: z.string().uuid().nullish(),
   active: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(100000).optional(),
+  archived: z.boolean().optional(),
   imageUrl: z.string().url().max(500).nullish(),
   name: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(2000).nullish(),
@@ -36,7 +38,20 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${access.facility.id}))::text`;
     const current = await tx.facilityDepartment.findFirstOrThrow({ where: { id, facilityId: access.facility.id } });
     await validateOrganizationLinks(tx, access.facility.id, { ...current, ...body });
-    if (body.parentId !== undefined) assertAcyclic(id, body.parentId ?? null, await tx.facilityDepartment.findMany({ where: { facilityId: access.facility.id }, select: { id: true, parentId: true } }));
+    if (body.parentId !== undefined) {
+      const rows = await tx.facilityDepartment.findMany({ where: { facilityId: access.facility.id }, select: { id: true, parentId: true } });
+      assertAcyclic(id, body.parentId ?? null, rows);
+      assertDepthWithin(id, body.parentId ?? null, rows);
+    }
+    // Archiving or deactivating is refused while the department still has active sub-departments or occupied beds.
+    if (body.archived === true || body.active === false) {
+      const [children, occupied] = await Promise.all([
+        tx.facilityDepartment.count({ where: { parentId: id, active: true, archivedAt: null } }),
+        tx.bed.count({ where: { facilityId: access.facility.id, status: { in: ["OCCUPIED", "RESERVED"] }, ward: { departmentId: id } } }),
+      ]);
+      if (children > 0) throw badRequest("Deactivate or move its sub-departments first");
+      if (occupied > 0) throw badRequest("Cannot deactivate a department with occupied or reserved beds");
+    }
     const row = await tx.facilityDepartment.update({
     where: { id },
     data: {
@@ -44,6 +59,8 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
       ...(body.parentId !== undefined ? { parentId: body.parentId } : {}),
       ...(body.deputyStaffId !== undefined ? { deputyStaffId: body.deputyStaffId } : {}),
       ...(body.active !== undefined ? { active: body.active } : {}),
+      ...(body.sortOrder !== undefined ? { sortOrder: body.sortOrder } : {}),
+      ...(body.archived !== undefined ? { archivedAt: body.archived ? new Date() : null, ...(body.archived ? { active: false } : {}) } : {}),
       ...(body.imageUrl !== undefined ? { imageUrl: body.imageUrl } : {}),
       ...(body.name !== undefined ? { name: body.name } : {}),
       ...(body.description !== undefined ? { description: body.description ?? null } : {}),

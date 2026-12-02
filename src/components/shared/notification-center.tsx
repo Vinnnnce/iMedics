@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import { Toaster, toast } from "sonner";
-import { useTheme } from "@/components/theme-provider";
 import { apiClient } from "@/lib/api-client";
 
 interface Item {
@@ -25,7 +24,6 @@ const POLL_MS = 30_000;
  */
 export function NotificationCenter({ enabled }: { enabled: boolean }) {
   const router = useRouter();
-  const { theme } = useTheme();
   const [unread, setUnread] = useState(0);
   // Newest notification time we have already seen; anything newer is "new" and gets a toast.
   const cursor = useRef<string | null>(null);
@@ -77,7 +75,7 @@ export function NotificationCenter({ enabled }: { enabled: boolean }) {
 
   return (
     <>
-      <Toaster position="top-right" theme={theme === "dark" ? "dark" : "light"} closeButton />
+      <Toaster position="top-right" theme="light" closeButton />
       <Link href="/notifications" aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"} className="relative flex h-11 w-11 items-center justify-center rounded-lg hover:bg-muted">
         <Bell className="h-5 w-5" />
         {unread > 0 && (

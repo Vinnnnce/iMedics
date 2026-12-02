@@ -118,7 +118,7 @@ export function NursingAssessments({ patientId, canRecord }: { patientId: string
       <CardHeader><CardTitle className="text-base">Assessments & care plans</CardTitle></CardHeader>
       <CardContent className="space-y-4">
         {error && <p role="alert" className="text-sm text-destructive" data-testid="text-assessment-error">{error}</p>}
-        {notice && <p className="text-sm text-emerald-600 dark:text-emerald-400" data-testid="text-assessment-notice">{notice}</p>}
+        {notice && <p className="text-sm text-emerald-600" data-testid="text-assessment-notice">{notice}</p>}
 
         {canRecord && (
           <form onSubmit={submitAssessment} className="space-y-2" data-testid="form-assessment">

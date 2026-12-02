@@ -4,8 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Bell, LifeBuoy, Menu, Moon, Sun, X } from "lucide-react";
-import { useTheme } from "@/components/theme-provider";
+import { Bell, LifeBuoy, Menu, X } from "lucide-react";
 import { SignOutButton } from "@/components/shared/sign-out-button";
 import { Footer } from "@/components/layout/footer";
 import { SubscriptionBanner } from "@/components/facility/subscription-banner";
@@ -34,7 +33,7 @@ const PATIENT_HEALTH_PATHS = [
   "/patient/records",
 ];
 
-/** Pages that render their own complete shell (header, navigation, theme). */
+/** Pages that render their own complete shell (header, navigation). */
 function hasOwnShell(pathname: string, signedIn: boolean): boolean {
   if (pathname === "/" && !signedIn) return true; // the public homepage has its own header
   return pathname === "/workspace" || pathname.startsWith("/workspace/");
@@ -59,7 +58,6 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 export function Navbar({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
   const me = useMe();
-  const { theme, toggleTheme } = useTheme();
   // The menu is open for one pathname only, so navigating closes it without an effect.
   const [openFor, setOpenFor] = useState<string | null>(null);
   const menuOpen = openFor === pathname;
@@ -79,18 +77,6 @@ export function Navbar({ children }: { children?: ReactNode }) {
   const bottom = me && !blocked ? getBottomNavigation(me.role) : [];
   const sidebarRole = me?.role === "PATIENT" || me?.role === "DOCTOR" || me?.role === "LAB_SCIENTIST";
   const prefetchFor = (href: string) => (me || isPublicPageHref(href) ? undefined : false);
-
-  const themeButton = (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-      data-testid="navbar-theme-toggle"
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${focusRing}`}
-    >
-      {theme === "dark" ? <Sun className="h-4.5 w-4.5" aria-hidden="true" /> : <Moon className="h-4.5 w-4.5" aria-hidden="true" />}
-    </button>
-  );
 
   const linkClass = (active: boolean) =>
     `rounded-xl px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
@@ -117,7 +103,6 @@ export function Navbar({ children }: { children?: ReactNode }) {
           )}
 
           <div className="flex items-center gap-2">
-            {themeButton}
             {me ? (
               <>
                 {!blocked && (

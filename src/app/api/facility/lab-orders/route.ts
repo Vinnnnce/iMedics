@@ -7,6 +7,7 @@ import { requireFacilityKind, MINIMUM_PATIENT_SELECT } from "@/lib/modules/acces
 import { badRequest } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notifications/service";
+import { assertProviderAuthorised } from "@/lib/provider-directory";
 
 const listSchema = z.object({
   status: z
@@ -83,6 +84,7 @@ export const POST = withAuth(null, async (req, { user }) => {
   });
   if (tests.length !== codes.length) throw badRequest("One or more of the requested tests do not exist");
 
+  await assertProviderAuthorised(access.facility.id, data.performingFacilityId, "LABORATORY");
   const lab = await prisma.labStaffProfile.findFirst({
     where: { id: data.performingFacilityId, verificationStatus: "VERIFIED" },
     select: { id: true, user: { select: { id: true } } },

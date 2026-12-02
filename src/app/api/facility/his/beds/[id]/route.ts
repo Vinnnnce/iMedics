@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId } from "@/lib/api";
 import { badRequest, conflict, notFound } from "@/lib/errors";
+import { ageYears, isBedRace, nextBedState, placementViolations, REASON_REQUIRED, type BedAction, type BedState } from "@/lib/his/beds";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 
@@ -16,10 +17,14 @@ import { auditHis } from "@/lib/his/audit";
 
 const schema = z.object({
   action: z.enum([
-    "RESERVE", "OCCUPY", "RELEASE", "MARK_CLEANED", "BLOCK_MAINTENANCE", "BLOCK_ISOLATION", "UNBLOCK",
+    "RESERVE", "CANCEL_RESERVATION", "OCCUPY", "RELEASE", "MARK_CLEANED", "BLOCK", "BLOCK_MAINTENANCE", "BLOCK_ISOLATION", "OUT_OF_SERVICE", "UNBLOCK",
   ]),
   admissionId: z.string().uuid().optional(),
   reason: z.string().trim().max(200).optional(),
+  /** Clinician-documented reason to place despite suitability warnings (gender/age/isolation/capability). */
+  overrideReason: z.string().trim().min(5).max(300).optional(),
+  needsIsolation: z.boolean().optional(),
+  requiredCapabilities: z.array(z.string().trim().max(40)).max(12).optional(),
 });
 
 export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }) => {
@@ -35,7 +40,27 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
 
   const now = new Date();
 
+  // One state machine for every action: illegal transitions are rejected before anything is written.
+  const transition = nextBedState(bed.status as BedState, body.action as BedAction);
+  if (!transition.ok) throw conflict(transition.message);
+  if ((REASON_REQUIRED as readonly string[]).includes(body.action) && !body.reason) throw badRequest("A reason is required for this action");
+  /** Append the immutable movement/state record in the same transaction as the change. */
+  const recordEvent = (tx: Pick<typeof prisma, "bedEvent">, admissionId: string | null) =>
+    tx.bedEvent.create({
+      data: {
+        facilityId: access.facility.id, bedId: id, admissionId, action: body.action, fromStatus: bed.status,
+        toStatus: transition.to, reason: body.reason ?? body.overrideReason ?? null, actorId: user.id,
+      },
+    });
+
   switch (body.action) {
+    case "CANCEL_RESERVATION": {
+      await prisma.$transaction(async (tx) => {
+        await tx.bed.update({ where: { id }, data: { status: "AVAILABLE", reservedForAdmissionId: null, reservedUntil: null } });
+        await recordEvent(tx, bed.reservedForAdmissionId ?? null);
+      });
+      break;
+    }
     case "RESERVE": {
       if (!body.admissionId) throw badRequest("admissionId is required to reserve a bed");
       if (bed.status !== "AVAILABLE") throw conflict(`Bed is ${bed.status}, not AVAILABLE`);
@@ -44,9 +69,12 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
         select: { id: true },
       });
       if (!admission) throw notFound("Active admission not found");
-      await prisma.bed.update({
-        where: { id },
-        data: { status: "RESERVED", reservedForAdmissionId: admission.id, reservedUntil: new Date(now.getTime() + 2 * 3_600_000) },
+      await prisma.$transaction(async (tx) => {
+        await tx.bed.update({
+          where: { id },
+          data: { status: "RESERVED", reservedForAdmissionId: admission.id, reservedUntil: new Date(now.getTime() + 2 * 3_600_000) },
+        });
+        await recordEvent(tx, admission.id);
       });
       break;
     }
@@ -54,13 +82,24 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
       if (!body.admissionId) throw badRequest("admissionId is required to occupy a bed");
       const admission = await prisma.admission.findFirst({
         where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE" },
-        select: { id: true, currentBedId: true, currentWardId: true },
+        select: { id: true, currentBedId: true, currentWardId: true, patient: { select: { gender: true, dateOfBirth: true } } },
       });
       if (!admission) throw notFound("Active admission not found");
       if (bed.status === "OCCUPIED") throw conflict("Bed is already occupied");
       if (bed.status !== "RESERVED" && bed.status !== "AVAILABLE") throw conflict(`Bed is ${bed.status}`);
+      // A bed reserved for someone else cannot be taken by another admission.
+      if (bed.status === "RESERVED" && bed.reservedForAdmissionId && bed.reservedForAdmissionId !== admission.id) throw conflict("Bed is reserved for another patient");
+      // Suitability: gender/age policy, ward status, isolation and capability. Warnings need a documented override.
+      if (admission.patient) {
+        const ward = await prisma.ward.findFirst({ where: { id: bed.wardId, facilityId: access.facility.id }, select: { genderPolicy: true, minAge: true, maxAge: true, status: true, isolationCapable: true } });
+        const violations = placementViolations(
+          { gender: admission.patient.gender, ageYears: admission.patient.dateOfBirth ? ageYears(admission.patient.dateOfBirth, now) : null, needsIsolation: body.needsIsolation, requiredCapabilities: body.requiredCapabilities },
+          ward ?? {}, { capabilities: bed.capabilities, accessible: bed.accessible, status: bed.status },
+        );
+        if (violations.length && !body.overrideReason) throw conflict(`Placement not suitable: ${violations.join("; ")}. Provide an override reason to proceed.`);
+      }
 
-      await prisma.$transaction(async (tx) => {
+      try { await prisma.$transaction(async (tx) => {
         // Free the admission's previous bed, if any.
         if (admission.currentBedId) {
           await tx.bed.update({
@@ -97,7 +136,12 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
             reason: body.reason ?? "Bed assignment",
           },
         });
-      });
+        await recordEvent(tx, admission.id);
+      }); } catch (error) {
+        // Another request took the bed (or this admission) first: report a clean conflict, never a 500.
+        if (isBedRace(error)) throw conflict("Bed was just taken by another placement. Refresh the bed board.");
+        throw error;
+      }
       break;
     }
     case "RELEASE": {
@@ -113,35 +157,38 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
           where: { id },
           data: { status: "CLEANING", currentAdmissionId: null, cleanedAt: null },
         });
+        await recordEvent(tx, currentAdmission.id);
       });
       break;
     }
     case "MARK_CLEANED": {
       if (bed.status !== "CLEANING") throw conflict("Bed is not in CLEANING state");
-      await prisma.bed.update({ where: { id }, data: { status: "AVAILABLE", cleanedAt: now } });
-      break;
-    }
-    case "BLOCK_MAINTENANCE": {
-      if (bed.status === "OCCUPIED") throw conflict("Bed is occupied");
-      await prisma.bed.update({
-        where: { id },
-        data: { status: "MAINTENANCE", notes: body.reason ?? "Maintenance" },
+      await prisma.$transaction(async (tx) => {
+        await tx.bed.update({ where: { id }, data: { status: "AVAILABLE", cleanedAt: now } });
+        await recordEvent(tx, null);
       });
       break;
     }
-    case "BLOCK_ISOLATION": {
-      if (bed.status === "OCCUPIED") throw conflict("Bed is occupied");
-      await prisma.bed.update({
-        where: { id },
-        data: { status: "ISOLATION", isolationReason: body.reason ?? "Infection control" },
+    case "BLOCK":
+    case "BLOCK_MAINTENANCE":
+    case "BLOCK_ISOLATION":
+    case "OUT_OF_SERVICE": {
+      await prisma.$transaction(async (tx) => {
+        await tx.bed.update({
+          where: { id },
+          data: {
+            status: transition.to, reservedForAdmissionId: null, reservedUntil: null,
+            ...(body.action === "BLOCK_ISOLATION" ? { isolationReason: body.reason ?? "Infection control" } : { notes: body.reason ?? null }),
+          },
+        });
+        await recordEvent(tx, null);
       });
       break;
     }
     case "UNBLOCK": {
-      if (bed.status !== "MAINTENANCE" && bed.status !== "ISOLATION") throw conflict("Bed is not blocked");
-      await prisma.bed.update({
-        where: { id },
-        data: { status: "AVAILABLE", isolationReason: null, notes: null },
+      await prisma.$transaction(async (tx) => {
+        await tx.bed.update({ where: { id }, data: { status: "AVAILABLE", isolationReason: null, notes: null } });
+        await recordEvent(tx, null);
       });
       break;
     }

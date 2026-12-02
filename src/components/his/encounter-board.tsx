@@ -54,7 +54,7 @@ export function EncounterBoard({ initialBoard, triageCategories, triageProtocol 
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground"><tr><th className="p-2">Patient</th><th className="p-2">Priority / type</th><th className="p-2">Status</th><th className="p-2">Waiting</th><th className="p-2">Actions</th></tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.id} className={`border-t ${r.overdue ? "bg-red-50 dark:bg-red-950/30" : ""}`} data-testid={`row-encounter-${r.encounterNumber}`}>
+              <tr key={r.id} className={`border-t ${r.overdue ? "bg-red-50" : ""}`} data-testid={`row-encounter-${r.encounterNumber}`}>
                 <td className="p-2"><Link href={`/lab/patients/${r.patient.id}`} className="font-medium hover:underline">{r.patient.firstName} {r.patient.lastName}</Link><div className="text-xs text-muted-foreground">{r.patient.caseNumber} · {r.encounterNumber}{r.department ? ` · ${r.department}` : ""}{r.clinicianName ? ` · ${r.clinicianName}` : ""}</div></td>
                 <td className="p-2"><strong>{PRIORITY_LABEL[r.priority]}</strong><div className="text-xs">{TYPE_LABEL[r.type]}{r.triageCategory ? ` · triage ${r.triageCategory}` : ""}{r.payerCategory ? ` · ${r.payerCategory}` : ""}</div></td>
                 <td className="p-2">{STATUS_LABEL[r.status]}</td>

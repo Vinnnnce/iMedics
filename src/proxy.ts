@@ -16,6 +16,9 @@ const isPublicRoute = createRouteMatcher([
   "/help(.*)",
   // Public contact form (rate limited and validated inside the route).
   "/api/support/contact",
+  // Expiring, revocable, rate-limited imaging share links (the unguessable token is the credential).
+  "/imaging/shared/(.*)",
+  "/api/imaging/shared/(.*)",
   // Uptime probe: returns no patient data.
   "/api/health",
   // The emergency/CPR learning centre must be reachable without an account:

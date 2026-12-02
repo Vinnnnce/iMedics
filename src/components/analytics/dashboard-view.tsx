@@ -73,7 +73,7 @@ function ChangeBadge({ k }: { k: KpiValue }) {
   );
 }
 
-const TARGET_TONE: Record<string, string> = { MET: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300", NEAR: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300", MISSED: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300", NO_DATA: "bg-muted text-muted-foreground" };
+const TARGET_TONE: Record<string, string> = { MET: "bg-emerald-100 text-emerald-800", NEAR: "bg-amber-100 text-amber-800", MISSED: "bg-red-100 text-red-800", NO_DATA: "bg-muted text-muted-foreground" };
 
 function KpiCard({ k, drillHref }: { k: KpiValue; drillHref: (key: string) => string }) {
   const small = k.sampleSize !== undefined && k.sampleSize > 0 && k.sampleSize < 20 && ["percent", "minutes", "hours", "days"].includes(k.unit);
@@ -148,7 +148,7 @@ export function DashboardView({ endpoint, dashboard, drilldownBase = "/lab/analy
         </div>
       </div>
       {!LIVE.has(dashboard) && <PeriodBar payload={payload} />}
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
       {loading && !payload && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />)}</div>}
       {payload && (
         <>

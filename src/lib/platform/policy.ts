@@ -68,6 +68,10 @@ const PATHS: [string, typeof MODULES[number]][] = [
   ["/lab/examinations", "DIAGNOSTICS"], ["/lab/media", "DIAGNOSTICS"], ["/lab/bookings", "APPOINTMENTS"],
   ["/lab/his-analytics", "ANALYTICS"], ["/facility/analytics", "ANALYTICS"], ["/lab/analytics", "ANALYTICS"], ["/doctor/consultations", "CONSULTATIONS"], ["/doctor/ai-tools", "AI"],
   ["/patient/appointments", "APPOINTMENTS"], ["/patient/prescriptions", "PRESCRIPTIONS"],
+  // Hospital intelligence upgrade: ICU, bed board, imaging viewer, inventory intelligence and structure follow their parent modules.
+  ["/facility/his/icu", "ADMISSIONS"], ["/facility/his/bed-board", "ADMISSIONS"], ["/facility/imaging", "DIAGNOSTICS"], ["/imaging/shared", "DIAGNOSTICS"],
+  ["/facility/his/pharmacy", "PHARMACY"], ["/facility/his/nursing", "NURSING"], ["/facility/departments", "DEPARTMENTS"],
+  ["/lab/icu", "ADMISSIONS"], ["/lab/nursing-board", "NURSING"], ["/lab/hospital-structure", "DEPARTMENTS"], ["/lab/inventory-insights", "PHARMACY"], ["/lab/imaging", "DIAGNOSTICS"],
 ];
 export function moduleForPath(path: string) {
   const p = path.replace(/^\/api/, "").split("?")[0];

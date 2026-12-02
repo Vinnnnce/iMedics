@@ -194,7 +194,7 @@ export const POST = withAuth(
           },
         });
       } else {
-        await tx.labStaffProfile.create({
+        const facilityProfile = await tx.labStaffProfile.create({
           data: {
             userId: user.id,
             laboratoryName: data.organisationName,
@@ -215,6 +215,21 @@ export const POST = withAuth(
                 : accountType === "PHARMACY"
                   ? { kind: "PHARMACY" }
                   : { kind: "LABORATORY" }),
+          },
+        });
+        // The registering account administers its own facility. Write that OWNER membership in the same
+        // transaction so access never depends on a later lazy backfill (see facility-auth.ensureOwnerMembership).
+        await tx.facilityStaff.create({
+          data: {
+            facilityId: facilityProfile.id,
+            userId: user.id,
+            email: user.email.trim().toLowerCase().slice(0, 120),
+            fullName: (name.trim() || user.name || user.email).slice(0, 120),
+            facilityRole: "OWNER",
+            status: "ACTIVE",
+            accessLevel: "FULL",
+            invitationState: "ACCEPTED",
+            acceptedAt: new Date(),
           },
         });
       }

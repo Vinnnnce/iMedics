@@ -552,3 +552,193 @@ export const IMEDICS_IMAGE_CREDITS: readonly string[] = [
   "Health-record and consultation photographs by Shixart1985, CC BY 2.0, via Wikimedia Commons",
   "Laboratory and diagnostic photographs by Goleisureintl, CC BY-SA 4.0, via Wikimedia Commons",
 ];
+
+export type ImedicsPlatformTone = "emerald" | "sky" | "violet" | "amber" | "rose" | "teal";
+
+export interface ImedicsEcosystemNode {
+  key: string;
+  icon: ImedicsIcon;
+  label: string;
+  description: string;
+}
+
+export const IMEDICS_ECOSYSTEM_NODES: readonly ImedicsEcosystemNode[] = [
+  {
+    key: "patients",
+    icon: "users",
+    label: "Patients",
+    description: "Access their health records, results, and care coordination.",
+  },
+  {
+    key: "doctors",
+    icon: "stethoscope",
+    label: "Doctors",
+    description: "Clinical workspace with patient records and consultations.",
+  },
+  {
+    key: "facilities",
+    icon: "shield-check",
+    label: "Facilities",
+    description: "Manage departments, staff, and clinical workflows.",
+  },
+  {
+    key: "laboratories",
+    icon: "flask",
+    label: "Laboratories",
+    description: "Manage test requests and result verification.",
+  },
+];
+
+export const IMEDICS_ECOSYSTEM_FLOW: readonly string[] = [
+  "Patient creates or updates information in their case file.",
+  "Doctor or facility reviews and adds clinical notes and results.",
+  "Laboratory verifies and publishes results to the patient's record.",
+  "Patient and care team view the same record in real time.",
+];
+
+export interface ImedicsServiceMenuItem {
+  label: string;
+  description: string;
+  href: string;
+  icon: ImedicsIcon;
+}
+
+export const IMEDICS_SERVICE_MENU: readonly ImedicsServiceMenuItem[] = [
+  {
+    label: "Find a Doctor",
+    description: "Browse verified doctors by specialty.",
+    href: "/doctors",
+    icon: "stethoscope",
+  },
+  {
+    label: "Hospitals",
+    description: "Manage referrals and clinical workflows.",
+    href: "/hospitals",
+    icon: "shield-check",
+  },
+  {
+    label: "Consultations",
+    description: "Secure chat with your care team.",
+    href: "/patient/consult",
+    icon: "message-circle",
+  },
+  {
+    label: "Lab Tests",
+    description: "View results and reference ranges.",
+    href: "/patient/results",
+    icon: "flask",
+  },
+];
+
+export interface ImedicsModuleOption {
+  key: string;
+  tab: string;
+  icon: ImedicsIcon;
+  tone: ImedicsPlatformTone;
+  title: string;
+  summary: string;
+  cta: { label: string; href: string };
+  features: readonly string[];
+}
+
+export const IMEDICS_PLATFORM_MODULES: readonly ImedicsModuleOption[] = [
+  {
+    key: "patient-portal",
+    tab: "Patient Portal",
+    icon: "folder",
+    tone: "emerald",
+    title: "Patient Portal",
+    summary: "Manage your health records, results, and appointments in one place.",
+    cta: { label: "Explore health records", href: "/patient/records" },
+    features: [
+      "Unified health record",
+      "Lab and imaging results",
+      "Prescriptions and medications",
+      "Appointment scheduling",
+    ],
+  },
+  {
+    key: "doctor-workspace",
+    tab: "Doctor Workspace",
+    icon: "stethoscope",
+    tone: "sky",
+    title: "Doctor Workspace",
+    summary: "Clinical workspace with patient records, consultations, and e-prescribing.",
+    cta: { label: "Learn more", href: "/doctors" },
+    features: [
+      "Patient timeline and history",
+      "Structured clinical notes",
+      "e-Prescribing workflow",
+      "AI-assisted analysis",
+    ],
+  },
+  {
+    key: "facility-management",
+    tab: "Facility Management",
+    icon: "shield-check",
+    tone: "violet",
+    title: "Facility Management",
+    summary: "Hospital-grade workspace for wards, departments, and care coordination.",
+    cta: { label: "List your facility", href: "/hospitals" },
+    features: [
+      "Departmental workflows",
+      "Role-based permissions",
+      "Referral management",
+      "Audit-ready logs",
+    ],
+  },
+  {
+    key: "laboratory-system",
+    tab: "Laboratory System",
+    icon: "flask",
+    tone: "amber",
+    title: "Laboratory System",
+    summary: "Test-request intake, result verification, and secure delivery to patients.",
+    cta: { label: "Find a laboratory", href: "/laboratories" },
+    features: [
+      "Test-request intake",
+      "Result verification",
+      "Reference ranges",
+      "Result delivery",
+    ],
+  },
+];
+
+export interface ImedicsTrustPillar {
+  icon: ImedicsIcon;
+  title: string;
+  description: string;
+}
+
+export const IMEDICS_TRUST_PILLARS: readonly ImedicsTrustPillar[] = [
+  {
+    icon: "shield-check",
+    title: "Security First",
+    description: "Role-based access controls, encrypted storage, and audit trails protect your data.",
+  },
+  {
+    icon: "users",
+    title: "Verified Network",
+    description: "All hospitals, doctors, and facilities are verified and comply with healthcare standards.",
+  },
+  {
+    icon: "bar-chart",
+    title: "Transparent Operations",
+    description: "Track all access to your records with detailed audit logs and activity reports.",
+  },
+  {
+    icon: "share-2",
+    title: "You Control Access",
+    description: "Grant or revoke access to your records anytime with time-limited sharing options.",
+  },
+  {
+    icon: "activity",
+    title: "Continuous Care",
+    description: "Care teams stay informed with real-time updates and patient status monitoring.",
+  },
+  {
+    icon: "sparkles",
+    title: "AI Assistance",
+    description: "Intelligent tools support diagnosis and documentation, doctors make all clinical decisions.",
+  },
+];

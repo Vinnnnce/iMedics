@@ -37,7 +37,7 @@ export function TargetsEditor({ canManage }: { canManage: boolean }) {
   return (
     <div className="space-y-4">
       <div><h1 className="text-xl font-semibold">Performance targets</h1><p className="text-sm text-muted-foreground">Set the targets your facility holds itself to. Dashboards show actual performance against them. Targets are yours: Medic1905 does not impose benchmarks.</p></div>
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
       {canManage ? (
         <section className="rounded-xl border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">

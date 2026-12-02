@@ -339,67 +339,67 @@ model DoctorProfile {
 }
 
 model LabStaffProfile {
-  id                        String                      @id @default(uuid()) @db.Uuid
-  userId                    String                      @unique @map("user_id") @db.Uuid
-  laboratoryName            String?                     @map("laboratory_name")
+  id                        String                       @id @default(uuid()) @db.Uuid
+  userId                    String                       @unique @map("user_id") @db.Uuid
+  laboratoryName            String?                      @map("laboratory_name")
   position                  String?
-  licenseIdNumber           String?                     @map("license_id_number")
-  cacRegistrationNumber     String?                     @map("cac_registration_number")
-  facilityLicenseNumber     String?                     @map("facility_license_number")
+  licenseIdNumber           String?                      @map("license_id_number")
+  cacRegistrationNumber     String?                      @map("cac_registration_number")
+  facilityLicenseNumber     String?                      @map("facility_license_number")
   departments               String[]
-  verificationStatus        VerificationStatus          @default(PENDING) @map("verification_status")
-  verifiedAt                DateTime?                   @map("verified_at")
-  verifiedById              String?                     @map("verified_by_id") @db.Uuid
-  createdAt                 DateTime                    @default(now()) @map("created_at")
-  updatedAt                 DateTime                    @updatedAt @map("updated_at")
+  verificationStatus        VerificationStatus           @default(PENDING) @map("verification_status")
+  verifiedAt                DateTime?                    @map("verified_at")
+  verifiedById              String?                      @map("verified_by_id") @db.Uuid
+  createdAt                 DateTime                     @default(now()) @map("created_at")
+  updatedAt                 DateTime                     @updatedAt @map("updated_at")
   about                     String?
-  addressLine               String?                     @map("address_line")
+  addressLine               String?                      @map("address_line")
   city                      String?
-  operatingHours            String?                     @map("operating_hours")
+  operatingHours            String?                      @map("operating_hours")
   state                     String?
-  bedCount                  Int?                        @map("bed_count")
-  commissionBps             Int?                        @map("commission_bps")
-  email                     String?                     @db.VarChar(120)
-  emergencyContact          String?                     @map("emergency_contact") @db.VarChar(200)
-  establishedYear           Int?                        @map("established_year")
-  galleryImageKeys          String[]                    @default([]) @map("gallery_image_keys")
-  imagingRoomCount          Int?                        @map("imaging_room_count")
-  isPublished               Boolean                     @default(false) @map("is_published")
-  laboratoryCount           Int?                        @map("laboratory_count")
-  languagesSpoken           String[]                    @default([]) @map("languages_spoken")
-  logoUrl                   String?                     @map("logo_url") @db.VarChar(500)
-  mission                   String?                     @db.VarChar(500)
+  bedCount                  Int?                         @map("bed_count")
+  commissionBps             Int?                         @map("commission_bps")
+  email                     String?                      @db.VarChar(120)
+  emergencyContact          String?                      @map("emergency_contact") @db.VarChar(200)
+  establishedYear           Int?                         @map("established_year")
+  galleryImageKeys          String[]                     @default([]) @map("gallery_image_keys")
+  imagingRoomCount          Int?                         @map("imaging_room_count")
+  isPublished               Boolean                      @default(false) @map("is_published")
+  laboratoryCount           Int?                         @map("laboratory_count")
+  languagesSpoken           String[]                     @default([]) @map("languages_spoken")
+  logoUrl                   String?                      @map("logo_url") @db.VarChar(500)
+  mission                   String?                      @db.VarChar(500)
   ownershipType             OwnershipType?
-  paymentMethods            String[]                    @default([]) @map("payment_methods")
-  phone                     String?                     @db.VarChar(40)
-  settlementAccountNumber   String?                     @map("settlement_account_number") @db.VarChar(40)
-  settlementBank            String?                     @map("settlement_bank") @db.VarChar(100)
-  slug                      String?                     @unique @db.VarChar(80)
-  subaccountCode            String?                     @map("subaccount_code") @db.VarChar(60)
-  tagline                   String?                     @db.VarChar(200)
-  theatreCount              Int?                        @map("theatre_count")
-  vision                    String?                     @db.VarChar(500)
-  ratingAvg                 Float                       @default(0) @map("rating_avg")
-  ratingCount               Int                         @default(0) @map("rating_count")
+  paymentMethods            String[]                     @default([]) @map("payment_methods")
+  phone                     String?                      @db.VarChar(40)
+  settlementAccountNumber   String?                      @map("settlement_account_number") @db.VarChar(40)
+  settlementBank            String?                      @map("settlement_bank") @db.VarChar(100)
+  slug                      String?                      @unique @db.VarChar(80)
+  subaccountCode            String?                      @map("subaccount_code") @db.VarChar(60)
+  tagline                   String?                      @db.VarChar(200)
+  theatreCount              Int?                         @map("theatre_count")
+  vision                    String?                      @db.VarChar(500)
+  ratingAvg                 Float                        @default(0) @map("rating_avg")
+  ratingCount               Int                          @default(0) @map("rating_count")
   /// Organization type of this facility, denormalized from the owner's account type at creation.
   kind                      FacilityKind?
   country                   String?
   admissions                Admission[]
-  transferredAdmissions     Admission[]                 @relation("AdmissionTransferredToFacility")
-  aiUsageLogs               AiUsageLog[]                @relation("AiUsageLogFacility")
-  beds                      Bed[]                       @relation("BedFacility")
-  clinicalTemplates         ClinicalDocumentTemplate[]  @relation("ClinicalTemplateFacility")
-  clinicalDocuments         ClinicalDocument[]          @relation("ClinicalDocumentFacility")
+  transferredAdmissions     Admission[]                  @relation("AdmissionTransferredToFacility")
+  aiUsageLogs               AiUsageLog[]                 @relation("AiUsageLogFacility")
+  beds                      Bed[]                        @relation("BedFacility")
+  clinicalTemplates         ClinicalDocumentTemplate[]   @relation("ClinicalTemplateFacility")
+  clinicalDocuments         ClinicalDocument[]           @relation("ClinicalDocumentFacility")
   commissionRules           CommissionRule[]
   control_audit_events      ControlAuditEvent[]
-  controlledEvents          ControlledSubstanceEvent[]  @relation("ControlledEventFacility")
-  criticalAlertsOrdered     CriticalResultAlert[]       @relation("CriticalAlertOrderingFacility")
+  controlledEvents          ControlledSubstanceEvent[]   @relation("ControlledEventFacility")
+  criticalAlertsOrdered     CriticalResultAlert[]        @relation("CriticalAlertOrderingFacility")
   diagnosticReportsIssued   DiagnosticReport[]
-  diagnosticReportsSentTo   DiagnosticReport[]          @relation("DiagnosticReportSentToFacility")
-  documentShares            DocumentFacilityShare[]     @relation("FacilityDocumentShares")
-  encounters                Encounter[]                 @relation("EncounterFacility")
+  diagnosticReportsSentTo   DiagnosticReport[]           @relation("DiagnosticReportSentToFacility")
+  documentShares            DocumentFacilityShare[]      @relation("FacilityDocumentShares")
+  encounters                Encounter[]                  @relation("EncounterFacility")
   accreditations            FacilityAccreditation[]
-  referredBookings          FacilityBooking[]           @relation("BookingRequestingFacility")
+  referredBookings          FacilityBooking[]            @relation("BookingRequestingFacility")
   branches                  FacilityBranch[]
   facilityDepartments       FacilityDepartment[]
   documentTemplates         FacilityDocumentTemplate[]
@@ -410,34 +410,53 @@ model LabStaffProfile {
   staffMembers              FacilityStaff[]
   subscription              FacilitySubscription?
   website                   FacilityWebsite?
-  hospitalSettings          HospitalSettings?           @relation("HospitalSettingsFacility")
+  hospitalSettings          HospitalSettings?            @relation("HospitalSettingsFacility")
   analyticsTargets          AnalyticsPerformanceTarget[] @relation("AnalyticsTargetFacility")
-  analyticsSnapshots        AnalyticsSnapshot[]         @relation("AnalyticsSnapshotFacility")
-  analyticsReportDefs       AnalyticsReportDefinition[] @relation("AnalyticsReportDefFacility")
-  analyticsReports          AnalyticsGeneratedReport[]  @relation("AnalyticsReportFacility")
+  analyticsSnapshots        AnalyticsSnapshot[]          @relation("AnalyticsSnapshotFacility")
+  analyticsReportDefs       AnalyticsReportDefinition[]  @relation("AnalyticsReportDefFacility")
+  analyticsReports          AnalyticsGeneratedReport[]   @relation("AnalyticsReportFacility")
   investigation_order_items investigation_order_items[]
   investigation_orders      investigation_orders[]
   investigation_specimens   investigation_specimens[]
-  labEquipment              LabEquipment[]              @relation("LabEquipmentFacility")
-  performingLabOrders       LabOrder[]                  @relation("LabOrderPerformingFacility")
-  requestingLabOrders       LabOrder[]                  @relation("LabOrderRequestingFacility")
-  qcRuns                    LabQualityControlRun[]      @relation("LabQcRunFacility")
-  labReagents               LabReagent[]                @relation("LabReagentFacility")
-  user                      User                        @relation("LabStaffProfileUser", fields: [userId], references: [id], onDelete: Cascade)
-  verifiedBy                User?                       @relation("LabStaffVerifiedBy", fields: [verifiedById], references: [id])
-  letterheads               LetterheadProfile[]         @relation("LetterheadFacility")
-  medicalMedia              MedicalMedia[]              @relation("MedicalMediaFacility")
+  labEquipment              LabEquipment[]               @relation("LabEquipmentFacility")
+  performingLabOrders       LabOrder[]                   @relation("LabOrderPerformingFacility")
+  requestingLabOrders       LabOrder[]                   @relation("LabOrderRequestingFacility")
+  qcRuns                    LabQualityControlRun[]       @relation("LabQcRunFacility")
+  labReagents               LabReagent[]                 @relation("LabReagentFacility")
+  user                      User                         @relation("LabStaffProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy                User?                        @relation("LabStaffVerifiedBy", fields: [verifiedById], references: [id])
+  letterheads               LetterheadProfile[]          @relation("LetterheadFacility")
+  medicalMedia              MedicalMedia[]               @relation("MedicalMediaFacility")
   organization_positions    OrganizationPosition[]
-  issuedDocuments           PatientDocument[]           @relation("IssuingFacility")
-  payerCoverages            PayerCoverage[]             @relation("PayerCoverageFacility")
-  pharmacyPurchaseOrders    PharmacyPurchaseOrder[]     @relation("PharmacyPurchaseOrderFacility")
-  stockBatches              PharmacyStockBatch[]        @relation("PharmacyStockBatchFacility")
-  pharmacySuppliers         PharmacySupplier[]          @relation("PharmacySupplierFacility")
+  issuedDocuments           PatientDocument[]            @relation("IssuingFacility")
+  payerCoverages            PayerCoverage[]              @relation("PayerCoverageFacility")
+  pharmacyPurchaseOrders    PharmacyPurchaseOrder[]      @relation("PharmacyPurchaseOrderFacility")
+  stockBatches              PharmacyStockBatch[]         @relation("PharmacyStockBatchFacility")
+  pharmacySuppliers         PharmacySupplier[]           @relation("PharmacySupplierFacility")
   subaccount                ProviderSubaccount?
-  registrationDrafts        RegistrationDraft[]         @relation("RegistrationDraftFacility")
+  registrationDrafts        RegistrationDraft[]          @relation("RegistrationDraftFacility")
   specimens                 Specimen[]
   staff_appointments        StaffAppointment[]
-  wards                     Ward[]                      @relation("WardFacility")
+  wards                     Ward[]                       @relation("WardFacility")
+  bedEvents                 BedEvent[]                   @relation("BedEventFacility")
+  nurseShifts               NurseShift[]                 @relation("NurseShiftFacility")
+  nurseAssignments          NurseAssignment[]            @relation("NurseAssignmentFacility")
+  staffingPolicies          StaffingPolicy[]             @relation("StaffingPolicyFacility")
+  partners                  PartnerOrganisation[]        @relation("PartnerHospital")
+  partnerLinks              PartnerOrganisation[]        @relation("PartnerLinkedFacility")
+  providerConnections       ProviderConnection[]         @relation("ConnectionHospital")
+  pacsEndpoints             PacsEndpoint[]               @relation("PacsEndpointFacility")
+  performedStudies          DiagnosticStudy[]            @relation("StudyPerformingFacility")
+  pharmacyProducts          PharmacyProduct[]            @relation("PharmacyProductFacility")
+  stockLocations            StockLocation[]              @relation("StockLocationFacility")
+  inventoryTransactions     InventoryTransaction[]       @relation("InventoryTxFacility")
+  inventoryAiSettings       InventoryAiSettings?         @relation("InventoryAiSettingsFacility")
+  inventoryRecommendations  InventoryRecommendation[]    @relation("InventoryRecFacility")
+  icuUnits                  IcuUnit[]                    @relation("IcuUnitFacility")
+  icuAdmissions             IcuAdmission[]               @relation("IcuAdmissionFacility")
+  icuCareTeam               IcuCareTeamMember[]          @relation("IcuCareTeamFacility")
+  icuAlertRules             IcuAlertRule[]               @relation("IcuAlertRuleFacility")
+  icuEquipment              IcuEquipment[]               @relation("IcuEquipmentFacility")
 
   @@index([verificationStatus])
   @@index([isPublished, verificationStatus, kind, ratingAvg(sort: Desc)], map: "lab_staff_profiles_top_rated_idx")
@@ -579,6 +598,7 @@ model Patient {
   registrationDrafts     RegistrationDraft[]        @relation("RegistrationDraftPatient")
   staffAccessGrants      StaffPatientAccess[]       @relation("StaffPatientAccessPatient")
   trustedContacts        TrustedContact[]
+  studies                DiagnosticStudy[]          @relation("StudyPatient")
 
   @@index([lastName, firstName])
   @@index([deletedAt])
@@ -1482,6 +1502,8 @@ model FacilityDepartment {
   deputyStaffId String?                @map("deputy_staff_id") @db.Uuid
   active        Boolean                @default(true)
   imageUrl      String?                @map("image_url")
+  sortOrder     Int                    @default(0) @map("sort_order")
+  archivedAt    DateTime?              @map("archived_at")
   deputyStaff   FacilityStaff?         @relation("DepartmentDeputy", fields: [deputyStaffId], references: [id])
   facility      LabStaffProfile        @relation(fields: [facilityId], references: [id], onDelete: Cascade)
   leadStaff     FacilityStaff?         @relation("DepartmentLead", fields: [leadStaffId], references: [id])
@@ -1562,6 +1584,9 @@ model FacilityStaff {
   credentials          StaffCredential[]
   verifiedCredentials  StaffCredential[]    @relation("CredentialVerifiedBy")
   patientAccessGrants  StaffPatientAccess[]
+  nurseShifts          NurseShift[]         @relation("NurseShiftStaff")
+  nurseAssignments     NurseAssignment[]    @relation("NurseAssignmentNurse")
+  icuCareTeam          IcuCareTeamMember[]  @relation("IcuCareTeamStaff")
 
   @@unique([facilityId, email])
   @@unique([facilityId, userId])
@@ -2259,6 +2284,8 @@ model Admission {
   clinicalDocuments       ClinicalDocument[]    @relation("ClinicalDocumentAdmission")
   encounter               Encounter?            @relation("EncounterAdmission")
   wardTransfers           WardTransfer[]
+  nurseAssignments        NurseAssignment[]     @relation("NurseAssignmentAdmission")
+  icuAdmissions           IcuAdmission[]        @relation("IcuAdmissionHospital")
 
   @@unique([facilityId, patientId], map: "admissions_facility_patient_active_unique", where: raw("(status = 'ACTIVE'::\"AdmissionStatus\")"))
   @@index([facilityId, status])
@@ -2308,18 +2335,31 @@ model WardTransfer {
 
 /// A hospital ward configured by the facility. Beds belong to wards.
 model Ward {
-  id           String          @id @default(uuid()) @db.Uuid
-  facilityId   String          @map("facility_id") @db.Uuid
-  name         String
-  code         String?         @db.VarChar(40)
-  departmentId String?         @map("department_id") @db.Uuid
+  id                 String          @id @default(uuid()) @db.Uuid
+  facilityId         String          @map("facility_id") @db.Uuid
+  name               String
+  code               String?         @db.VarChar(40)
+  departmentId       String?         @map("department_id") @db.Uuid
   /// MALE | FEMALE | MIXED | PEDIATRIC | ISOLATION
-  genderPolicy String?         @db.VarChar(20)
-  notes        String?
-  createdAt    DateTime        @default(now()) @map("created_at")
-  updatedAt    DateTime        @updatedAt @map("updated_at")
-  beds         Bed[]
-  facility     LabStaffProfile @relation("WardFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  genderPolicy       String?         @db.VarChar(20)
+  notes              String?
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+  beds               Bed[]
+  facility           LabStaffProfile @relation("WardFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  nurseShifts        NurseShift[]
+  staffingPolicy     StaffingPolicy?
+  icuUnitId          String?         @map("icu_unit_id") @db.Uuid
+  icuUnit            IcuUnit?        @relation(fields: [icuUnitId], references: [id], onDelete: SetNull)
+  wardType           String?         @map("ward_type") @db.VarChar(40)
+  specialty          String?         @db.VarChar(60)
+  location           String?         @db.VarChar(160)
+  isolationCapable   Boolean         @default(false) @map("isolation_capable")
+  capacity           Int?
+  status             String          @default("ACTIVE") @db.VarChar(16)
+  minAge             Int?            @map("min_age")
+  maxAge             Int?            @map("max_age")
+  responsibleStaffId String?         @map("responsible_staff_id") @db.Uuid
 
   @@unique([facilityId, name])
   @@index([facilityId])
@@ -2350,6 +2390,11 @@ model Bed {
   ward                   Ward            @relation(fields: [wardId], references: [id], onDelete: Cascade)
   transferFrom           WardTransfer[]  @relation("WardTransferFromBed")
   transferTo             WardTransfer[]  @relation("WardTransferToBed")
+  events                 BedEvent[]
+  bedClass               String?         @map("bed_class") @db.VarChar(30)
+  room                   String?         @db.VarChar(40)
+  capabilities           String[]        @default([])
+  accessible             Boolean         @default(false)
 
   @@unique([wardId, label])
   @@index([facilityId, status])
@@ -3296,22 +3341,29 @@ model PharmacyPurchaseOrderItem {
 /// A physical batch (lot) of a medication in stock. Dispensing decrements
 /// batches first-expiry-first-out; expiry queries drive alerts.
 model PharmacyStockBatch {
-  id             String            @id @default(uuid()) @db.Uuid
-  facilityId     String            @map("facility_id") @db.Uuid
-  medicationName String            @map("medication_name") @db.VarChar(160)
-  strength       String?           @db.VarChar(60)
-  form           String?           @db.VarChar(60)
-  batchNumber    String            @map("batch_number") @db.VarChar(80)
+  id             String                 @id @default(uuid()) @db.Uuid
+  facilityId     String                 @map("facility_id") @db.Uuid
+  medicationName String                 @map("medication_name") @db.VarChar(160)
+  strength       String?                @db.VarChar(60)
+  form           String?                @db.VarChar(60)
+  batchNumber    String                 @map("batch_number") @db.VarChar(80)
   quantity       Int
-  unitCost       Decimal?          @map("unit_cost") @db.Decimal(10, 2)
-  expiresAt      DateTime          @map("expires_at")
-  supplierId     String?           @map("supplier_id") @db.Uuid
-  receivedAt     DateTime          @default(now()) @map("received_at")
+  unitCost       Decimal?               @map("unit_cost") @db.Decimal(10, 2)
+  expiresAt      DateTime               @map("expires_at")
+  supplierId     String?                @map("supplier_id") @db.Uuid
+  receivedAt     DateTime               @default(now()) @map("received_at")
   notes          String?
-  createdAt      DateTime          @default(now()) @map("created_at")
-  updatedAt      DateTime          @updatedAt @map("updated_at")
-  facility       LabStaffProfile   @relation("PharmacyStockBatchFacility", fields: [facilityId], references: [id], onDelete: Cascade)
-  supplier       PharmacySupplier? @relation("SupplierBatches", fields: [supplierId], references: [id])
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+  facility       LabStaffProfile        @relation("PharmacyStockBatchFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  supplier       PharmacySupplier?      @relation("SupplierBatches", fields: [supplierId], references: [id])
+  productId      String?                @map("product_id") @db.Uuid
+  locationId     String?                @map("location_id") @db.Uuid
+  quarantined    Boolean                @default(false)
+  recalled       Boolean                @default(false)
+  product        PharmacyProduct?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  location       StockLocation?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  transactions   InventoryTransaction[]
 
   @@unique([facilityId, medicationName, batchNumber])
   @@index([facilityId, expiresAt])
@@ -4288,7 +4340,7 @@ model facility_investigations {
   local_code                    String?
   local_aliases                 String[]                      @default([])
   created_at                    DateTime                      @default(now())
-  updated_at                    DateTime @updatedAt
+  updated_at                    DateTime                      @updatedAt
   investigation_catalogue_items investigation_catalogue_items @relation(fields: [catalogue_item_id], references: [id], onDelete: Cascade)
   lab_staff_profiles            LabStaffProfile               @relation(fields: [facility_id], references: [id], onDelete: Cascade)
 
@@ -4358,7 +4410,7 @@ model investigation_catalogue_items {
   created_by_facility_id    String?                      @db.Uuid
   search_text               String                       @default("")
   created_at                DateTime                     @default(now())
-  updated_at                DateTime @updatedAt
+  updated_at                DateTime                     @updatedAt
   facility_investigations   facility_investigations[]
   investigation_analytes    investigation_analytes[]
   investigation_categories  investigation_categories     @relation(fields: [category_id], references: [id])
@@ -4496,7 +4548,7 @@ model investigation_order_items {
   cancel_reason                 String?
   assigned_to_id                String?                        @db.Uuid
   created_at                    DateTime                       @default(now())
-  updated_at                    DateTime @updatedAt
+  updated_at                    DateTime                       @updatedAt
   investigation_media           investigation_media[]
   investigation_catalogue_items investigation_catalogue_items? @relation(fields: [catalogue_item_id], references: [id])
   investigation_orders          investigation_orders           @relation(fields: [order_id], references: [id], onDelete: Cascade)
@@ -4521,7 +4573,7 @@ model investigation_order_sets {
   catalogue_item_ids String[]            @default([]) @db.Uuid
   is_shared          Boolean             @default(false)
   created_at         DateTime            @default(now())
-  updated_at         DateTime @updatedAt
+  updated_at         DateTime            @updatedAt
   users              User                @relation(fields: [owner_user_id], references: [id], onDelete: Cascade)
 
   @@index([owner_user_id, domain])
@@ -4548,7 +4600,7 @@ model investigation_orders {
   submitted_at              DateTime?
   cancelled_at              DateTime?
   created_at                DateTime                    @default(now())
-  updated_at                DateTime @updatedAt
+  updated_at                DateTime                    @updatedAt
   investigation_order_items investigation_order_items[]
   patients                  Patient                     @relation(fields: [patient_id], references: [id])
   users                     User                        @relation(fields: [requested_by_id], references: [id])
@@ -4570,7 +4622,7 @@ model investigation_referrals {
   responded_by_id           String?                     @db.Uuid
   responded_at              DateTime?
   created_at                DateTime                    @default(now())
-  updated_at                DateTime @updatedAt
+  updated_at                DateTime                    @updatedAt
   investigation_order_items investigation_order_items   @relation(fields: [item_id], references: [id], onDelete: Cascade)
 
   @@index([item_id])
@@ -4604,7 +4656,7 @@ model investigation_results {
   patient_visible               Boolean                         @default(true)
   amendment_reason              String?
   created_at                    DateTime                        @default(now())
-  updated_at                    DateTime @updatedAt
+  updated_at                    DateTime                        @updatedAt
   investigation_critical_alerts investigation_critical_alerts?
   investigation_interpretations investigation_interpretations[]
   investigation_media           investigation_media[]
@@ -4633,7 +4685,7 @@ model investigation_specimens {
   parent_specimen_id            String?                   @db.Uuid
   notes                         String?
   created_at                    DateTime                  @default(now())
-  updated_at                    DateTime @updatedAt
+  updated_at                    DateTime                  @updatedAt
   lab_staff_profiles            LabStaffProfile           @relation(fields: [facility_id], references: [id], onDelete: Cascade)
   investigation_order_items     investigation_order_items @relation(fields: [item_id], references: [id], onDelete: Cascade)
   investigation_specimens       investigation_specimens?  @relation("investigation_specimensToinvestigation_specimens", fields: [parent_specimen_id], references: [id])
@@ -5676,4 +5728,590 @@ model AnalyticsGeneratedReport {
 
   @@index([facilityId, createdAt(sort: Desc)])
   @@map("analytics_generated_reports")
+}
+
+// ───────────────────────── Advanced hospital intelligence upgrade ─────────────────────────
+// Additive only. Every table is facility-scoped (facility_id) and reached through a membership check.
+
+/// Immutable history of every bed state change and patient movement (who, when, why, from/to).
+model BedEvent {
+  id          String          @id @default(uuid()) @db.Uuid
+  facilityId  String          @map("facility_id") @db.Uuid
+  bedId       String          @map("bed_id") @db.Uuid
+  admissionId String?         @map("admission_id") @db.Uuid
+  action      String          @db.VarChar(30)
+  fromStatus  String?         @map("from_status") @db.VarChar(20)
+  toStatus    String          @map("to_status") @db.VarChar(20)
+  reason      String?         @db.VarChar(300)
+  actorId     String          @map("actor_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at")
+  facility    LabStaffProfile @relation("BedEventFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  bed         Bed             @relation(fields: [bedId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, createdAt(sort: Desc)])
+  @@index([bedId, createdAt(sort: Desc)])
+  @@map("bed_events")
+}
+
+/// A rostered shift for a nurse (or other ward/ICU staff member).
+model NurseShift {
+  id           String            @id @default(uuid()) @db.Uuid
+  facilityId   String            @map("facility_id") @db.Uuid
+  staffId      String            @map("staff_id") @db.Uuid
+  wardId       String?           @map("ward_id") @db.Uuid
+  icuUnitId    String?           @map("icu_unit_id") @db.Uuid
+  kind         String            @db.VarChar(20)
+  status       String            @default("SCHEDULED") @db.VarChar(20)
+  startsAt     DateTime          @map("starts_at")
+  endsAt       DateTime          @map("ends_at")
+  supervisorId String?           @map("supervisor_id") @db.Uuid
+  notes        String?           @db.VarChar(500)
+  createdById  String            @map("created_by_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  facility     LabStaffProfile   @relation("NurseShiftFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  staff        FacilityStaff     @relation("NurseShiftStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  ward         Ward?             @relation(fields: [wardId], references: [id], onDelete: SetNull)
+  icuUnit      IcuUnit?          @relation(fields: [icuUnitId], references: [id], onDelete: SetNull)
+  assignments  NurseAssignment[]
+
+  @@index([facilityId, startsAt])
+  @@index([staffId, startsAt])
+  @@index([wardId, startsAt])
+  @@map("nurse_shifts")
+}
+
+/// A nurse allocated to a patient/bed for a shift. At most one ACTIVE assignment per shift + admission.
+model NurseAssignment {
+  id           String          @id @default(uuid()) @db.Uuid
+  facilityId   String          @map("facility_id") @db.Uuid
+  shiftId      String          @map("shift_id") @db.Uuid
+  admissionId  String          @map("admission_id") @db.Uuid
+  bedId        String?         @map("bed_id") @db.Uuid
+  nurseId      String          @map("nurse_id") @db.Uuid
+  acuity       Int?
+  status       String          @default("ACTIVE") @db.VarChar(20)
+  reason       String?         @db.VarChar(300)
+  assignedById String          @map("assigned_by_id") @db.Uuid
+  startsAt     DateTime        @default(now()) @map("starts_at")
+  endedAt      DateTime?       @map("ended_at")
+  facility     LabStaffProfile @relation("NurseAssignmentFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  shift        NurseShift      @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  admission    Admission       @relation("NurseAssignmentAdmission", fields: [admissionId], references: [id], onDelete: Cascade)
+  nurse        FacilityStaff   @relation("NurseAssignmentNurse", fields: [nurseId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, admissionId], map: "nurse_assignments_active_unique", where: raw("(status = 'ACTIVE')"))
+  @@index([facilityId, status])
+  @@index([nurseId, status])
+  @@map("nurse_assignments")
+}
+
+/// Configurable, manager-approved staffing policy for a ward. Not a universal ratio: the hospital sets and owns it.
+model StaffingPolicy {
+  id                    String          @id @default(uuid()) @db.Uuid
+  facilityId            String          @map("facility_id") @db.Uuid
+  wardId                String          @unique @map("ward_id") @db.Uuid
+  maxPatientsPerNurse   Int             @map("max_patients_per_nurse")
+  minNursesPerShift     Int             @default(1) @map("min_nurses_per_shift")
+  highAcuityThreshold   Int?            @map("high_acuity_threshold")
+  maxHighAcuityPerNurse Int?            @map("max_high_acuity_per_nurse")
+  approvedById          String          @map("approved_by_id") @db.Uuid
+  approvedAt            DateTime        @default(now()) @map("approved_at")
+  facility              LabStaffProfile @relation("StaffingPolicyFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  ward                  Ward            @relation(fields: [wardId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@map("staffing_policies")
+}
+
+/// An external pharmacy, laboratory or diagnostic centre a hospital works with. Never a hospital-owned department by default.
+model PartnerOrganisation {
+  id                 String               @id @default(uuid()) @db.Uuid
+  hospitalId         String               @map("hospital_id") @db.Uuid
+  linkedFacilityId   String?              @map("linked_facility_id") @db.Uuid
+  name               String               @db.VarChar(160)
+  kind               String               @db.VarChar(20)
+  relationship       String               @default("REFERRAL_PARTNER") @db.VarChar(30)
+  branchName         String?              @map("branch_name") @db.VarChar(120)
+  contactName        String?              @map("contact_name") @db.VarChar(120)
+  contactEmail       String?              @map("contact_email") @db.VarChar(200)
+  contactPhone       String?              @map("contact_phone") @db.VarChar(40)
+  operatingStatus    String               @default("OPEN") @map("operating_status") @db.VarChar(20)
+  serviceCatalogue   Json                 @default("[]") @map("service_catalogue")
+  referralRules      Json                 @default("{}") @map("referral_rules")
+  escalationContacts Json                 @default("[]") @map("escalation_contacts")
+  archivedAt         DateTime?            @map("archived_at")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+  hospital           LabStaffProfile      @relation("PartnerHospital", fields: [hospitalId], references: [id], onDelete: Cascade)
+  linkedFacility     LabStaffProfile?     @relation("PartnerLinkedFacility", fields: [linkedFacilityId], references: [id], onDelete: SetNull)
+  connections        ProviderConnection[]
+
+  @@index([hospitalId, kind])
+  @@index([linkedFacilityId])
+  @@map("partner_organisations")
+}
+
+/// Invitation → verification → acceptance → scoped integration, with immediate suspend/revoke.
+model ProviderConnection {
+  id                String              @id @default(uuid()) @db.Uuid
+  hospitalId        String              @map("hospital_id") @db.Uuid
+  partnerId         String              @map("partner_id") @db.Uuid
+  status            String              @default("INVITED") @db.VarChar(20)
+  inviteEmail       String              @map("invite_email") @db.VarChar(200)
+  inviteTokenHash   String?             @unique @map("invite_token_hash")
+  inviteExpiresAt   DateTime?           @map("invite_expires_at")
+  invitedById       String              @map("invited_by_id") @db.Uuid
+  acceptedById      String?             @map("accepted_by_id") @db.Uuid
+  acceptedAt        DateTime?           @map("accepted_at")
+  termsVersion      String?             @map("terms_version") @db.VarChar(40)
+  scopes            Json                @default("{}")
+  integrationMode   String              @default("MANUAL") @map("integration_mode") @db.VarChar(10)
+  webhookUrl        String?             @map("webhook_url") @db.VarChar(500)
+  webhookSecretEnc String? @map("webhook_secret_enc")
+  contract          Json                @default("{}")
+  statusReason      String?             @map("status_reason") @db.VarChar(300)
+  statusChangedAt   DateTime?           @map("status_changed_at")
+  statusChangedById String?             @map("status_changed_by_id") @db.Uuid
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  hospital          LabStaffProfile     @relation("ConnectionHospital", fields: [hospitalId], references: [id], onDelete: Cascade)
+  partner           PartnerOrganisation @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  messages          ProviderMessage[]
+
+  @@unique([hospitalId, partnerId])
+  @@index([hospitalId, status])
+  @@map("provider_connections")
+}
+
+/// Outbox/inbox for partner messages: acknowledgement, retry, dead-letter and reconciliation.
+model ProviderMessage {
+  id             String             @id @default(uuid()) @db.Uuid
+  connectionId   String             @map("connection_id") @db.Uuid
+  direction      String             @db.VarChar(8)
+  eventType      String             @map("event_type") @db.VarChar(60)
+  subjectType    String?            @map("subject_type") @db.VarChar(40)
+  subjectId      String?            @map("subject_id") @db.Uuid
+  payload        Json
+  idempotencyKey String             @map("idempotency_key") @db.VarChar(120)
+  status         String             @default("PENDING") @db.VarChar(14)
+  attempts       Int                @default(0)
+  nextAttemptAt  DateTime?          @map("next_attempt_at")
+  lastError      String?            @map("last_error") @db.VarChar(300)
+  acknowledgedAt DateTime?          @map("acknowledged_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  connection     ProviderConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, direction, idempotencyKey])
+  @@index([status, nextAttemptAt])
+  @@map("provider_messages")
+}
+
+/// A DICOMweb/PACS endpoint a facility uses. Credentials live in environment/secret storage, referenced by name only.
+model PacsEndpoint {
+  id            String            @id @default(uuid()) @db.Uuid
+  facilityId    String            @map("facility_id") @db.Uuid
+  name          String            @db.VarChar(120)
+  qidoBaseUrl   String            @map("qido_base_url") @db.VarChar(500)
+  wadoBaseUrl   String            @map("wado_base_url") @db.VarChar(500)
+  stowBaseUrl   String?           @map("stow_base_url") @db.VarChar(500)
+  authSecretRef String?           @map("auth_secret_ref") @db.VarChar(80)
+  active        Boolean           @default(true)
+  createdAt     DateTime          @default(now()) @map("created_at")
+  facility      LabStaffProfile   @relation("PacsEndpointFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  studies       DiagnosticStudy[]
+
+  @@unique([facilityId, name])
+  @@map("pacs_endpoints")
+}
+
+/// A diagnostic study (DICOM or other clinical media), linked to patient, encounter, order and report.
+model DiagnosticStudy {
+  id                   String             @id @default(uuid()) @db.Uuid
+  patientId            String             @map("patient_id") @db.Uuid
+  performingFacilityId String             @map("performing_facility_id") @db.Uuid
+  orderingFacilityId   String?            @map("ordering_facility_id") @db.Uuid
+  encounterId          String?            @map("encounter_id") @db.Uuid
+  reportId             String?            @map("report_id") @db.Uuid
+  endpointId           String?            @map("endpoint_id") @db.Uuid
+  studyInstanceUid     String             @map("study_instance_uid") @db.VarChar(64)
+  accessionNumber      String?            @map("accession_number") @db.VarChar(64)
+  modality             String             @db.VarChar(16)
+  bodyPart             String?            @map("body_part") @db.VarChar(64)
+  description          String?            @db.VarChar(200)
+  studyDate            DateTime?          @map("study_date")
+  source               String             @default("UPLOAD") @db.VarChar(12)
+  fidelity             String             @default("ORIGINAL") @db.VarChar(10)
+  patientMatch         String             @default("VERIFIED") @map("patient_match") @db.VarChar(12)
+  status               String             @default("AVAILABLE") @db.VarChar(14)
+  createdAt            DateTime           @default(now()) @map("created_at")
+  patient              Patient            @relation("StudyPatient", fields: [patientId], references: [id])
+  performingFacility   LabStaffProfile    @relation("StudyPerformingFacility", fields: [performingFacilityId], references: [id])
+  endpoint             PacsEndpoint?      @relation(fields: [endpointId], references: [id], onDelete: SetNull)
+  series               DiagnosticSeries[]
+  shares               StudyShare[]
+  accessLogs           StudyAccessLog[]
+
+  @@unique([performingFacilityId, studyInstanceUid])
+  @@index([patientId, studyDate(sort: Desc)])
+  @@index([accessionNumber])
+  @@map("diagnostic_studies")
+}
+
+model DiagnosticSeries {
+  id                String               @id @default(uuid()) @db.Uuid
+  studyId           String               @map("study_id") @db.Uuid
+  seriesInstanceUid String               @map("series_instance_uid") @db.VarChar(64)
+  modality          String               @db.VarChar(16)
+  description       String?              @db.VarChar(200)
+  seriesNumber      Int?                 @map("series_number")
+  study             DiagnosticStudy      @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  instances         DiagnosticInstance[]
+
+  @@unique([studyId, seriesInstanceUid])
+  @@map("diagnostic_series")
+}
+
+/// One stored original object (DICOM instance, waveform, or other media). The stored bytes are never re-encoded.
+model DiagnosticInstance {
+  id             String           @id @default(uuid()) @db.Uuid
+  seriesId       String           @map("series_id") @db.Uuid
+  sopInstanceUid String           @map("sop_instance_uid") @db.VarChar(64)
+  instanceNumber Int?             @map("instance_number")
+  frames         Int              @default(1)
+  rows           Int?
+  columns        Int?
+  transferSyntax String?          @map("transfer_syntax") @db.VarChar(64)
+  mimeType       String           @map("mime_type") @db.VarChar(80)
+  storageKey     String           @unique @map("storage_key")
+  sizeBytes      Int              @map("size_bytes")
+  sha256         String           @db.VarChar(64)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  series         DiagnosticSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesId, sopInstanceUid])
+  @@map("diagnostic_instances")
+}
+
+/// Expiring, revocable, access-controlled link for an external specialist. Only the token hash is stored.
+model StudyShare {
+  id          String          @id @default(uuid()) @db.Uuid
+  studyId     String          @map("study_id") @db.Uuid
+  tokenHash   String          @unique @map("token_hash")
+  recipient   String          @db.VarChar(200)
+  purpose     String?         @db.VarChar(300)
+  expiresAt   DateTime        @map("expires_at")
+  revokedAt   DateTime?       @map("revoked_at")
+  maxViews    Int?            @map("max_views")
+  viewCount   Int             @default(0) @map("view_count")
+  createdById String          @map("created_by_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at")
+  study       DiagnosticStudy @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  @@index([studyId])
+  @@map("study_shares")
+}
+
+/// Immutable log of every study view, download, share and modification.
+model StudyAccessLog {
+  id        String          @id @default(uuid()) @db.Uuid
+  studyId   String          @map("study_id") @db.Uuid
+  actorId   String?         @map("actor_id") @db.Uuid
+  shareId   String?         @map("share_id") @db.Uuid
+  action    String          @db.VarChar(20)
+  detail    String?         @db.VarChar(300)
+  createdAt DateTime        @default(now()) @map("created_at")
+  study     DiagnosticStudy @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  @@index([studyId, createdAt(sort: Desc)])
+  @@map("study_access_logs")
+}
+
+/// Pharmacy product catalogue (generic/brand, strength, form, identifiers, stocking parameters).
+model PharmacyProduct {
+  id               String                 @id @default(uuid()) @db.Uuid
+  facilityId       String                 @map("facility_id") @db.Uuid
+  genericName      String                 @map("generic_name") @db.VarChar(160)
+  brandName        String?                @map("brand_name") @db.VarChar(160)
+  activeIngredient String?                @map("active_ingredient") @db.VarChar(160)
+  strength         String?                @db.VarChar(60)
+  dosageForm       String?                @map("dosage_form") @db.VarChar(60)
+  route            String?                @db.VarChar(40)
+  packSize         String?                @map("pack_size") @db.VarChar(60)
+  manufacturer     String?                @db.VarChar(120)
+  gtin             String?                @db.VarChar(20)
+  regulatoryId     String?                @map("regulatory_id") @db.VarChar(60)
+  storage          String?                @db.VarChar(120)
+  controlled       Boolean                @default(false)
+  formularyStatus  String                 @default("FORMULARY") @map("formulary_status") @db.VarChar(16)
+  minStock         Int?                   @map("min_stock")
+  maxStock         Int?                   @map("max_stock")
+  reorderPoint     Int?                   @map("reorder_point")
+  safetyStock      Int?                   @map("safety_stock")
+  leadTimeDays     Int?                   @map("lead_time_days")
+  active           Boolean                @default(true)
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  facility         LabStaffProfile        @relation("PharmacyProductFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  batches          PharmacyStockBatch[]
+  transactions     InventoryTransaction[]
+
+  @@unique([facilityId, genericName, strength, dosageForm, brandName])
+  @@index([facilityId, active])
+  @@map("pharmacy_products")
+}
+
+model StockLocation {
+  id         String               @id @default(uuid()) @db.Uuid
+  facilityId String               @map("facility_id") @db.Uuid
+  name       String               @db.VarChar(120)
+  kind       String               @db.VarChar(16)
+  code       String?              @db.VarChar(40)
+  wardId     String?              @map("ward_id") @db.Uuid
+  parentId   String?              @map("parent_id") @db.Uuid
+  active     Boolean              @default(true)
+  createdAt  DateTime             @default(now()) @map("created_at")
+  facility   LabStaffProfile      @relation("StockLocationFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  parent     StockLocation?       @relation("StockLocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   StockLocation[]      @relation("StockLocationTree")
+  batches    PharmacyStockBatch[]
+
+  @@unique([facilityId, name])
+  @@map("stock_locations")
+}
+
+/// Append-only perpetual stock ledger. UPDATE and DELETE are rejected by a database trigger.
+model InventoryTransaction {
+  id                    String             @id @default(uuid()) @db.Uuid
+  facilityId            String             @map("facility_id") @db.Uuid
+  batchId               String             @map("batch_id") @db.Uuid
+  productId             String?            @map("product_id") @db.Uuid
+  kind                  String             @db.VarChar(16)
+  quantityDelta         Int                @map("quantity_delta")
+  balanceAfter          Int                @map("balance_after")
+  reason                String?            @db.VarChar(300)
+  sourceLocationId      String?            @map("source_location_id") @db.Uuid
+  destLocationId        String?            @map("dest_location_id") @db.Uuid
+  purchaseOrderId       String?            @map("purchase_order_id") @db.Uuid
+  prescriptionId        String?            @map("prescription_id") @db.Uuid
+  exceptionApprovedById String?            @map("exception_approved_by_id") @db.Uuid
+  actorId               String             @map("actor_id") @db.Uuid
+  createdAt             DateTime           @default(now()) @map("created_at")
+  facility              LabStaffProfile    @relation("InventoryTxFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  batch                 PharmacyStockBatch @relation(fields: [batchId], references: [id])
+  product               PharmacyProduct?   @relation(fields: [productId], references: [id])
+
+  @@index([facilityId, createdAt(sort: Desc)])
+  @@index([batchId, createdAt])
+  @@index([productId, createdAt])
+  @@map("inventory_transactions")
+}
+
+/// Per-facility AI inventory settings. Managers can disable recommendations entirely.
+model InventoryAiSettings {
+  facilityId       String          @id @map("facility_id") @db.Uuid
+  enabled          Boolean         @default(true)
+  serviceLevel     Float           @default(0.95) @map("service_level")
+  expiryWindowDays Int             @default(90) @map("expiry_window_days")
+  anomalyZScore    Float           @default(3) @map("anomaly_z_score")
+  updatedById      String?         @map("updated_by_id") @db.Uuid
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+  facility         LabStaffProfile @relation("InventoryAiSettingsFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("inventory_ai_settings")
+}
+
+/// Every AI recommendation with its inputs, uncertainty, model version and the human decision. AI never acts on its own.
+model InventoryRecommendation {
+  id             String          @id @default(uuid()) @db.Uuid
+  facilityId     String          @map("facility_id") @db.Uuid
+  kind           String          @db.VarChar(20)
+  subjectKey     String          @map("subject_key") @db.VarChar(200)
+  summary        String          @db.VarChar(400)
+  payload        Json
+  modelVersion   String          @map("model_version") @db.VarChar(40)
+  status         String          @default("PROPOSED") @db.VarChar(12)
+  decidedById    String?         @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?       @map("decided_at")
+  decisionReason String?         @map("decision_reason") @db.VarChar(400)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  facility       LabStaffProfile @relation("InventoryRecFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, status, createdAt(sort: Desc)])
+  @@map("inventory_recommendations")
+}
+
+/// Central ICU (parentId null) and its sub-ICUs (Medical, Surgical, Neuro, Cardiac, Paediatric, Neonatal, local units).
+model IcuUnit {
+  id                 String              @id @default(uuid()) @db.Uuid
+  facilityId         String              @map("facility_id") @db.Uuid
+  parentId           String?             @map("parent_id") @db.Uuid
+  name               String              @db.VarChar(120)
+  code               String?             @db.VarChar(40)
+  specialty          String?             @db.VarChar(40)
+  status             String              @default("ACTIVE") @db.VarChar(12)
+  leadStaffId        String?             @map("lead_staff_id") @db.Uuid
+  location           String?             @db.VarChar(160)
+  capacity           Int?
+  policies           Json                @default("{}")
+  escalationContacts Json                @default("[]") @map("escalation_contacts")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  facility           LabStaffProfile     @relation("IcuUnitFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  parent             IcuUnit?            @relation("IcuTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children           IcuUnit[]           @relation("IcuTree")
+  wards              Ward[]
+  admissions         IcuAdmission[]
+  careTeam           IcuCareTeamMember[]
+  equipment          IcuEquipment[]
+  alertRules         IcuAlertRule[]
+  shifts             NurseShift[]
+
+  @@unique([facilityId, name])
+  @@index([facilityId, parentId])
+  @@map("icu_units")
+}
+
+model IcuAdmission {
+  id           String              @id @default(uuid()) @db.Uuid
+  facilityId   String              @map("facility_id") @db.Uuid
+  unitId       String              @map("unit_id") @db.Uuid
+  admissionId  String              @map("admission_id") @db.Uuid
+  bedId        String?             @map("bed_id") @db.Uuid
+  attendingId  String?             @map("attending_id") @db.Uuid
+  status       String              @default("ACTIVE") @db.VarChar(16)
+  admittedAt   DateTime            @default(now()) @map("admitted_at")
+  endedAt      DateTime?           @map("ended_at")
+  assessment   Json                @default("{}")
+  problemList  Json                @default("[]") @map("problem_list")
+  carePlan     String?
+  disposition  String?             @db.VarChar(300)
+  admittedById String              @map("admitted_by_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  facility     LabStaffProfile     @relation("IcuAdmissionFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  unit         IcuUnit             @relation(fields: [unitId], references: [id])
+  admission    Admission           @relation("IcuAdmissionHospital", fields: [admissionId], references: [id])
+  careTeam     IcuCareTeamMember[]
+  observations IcuObservation[]
+  alerts       IcuAlert[]
+
+  @@unique([admissionId], map: "icu_admissions_active_unique", where: raw("(status = 'ACTIVE')"))
+  @@index([facilityId, unitId, status])
+  @@map("icu_admissions")
+}
+
+model IcuCareTeamMember {
+  id             String          @id @default(uuid()) @db.Uuid
+  facilityId     String          @map("facility_id") @db.Uuid
+  unitId         String          @map("unit_id") @db.Uuid
+  icuAdmissionId String?         @map("icu_admission_id") @db.Uuid
+  staffId        String          @map("staff_id") @db.Uuid
+  role           String          @db.VarChar(28)
+  responsibility String?         @db.VarChar(20)
+  onCall         Boolean         @default(false) @map("on_call")
+  startsAt       DateTime        @default(now()) @map("starts_at")
+  endsAt         DateTime?       @map("ends_at")
+  assignedById   String          @map("assigned_by_id") @db.Uuid
+  facility       LabStaffProfile @relation("IcuCareTeamFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  unit           IcuUnit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  icuAdmission   IcuAdmission?   @relation(fields: [icuAdmissionId], references: [id], onDelete: Cascade)
+  staff          FacilityStaff   @relation("IcuCareTeamStaff", fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, unitId, endsAt])
+  @@index([icuAdmissionId])
+  @@map("icu_care_team")
+}
+
+/// Structured critical-care entries: vitals, fluid in/out, ventilator, sedation, vasoactives, lines, rounds, handover, events.
+model IcuObservation {
+  id             String       @id @default(uuid()) @db.Uuid
+  facilityId     String       @map("facility_id") @db.Uuid
+  icuAdmissionId String       @map("icu_admission_id") @db.Uuid
+  kind           String       @db.VarChar(20)
+  recordedAt     DateTime     @default(now()) @map("recorded_at")
+  recordedById   String       @map("recorded_by_id") @db.Uuid
+  values         Json
+  note           String?      @db.VarChar(2000)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  icuAdmission   IcuAdmission @relation(fields: [icuAdmissionId], references: [id], onDelete: Cascade)
+
+  @@index([icuAdmissionId, kind, recordedAt(sort: Desc)])
+  @@index([facilityId, recordedAt(sort: Desc)])
+  @@map("icu_observations")
+}
+
+/// Hospital-governed alert rule. Nothing is seeded: a rule fires only after clinical governance approves it.
+model IcuAlertRule {
+  id                   String          @id @default(uuid()) @db.Uuid
+  facilityId           String          @map("facility_id") @db.Uuid
+  unitId               String?         @map("unit_id") @db.Uuid
+  name                 String          @db.VarChar(120)
+  kind                 String          @db.VarChar(20)
+  parameter            String          @db.VarChar(40)
+  comparator           String          @db.VarChar(4)
+  threshold            Float
+  secondary            Float?
+  windowMinutes        Int?            @map("window_minutes")
+  severity             String          @db.VarChar(10)
+  status               String          @default("DRAFT") @db.VarChar(10)
+  version              Int             @default(1)
+  escalateAfterMinutes Int?            @map("escalate_after_minutes")
+  snoozeMinutes        Int?            @map("snooze_minutes")
+  routeRole            String?         @map("route_role") @db.VarChar(28)
+  rationale            String?         @db.VarChar(500)
+  approvedById         String?         @map("approved_by_id") @db.Uuid
+  approvedAt           DateTime?       @map("approved_at")
+  createdById          String          @map("created_by_id") @db.Uuid
+  createdAt            DateTime        @default(now()) @map("created_at")
+  facility             LabStaffProfile @relation("IcuAlertRuleFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  unit                 IcuUnit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  alerts               IcuAlert[]
+
+  @@index([facilityId, status])
+  @@map("icu_alert_rules")
+}
+
+model IcuAlert {
+  id             String        @id @default(uuid()) @db.Uuid
+  facilityId     String        @map("facility_id") @db.Uuid
+  icuAdmissionId String        @map("icu_admission_id") @db.Uuid
+  ruleId         String?       @map("rule_id") @db.Uuid
+  ruleVersion    Int?          @map("rule_version")
+  source         String        @default("RULE") @db.VarChar(12)
+  severity       String        @db.VarChar(10)
+  title          String        @db.VarChar(200)
+  inputs         Json
+  status         String        @default("OPEN") @db.VarChar(14)
+  snoozedUntil   DateTime?     @map("snoozed_until")
+  ackById        String?       @map("ack_by_id") @db.Uuid
+  ackAt          DateTime?     @map("ack_at")
+  resolution     String?       @db.VarChar(300)
+  dedupeKey      String        @map("dedupe_key") @db.VarChar(160)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  icuAdmission   IcuAdmission  @relation(fields: [icuAdmissionId], references: [id], onDelete: Cascade)
+  rule           IcuAlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+
+  @@index([facilityId, status, severity])
+  @@index([icuAdmissionId, createdAt(sort: Desc)])
+  @@map("icu_alerts")
+}
+
+model IcuEquipment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  facilityId          String          @map("facility_id") @db.Uuid
+  unitId              String?         @map("unit_id") @db.Uuid
+  kind                String          @db.VarChar(24)
+  assetTag            String          @map("asset_tag") @db.VarChar(60)
+  model               String?         @db.VarChar(120)
+  status              String          @default("AVAILABLE") @db.VarChar(16)
+  assignedAdmissionId String?         @map("assigned_admission_id") @db.Uuid
+  nextMaintenanceAt   DateTime?       @map("next_maintenance_at")
+  lastMaintenanceAt   DateTime?       @map("last_maintenance_at")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  facility            LabStaffProfile @relation("IcuEquipmentFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  unit                IcuUnit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@unique([facilityId, assetTag])
+  @@map("icu_equipment")
 }

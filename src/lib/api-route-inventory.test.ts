@@ -39,6 +39,8 @@ function handlers(): Handler[] {
 const REVIEWED: Record<string, string> = {
   "/api/support/contact POST": "public form: same-origin check, honeypot, strict per-address rate limit",
   "/api/health GET": "uptime probe: coarse status only, no data",
+  "/api/imaging/shared/[token] GET": "unguessable single-study token (hash stored): expiring, revocable, view-limited, rate limited, every open logged, no patient identifiers returned",
+  "/api/imaging/shared/[token]/instances/[instanceId] GET": "same share token; serves only instances of the shared study, rate limited, no-store",
   "/api/facility-reviews GET": "public ratings: published reviews only",
   "/api/payments/webhook/paystack POST": "gateway webhook: HMAC signature verified",
   "/api/profile-images/[...key] GET": "public avatars and logos: only images attached to an account",

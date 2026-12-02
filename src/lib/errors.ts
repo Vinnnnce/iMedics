@@ -9,6 +9,10 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** Stable, safe machine-readable code the client may branch on (never contains user data). */
+    public readonly code?: string,
+    /** Opaque id that ties a client-visible failure to a server log line. */
+    public readonly correlationId?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -41,7 +45,14 @@ export function toErrorResponse(error: unknown, route?: string): NextResponse {
     );
   }
   if (error instanceof ApiError) {
-    return NextResponse.json({ error: error.message }, { status: error.status });
+    return NextResponse.json(
+      {
+        error: error.message,
+        ...(error.code ? { code: error.code } : {}),
+        ...(error.correlationId ? { correlationId: error.correlationId } : {}),
+      },
+      { status: error.status },
+    );
   }
   // Older code throws `Object.assign(new Error("..."), { status: 404 })`. Those messages are
   // written for the client, so honour a 4xx status instead of reporting a server failure.

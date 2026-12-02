@@ -34,7 +34,7 @@ export function DrilldownTable({ canIdentify }: { canIdentify: boolean }) {
         {canIdentify && <button type="button" onClick={() => go({ identified: identified ? "0" : "1", page: "1" })} className="rounded-md border px-2.5 py-1 text-xs hover:bg-muted">{identified ? "Hide case numbers" : "Show case numbers"}</button>}
       </div>
       <p className="rounded-lg border bg-muted/40 p-2 text-xs text-muted-foreground">Records are de-identified by default. Showing case numbers is recorded in the audit trail. Figures here use the same period and filters as the dashboard you came from.</p>
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
       {data && <div className="rounded-xl border bg-card p-3"><DataTable columns={data.columns.map((c) => ({ key: c.key, label: c.label }))} rows={data.rows} /></div>}
       {data && pages > 1 && <div className="flex items-center justify-between text-sm"><button disabled={page <= 1} onClick={() => go({ page: String(page - 1) })} className="rounded-md border px-3 py-1 disabled:opacity-40">Previous</button><span>Page {page} of {pages}</span><button disabled={page >= pages} onClick={() => go({ page: String(page + 1) })} className="rounded-md border px-3 py-1 disabled:opacity-40">Next</button></div>}
       <Link href="/lab/analytics" className="sr-only">Analytics home</Link>

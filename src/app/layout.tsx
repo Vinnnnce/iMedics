@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import "./experience.css";
 import { Navbar } from "@/components/layout/navbar";
-import { ThemeProvider } from "@/components/theme-provider";
+import { siteUrl } from "@/lib/site-url";
 import { MeProvider } from "@/lib/use-me";
 import { getNavMe } from "@/lib/me";
 import { CookiePreferences } from "@/components/legal/cookie-preferences";
@@ -22,16 +22,19 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "Medic1905 — Nigeria 1st Telemedicine",
   description: "Connect with doctors, hospitals, diagnostic centres and laboratories anywhere nationwide. Get AI-powered health insights.",
 };
 
 /**
- * Runs before hydration to apply the stored theme preference, or the operating
- * system's preferred colour scheme on a first visit. Setting the class on
- * <html> here avoids a flash of the wrong theme during page load.
+ * Medic1905 has a single light theme. Earlier builds let users pick a dark theme and
+ * stored that choice in localStorage and on <html>; clear both once so no returning
+ * visitor keeps a stale class or preference.
  */
-const themeInitScript = `try{var p=JSON.parse(localStorage.getItem("medic1905.consent.v1")||"null");var a=p?Date.now()-Date.parse(p.savedAt):NaN;var ok=p&&p.version===1&&p.essential===true&&["preferences","analytics","performance","marketing"].every(function(k){return typeof p[k]==="boolean"})&&Number.isFinite(a)&&a>=-60000&&a<=15552000000;var s=ok&&p.preferences?localStorage.getItem("imedics.theme"):null;var d=s?s==="system"?window.matchMedia("(prefers-color-scheme: dark)").matches:s==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;var c=document.documentElement.classList;c.remove("dark","light");c.add(d?"dark":"light");}catch(e){}`;
+const legacyThemeCleanupScript = `try{document.documentElement.classList.remove("dark","light");localStorage.removeItem("imedics.theme");}catch(e){}`;
+
+export const viewport: Viewport = { colorScheme: "light" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const me = await getNavMe();
@@ -49,17 +52,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   return (
     <ClerkProvider>
-      {/* suppressHydrationWarning: the theme-init script below mutates the
-          class attribute on <html> before React hydrates. */}
+      {/* suppressHydrationWarning: the cleanup script below may remove a legacy class from <html>. */}
       <html lang="en" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
         <body className="min-h-full flex flex-col bg-background text-foreground">
-          <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-          <ThemeProvider>
+          <Script id="legacy-theme-cleanup" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: legacyThemeCleanupScript }} />
             <MeProvider initialMe={me}>
               <Navbar><PolicyConsentNotice />{restricted ? <section role="alert" className="mx-auto max-w-2xl rounded-xl border bg-card p-6"><h1 className="text-xl font-semibold">Feature access restricted</h1><p className="mt-3 text-sm text-muted-foreground">This module is unavailable under the current platform policy, role or subscription. Your existing records have not been deleted. Contact your facility administrator for an access review.</p></section> : children}</Navbar>
               <CookiePreferences />
             </MeProvider>
-          </ThemeProvider>
           <Analytics />
         </body>
       </html>

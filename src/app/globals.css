@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -54,46 +52,9 @@
    Gray, White & Black — mobile-first, RuStore-inspired
    ═══════════════════════════════════════════════════════ */
 
-/* Dark Mode (default) */
+/* Single supported theme: light. There is no dark palette, theme class or toggle. */
 :root {
-  --background: #101112;
-  --foreground: #FFFFFF;
-  --card: #191b1d;
-  --card-foreground: #FFFFFF;
-  --popover: #202224;
-  --popover-foreground: #FFFFFF;
-  --primary: #FFFFFF;
-  --primary-foreground: #101112;
-  --secondary: #242628;
-  --secondary-foreground: #FFFFFF;
-  --muted: #242628;
-  --muted-foreground: #a7adb3;
-  --accent: #2d3033;
-  --accent-foreground: #FFFFFF;
-  --destructive: #EF4444;
-  --success: #22C55E;
-  --warning: #F59E0B;
-  --border: #34383c;
-  --input: #34383c;
-  --ring: #FFFFFF;
-  --chart-1: #FFFFFF;
-  --chart-2: #94A3B8;
-  --chart-3: #64748B;
-  --chart-4: #475569;
-  --chart-5: #EF4444;
-  --radius: 0.75rem;
-  --sidebar: #141617;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #FFFFFF;
-  --sidebar-primary-foreground: #101112;
-  --sidebar-accent: #242628;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #34383c;
-  --sidebar-ring: #FFFFFF;
-}
-
-/* Light Mode — white background by default */
-.light {
+  color-scheme: light;
   --background: #FFFFFF;
   --foreground: #111111;
   --card: #FFFFFF;
@@ -159,28 +120,6 @@
   --warning: #0a0a0a;
   scroll-behavior: smooth;
 }
-.dark .im-mono {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #171717;
-  --card-foreground: #fafafa;
-  --popover: #171717;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #0a0a0a;
-  --secondary: #1f1f1f;
-  --secondary-foreground: #fafafa;
-  --muted: #1f1f1f;
-  --muted-foreground: #a3a3a3;
-  --accent: #242424;
-  --accent-foreground: #fafafa;
-  --border: #2a2a2a;
-  --input: #2a2a2a;
-  --ring: #fafafa;
-  --destructive: #fafafa;
-  --success: #fafafa;
-  --warning: #fafafa;
-}
 /* Sticky-header anchor offset + accessible focus states for the homepage. */
 .im-mono section[id] { scroll-margin-top: 4.5rem; }
 .im-mono a:focus-visible,
@@ -220,7 +159,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at top right, rgba(255,255,255,0.05) 0%, transparent 60%);
+  background: radial-gradient(ellipse at top right, rgba(17,17,17,0.04) 0%, transparent 60%);
   pointer-events: none;
 }
 
@@ -236,7 +175,7 @@
 }
 
 /* Clerk widget text (labels, footer tagline): Clerk's internal stylesheet
-   assumes a white background, so its grays vanish on the dark card. The
+   assumes a white background; the tokens below keep its text readable on the card. The
    secondary texts (footer action, divider, "Secured by") get the muted
    token via the appearance config's !important utilities and this rule;
    the labels need the full foreground token. */

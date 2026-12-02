@@ -6,10 +6,10 @@ import { writeAudit } from "@/lib/audit";
 import { requireFacilityAccess } from "@/lib/facility-auth";
 import { slugifyFacility } from "@/lib/public-facilities";
 import { badRequest } from "@/lib/errors";
-import { validateOrganizationLinks, controlAudit } from "@/lib/organization/security";
+import { validateOrganizationLinks, assertDepthWithin, controlAudit } from "@/lib/organization/security";
 
 const select = {
-  code: true, parentId: true, deputyStaffId: true, active: true, imageUrl: true,
+  code: true, parentId: true, deputyStaffId: true, active: true, imageUrl: true, sortOrder: true, archivedAt: true,
   id: true, name: true, slug: true, description: true, openingHours: true, equipment: true,
   leadStaffId: true, staff: { select: { id: true, fullName: true, professionalTitle: true, status: true } },
 } as const;
@@ -19,7 +19,7 @@ export const GET = withAuth(null, async (req, { user }) => {
   const { facility } = await requireFacilityAccess(user, null, req, { requireVerified: false });
   const departments = await prisma.facilityDepartment.findMany({
     where: { facilityId: facility.id },
-    orderBy: [{ name: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select,
   });
   return NextResponse.json({ departments });
@@ -52,6 +52,7 @@ export const POST = withAuth(null, async (req, { user }) => {
 
   const department = await prisma.$transaction(async (tx) => {
     await validateOrganizationLinks(tx, access.facility.id, input);
+    if (input.parentId) assertDepthWithin(null, input.parentId, await tx.facilityDepartment.findMany({ where: { facilityId: access.facility.id }, select: { id: true, parentId: true } }));
     const row = await tx.facilityDepartment.create({
     data: {
       facilityId: access.facility.id,

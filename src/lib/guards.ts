@@ -19,16 +19,29 @@ export async function requirePageRole(...roles: Role[]) {
   return user;
 }
 
-/** Page guard for facility owners and users with an active facility membership. */
+/**
+ * Page guard for facility owners and users with an active facility membership.
+ * A signed-in user with no usable membership is sent to the recovery screen, which explains why
+ * (pending invitation, suspended, revoked, none) and what to do next, instead of the home page.
+ */
 export async function requireFacilityPortalPage() {
   const user = await requirePageRole("PATIENT", "LAB_SCIENTIST", "DOCTOR");
   if (user.role === "LAB_SCIENTIST") return user;
 
+  const now = new Date();
   const membership = await prisma.facilityStaff.findFirst({
-    where: { userId: user.id, status: "ACTIVE" },
+    where: {
+      userId: user.id,
+      status: "ACTIVE",
+      accessLevel: { not: "NONE" },
+      AND: [
+        { OR: [{ accessStartsAt: null }, { accessStartsAt: { lte: now } }] },
+        { OR: [{ accessExpiresAt: null }, { accessExpiresAt: { gt: now } }] },
+      ],
+    },
     select: { id: true },
   });
-  if (!membership) redirect("/");
+  if (!membership) redirect("/access/facility");
   return user;
 }
 

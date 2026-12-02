@@ -41,12 +41,12 @@ interface Bed {
 }
 
 const STATUS_CHIP: Record<string, string> = {
-  AVAILABLE: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200",
-  OCCUPIED: "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200",
-  RESERVED: "bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200",
-  CLEANING: "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200",
-  MAINTENANCE: "bg-gray-200 text-gray-800 dark:bg-gray-800 dark:text-gray-200",
-  ISOLATION: "bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200",
+  AVAILABLE: "bg-emerald-100 text-emerald-800",
+  OCCUPIED: "bg-red-100 text-red-800",
+  RESERVED: "bg-blue-100 text-blue-800",
+  CLEANING: "bg-amber-100 text-amber-800",
+  MAINTENANCE: "bg-gray-200 text-gray-800",
+  ISOLATION: "bg-purple-100 text-purple-800",
 };
 
 /** Ward and bed management with live occupancy. */
@@ -142,7 +142,7 @@ export function WardManager() {
       )}
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="text-ward-error">{error}</p>}
-      {message && <p className="text-sm text-emerald-600 dark:text-emerald-400" data-testid="text-ward-message">{message}</p>}
+      {message && <p className="text-sm text-emerald-600" data-testid="text-ward-message">{message}</p>}
 
       {/* Ward occupancy overview */}
       {wards === null ? (
@@ -157,12 +157,12 @@ export function WardManager() {
               <CardContent className="text-sm">
                 {w.genderPolicyLabel ? <div className="mb-2 text-xs text-muted-foreground">{w.genderPolicyLabel}</div> : null}
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="rounded-full bg-emerald-100 px-2 py-1 dark:bg-emerald-900/60 dark:text-emerald-200">{w.available} available</span>
-                  <span className="rounded-full bg-red-100 px-2 py-1 dark:bg-red-900/60 dark:text-red-200">{w.occupied} occupied</span>
-                  <span className="rounded-full bg-blue-100 px-2 py-1 dark:bg-blue-900/60 dark:text-blue-200">{w.reserved} reserved</span>
-                  <span className="rounded-full bg-amber-100 px-2 py-1 dark:bg-amber-900/60 dark:text-amber-200">{w.cleaning} cleaning</span>
-                  {w.maintenance > 0 && <span className="rounded-full bg-gray-200 px-2 py-1 dark:bg-gray-800 dark:text-gray-200">{w.maintenance} maintenance</span>}
-                  {w.isolation > 0 && <span className="rounded-full bg-purple-100 px-2 py-1 dark:bg-purple-900/60 dark:text-purple-200">{w.isolation} isolation</span>}
+                  <span className="rounded-full bg-emerald-100 px-2 py-1">{w.available} available</span>
+                  <span className="rounded-full bg-red-100 px-2 py-1">{w.occupied} occupied</span>
+                  <span className="rounded-full bg-blue-100 px-2 py-1">{w.reserved} reserved</span>
+                  <span className="rounded-full bg-amber-100 px-2 py-1">{w.cleaning} cleaning</span>
+                  {w.maintenance > 0 && <span className="rounded-full bg-gray-200 px-2 py-1">{w.maintenance} maintenance</span>}
+                  {w.isolation > 0 && <span className="rounded-full bg-purple-100 px-2 py-1">{w.isolation} isolation</span>}
                 </div>
                 <div className="mt-2 text-xs text-muted-foreground">{w.totalBeds} beds total</div>
               </CardContent>
@@ -202,7 +202,7 @@ export function WardManager() {
             <tbody>
               {beds.map((b) => (
                 <tr key={b.id} className="border-t" data-testid={`row-bed-${b.ward.name}-${b.label}`}>
-                  <td className="p-3"><div className="font-medium">{b.ward.name} · Bed {b.label}</div>{b.isolationReason ? <div className="text-xs text-purple-700 dark:text-purple-300">{b.isolationReason}</div> : null}</td>
+                  <td className="p-3"><div className="font-medium">{b.ward.name} · Bed {b.label}</div>{b.isolationReason ? <div className="text-xs text-purple-700">{b.isolationReason}</div> : null}</td>
                   <td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${STATUS_CHIP[b.status] ?? ""}`}>{b.status}</span></td>
                   <td className="p-3 text-xs">
                     {b.currentAdmission ? (
