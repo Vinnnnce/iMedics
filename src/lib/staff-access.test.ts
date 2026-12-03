@@ -113,6 +113,31 @@ describe("assertStaffCanReachPatient", () => {
     await expect(assertStaffCanReachPatient(membership(), "patient-1")).rejects.toMatchObject({ status: 404 });
   });
 
+  it.each(["CUSTOM", "READ_ONLY"] as const)(
+    "gives %s staff the role-default care-relationship reach that their permission set implies",
+    async (accessLevel) => {
+      vi.mocked(prisma.staffPatientAccess.findFirst).mockResolvedValue(null as never);
+      vi.mocked(prisma.breakGlassAccess.findFirst).mockResolvedValue(null as never);
+      vi.mocked(prisma.encounter.findFirst).mockResolvedValue({ id: "enc-1" } as never);
+      for (const model of ["admission", "facilityBooking", "labOrder", "payerCoverage", "clinicalDocument", "patientAssignment"] as const) {
+        vi.mocked(prisma[model].findFirst).mockResolvedValue(null as never);
+      }
+      await expect(assertStaffCanReachPatient(membership({ accessLevel }), "patient-1")).resolves.toMatchObject({ allowed: true, reason: "FACILITY_CARE_RELATIONSHIP" });
+    },
+  );
+
+  it.each(["CUSTOM", "READ_ONLY"] as const)(
+    "still refuses %s staff a patient with no care relationship at the facility",
+    async (accessLevel) => {
+      vi.mocked(prisma.staffPatientAccess.findFirst).mockResolvedValue(null as never);
+      vi.mocked(prisma.breakGlassAccess.findFirst).mockResolvedValue(null as never);
+      for (const model of ["encounter", "admission", "facilityBooking", "labOrder", "payerCoverage", "clinicalDocument", "patientAssignment"] as const) {
+        vi.mocked(prisma[model].findFirst).mockResolvedValue(null as never);
+      }
+      await expect(assertStaffCanReachPatient(membership({ accessLevel }), "patient-1")).rejects.toMatchObject({ status: 404 });
+    },
+  );
+
   it("allows EXTENDED staff via an active admission in their department set", async () => {
     vi.mocked(prisma.staffPatientAccess.findFirst).mockResolvedValue(null as never);
     vi.mocked(prisma.breakGlassAccess.findFirst).mockResolvedValue(null as never);

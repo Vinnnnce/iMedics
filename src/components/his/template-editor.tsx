@@ -56,7 +56,7 @@ function newField(type: TemplateField["type"]): TemplateField {
     label: `New ${FIELD_LABELS[type]?.toLowerCase() ?? type} field`,
     type,
     required: false,
-    ...(type === "select" || type === "multiselect" || type === "radio" || type === "score" ? { options: type === "score" ? ["0", "1", "2", "3"] : ["Option 1", "Option 2"] } : {}),
+    ...(type === "select" || type === "multiselect" || type === "radio" || type === "score" ? { options: type === "score" ? ["0", "1", "2", "3"] : ["Option 1"] } : {}),
     ...(type === "table" ? { columns: ["Column 1"] } : {}),
     ...(type === "calculated" ? { formula: "" } : {}),
   };

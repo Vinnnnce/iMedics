@@ -37,7 +37,7 @@ vi.mock("@/lib/errors", () => {
 });
 import { prisma } from "@/lib/prisma";
 import { getAdminAccess, requireAdminPermission } from "./access";
-import { permissionKey } from "./permissions";
+import { ADMIN_SECTIONS, permissionKey } from "./permissions";
 
 const enabled = Boolean(process.env.SA_TEST_DATABASE_URL);
 
@@ -137,7 +137,7 @@ describe.skipIf(!enabled)("Super Admin console: server-enforced access boundarie
     await prisma.superAdminGrant.create({ data: { userId: supportUserId, grantedBy: "acceptance-test", reason: "Acceptance test grant" } });
     const access = await getAdminAccess(identity.actor!);
     expect(access!.superAdmin).toBe(true);
-    expect(access!.sections).toHaveLength(26);
+    expect(access!.sections).toEqual([...ADMIN_SECTIONS]);
     await expect(requireAdminPermission(identity.actor!, "SETTINGS", "CONFIGURE")).resolves.toBeTruthy();
   });
 
@@ -157,7 +157,7 @@ describe.skipIf(!enabled)("Super Admin console: server-enforced access boundarie
       identity.actor = await prisma.user.findUniqueOrThrow({ where: { id: supportUserId } });
       const access = await getAdminAccess(identity.actor!);
       expect(access!.superAdmin).toBe(true);
-      expect(access!.sections).toHaveLength(26);
+      expect(access!.sections).toEqual([...ADMIN_SECTIONS]);
       const grant = await prisma.superAdminGrant.findUniqueOrThrow({ where: { userId: supportUserId } });
       expect(grant.grantedBy).toBe("ADMIN_EMAILS bootstrap");
       expect(grant.revokedAt).toBeNull();

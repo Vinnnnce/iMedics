@@ -98,11 +98,15 @@ Apply with `npx prisma migrate deploy`. No existing table is dropped, no column 
 - Pricing changes are versioned and audited; the public API exposes no subscriber, billing or customer data.
 - Blood group is recorded with an explicit source field and a mismatch warning against the patient record rather than being inferred from historical data.
 - Patient-visible surfaces are unchanged; the register and theatre screens stay inside the staff portal.
+- Patient-reach fix: `CUSTOM` and `READ_ONLY` access levels previously fell through the reach check in `src/lib/staff-access.ts` and were denied every patient in their own facility, which locked custom-access reviewers out of the documents they are appointed to review. They now receive the role-default care-relationship reach that the schema defines, and the denial path for staff with no care relationship is unchanged.
 
 ## 9. Tests performed
 
+- `npx prisma migrate deploy` against a real PostgreSQL 18 instance — all migrations, including `20261203120000_theatre_forms_census_pricing`, applied from an empty database without error; `operations`, `operation_theatres`, `operation_team_members`, `operation_status_events` and `pricing_plan_versions` were created and `doctor_subscriptions.pricing_version_id` / `facility_subscriptions.pricing_version_id` added.
+- `npx vitest run` with every `*_TEST_DATABASE_URL` pointed at a freshly migrated disposable database — 1,656 tests across 554 files, 1,656 passed, 0 failed, 0 skipped, exit code 0. This includes the previously un-runnable database suites: `authorization-matrix`, `cross-tenant`, `cross-tenant-routes`, `hospital-upgrade`, `rls`, `organization`, `investigations`, `support`, `superadmin/access`, `facility-plans-admin`, `facility-owner-membership`, `analytics`, `payments/flow`, `his/safety` and `legal/evidence`.
+- New `src/lib/theatre/schedule.int.test.ts` — seeds a facility, theatre, patient, admission, operation and team member in a real database and proves the theatre page query returns the operation joined to patient, theatre, department and team, that the theatre's active-operation count is correct, and that `detectConflicts` raises a ROOM conflict against the live booking while ignoring the operation being edited.
+- Failures found and fixed during this run: a stale hardcoded section count in `superadmin/access.int.test.ts` (now asserts equality with `ADMIN_SECTIONS`), a stale `resolves.toBeUndefined()` patient-access assertion in `organization.int.test.ts` (the function returns a decision object), camelCase field names against snake_case investigation models throughout `investigations.int.test.ts`, the `CUSTOM`/`READ_ONLY` reach bug above (with new unit coverage), a reverted select-field default, and `release-gate.test.ts` rewritten for the migration-only gate with `npm`/`npx` shims so it verifies the gate without recompiling Next.js.
 - `npx tsc --noEmit` — 0 errors.
-- `npx vitest run` — 1,650 tests; the 19 new tests pass (conflict detection, status transitions, safety blockers, conditional sections, formula evaluation, template schema). The remaining failures are the database-backed `authorization-matrix.int.test.ts` and `cross-tenant-routes.int.test.ts` suites, which cannot connect to Postgres in this environment; they fail identically on the untouched baseline.
 - `npx prisma validate` — schema valid; client regenerated.
 - `npm run build` — compiled successfully, 396 routes generated, including all new pages and endpoints.
 
@@ -112,7 +116,8 @@ Apply with `npx prisma migrate deploy`. No existing table is dropped, no column 
 
 ## 11. Outstanding issues
 
-- Database-backed integration suites need `DATABASE_URL` and a seeded schema; they were not run here.
+- The database suites now pass, but they need disposable databases: each `*_TEST_DATABASE_URL` expects a freshly migrated, empty database whose name ends in `_test`, and reusing a database between runs leaves plans and grants behind that change results. Nothing in the repository provisions those databases yet.
+- The staging database was not touched: no staging connection string is present in this environment. The migration was applied and verified against a clean PostgreSQL 18 instance instead.
 - The PDF register uses the existing embedded DejaVu fonts; very long facility names truncate in the header.
 - Theatre equipment conflict detection compares equipment labels recorded on operations and theatres; there is no central equipment registry yet.
 - Census pagination shows the first 100 matching records and reports when more exist; deeper paging needs a cursor.

@@ -56,8 +56,8 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
 
     // The facility switches on the standard laboratory catalogue.
     const cats = await prisma.investigation_categories.findMany({ where: { domain: "LABORATORY" }, select: { id: true } });
-    const standard = await prisma.investigation_catalogue_items.findMany({ where: { categoryId: { in: cats.map((c) => c.id) } }, select: { id: true } });
-    await prisma.facility_investigations.createMany({ data: standard.map((i) => ({ facilityId: facility.id, catalogueItemId: i.id })) });
+    const standard = await prisma.investigation_catalogue_items.findMany({ where: { category_id: { in: cats.map((c) => c.id) } }, select: { id: true } });
+    await prisma.facility_investigations.createMany({ data: standard.map((i) => ({ facility_id: facility.id, catalogue_item_id: i.id })) });
   });
 
   afterAll(async () => {
@@ -85,8 +85,8 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
 
     const submitted = await orders.submitOrder(doctorUser, id, { authorise: true });
     expect(submitted.routed).toBe(5);
-    const items = await prisma.investigation_order_items.findMany({ where: { orderId: id }, orderBy: { nameSnapshot: "asc" } });
-    const dept = Object.fromEntries(items.map((i) => [i.nameSnapshot, i.departmentKey]));
+    const items = await prisma.investigation_order_items.findMany({ where: { order_id: id }, orderBy: { name_snapshot: "asc" } });
+    const dept = Object.fromEntries(items.map((i) => [i.name_snapshot, i.department_key]));
     expect(dept).toMatchObject({
       "Full Blood Count": "haematology",
       "Blood Culture": "microbiology",
@@ -94,9 +94,9 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
       "Routine Urinalysis": "urinalysis-body-fluids",
       "Stool Routine Examination": "urinalysis-body-fluids",
     });
-    expect(items.every((i) => i.performingFacilityId === facility.id && i.status === "NEW_REQUEST" && i.dueAt)).toBe(true);
-    expect(await prisma.investigation_status_history.count({ where: { itemId: { in: items.map((i) => i.id) } } })).toBe(5);
-    for (const i of items) itemIds[i.nameSnapshot] = i.id;
+    expect(items.every((i) => i.performing_facility_id === facility.id && i.status === "NEW_REQUEST" && i.due_at)).toBe(true);
+    expect(await prisma.investigation_status_history.count({ where: { item_id: { in: items.map((i) => i.id) } } })).toBe(5);
+    for (const i of items) itemIds[i.name_snapshot] = i.id;
   });
 
   it("flags duplicates, including a test covered by a recent panel, and accepts a documented reason", async () => {
@@ -115,8 +115,8 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
     const id = await orders.saveDraft(doctorUser, { domain: "LABORATORY", patientId: ids.patient, priority: "ROUTINE", clinicalIndication: "Rare assay", items: [{ custom: { name: "Synthetic rare assay", discipline: "Immunology" } }] });
     const res = await orders.submitOrder(doctorUser, id, { authorise: true });
     expect(res.referralPending).toBe(1);
-    const item = await prisma.investigation_order_items.findFirstOrThrow({ where: { orderId: id } });
-    expect(item).toMatchObject({ status: "REFERRAL_PENDING", isCustom: true, performingFacilityId: null, departmentKey: "other-laboratory" });
+    const item = await prisma.investigation_order_items.findFirstOrThrow({ where: { order_id: id } });
+    expect(item).toMatchObject({ status: "REFERRAL_PENDING", is_custom: true, performing_facility_id: null, department_key: "other-laboratory" });
   });
 
   it("runs specimen -> result -> maker-checker verification -> sign -> release with a critical alert", async () => {
@@ -139,7 +139,7 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
         { analyteCode: "WBC", name: "White blood cell count", valueNumeric: 6.2, unit: "10*9/L", refLow: 4, refHigh: 11 },
       ],
     });
-    let rows = await prisma.investigation_observations.findMany({ where: { result: { itemId } }, orderBy: { sortOrder: "asc" } });
+    let rows = await prisma.investigation_observations.findMany({ where: { investigation_results: { item_id: itemId } }, orderBy: { sort_order: "asc" } });
     expect(rows.map((r) => r.flag)).toEqual(["CRITICAL_LOW", "NORMAL"]);
 
     // The doctor sees nothing until release.
@@ -149,9 +149,9 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
     const v = await results.verifyResult(techB, facility, itemId, { approve: true });
     expect(v).toMatchObject({ returned: false, critical: 1 });
 
-    const alert = await prisma.investigation_critical_alerts.findFirstOrThrow({ where: { itemId }, include: { events: true } });
-    expect(alert).toMatchObject({ status: "SENT", notifiedUserId: doctorUser.id });
-    expect(alert.events.map((e) => e.kind)).toEqual(["SENT"]);
+    const alert = await prisma.investigation_critical_alerts.findFirstOrThrow({ where: { item_id: itemId }, include: { investigation_alert_events: true } });
+    expect(alert).toMatchObject({ status: "SENT", notified_user_id: doctorUser.id });
+    expect(alert.investigation_alert_events.map((e) => e.kind)).toEqual(["SENT"]);
     await expect(alerts.acknowledgeAlert(techB.id, alert.id)).rejects.toThrow(); // only the notified doctor
 
     await expect(results.releaseResult(techB, facility, itemId)).rejects.toThrow(/signed/i);
@@ -161,22 +161,22 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
 
     const released = await results.releasedResultFor(itemId);
     expect(released?.status).toBe("RELEASED");
-    expect(released?.observations).toHaveLength(2);
+    expect(released?.investigation_observations).toHaveLength(2);
     expect((await prisma.investigation_order_items.findUniqueOrThrow({ where: { id: itemId } })).status).toBe("DELIVERED");
-    const history = await prisma.investigation_status_history.findMany({ where: { itemId }, orderBy: { createdAt: "asc" } });
-    expect(history.map((h) => h.toStatus).slice(-4)).toEqual(["VERIFIED", "SIGNED", "RELEASED", "DELIVERED"]);
+    const history = await prisma.investigation_status_history.findMany({ where: { item_id: itemId }, orderBy: { created_at: "asc" } });
+    expect(history.map((h) => h.to_status).slice(-4)).toEqual(["VERIFIED", "SIGNED", "RELEASED", "DELIVERED"]);
 
     const ack = await alerts.acknowledgeAlert(doctorUser.id, alert.id, "Patient contacted");
     expect(ack.status).toBe("ACKNOWLEDGED");
-    rows = await prisma.investigation_observations.findMany({ where: { resultId: released!.id } });
+    rows = await prisma.investigation_observations.findMany({ where: { result_id: released!.id } });
     expect(rows).toHaveLength(2);
   });
 
   it("makes signed reports immutable at the database level and amends by appending a version", async () => {
     const itemId = itemIds["Full Blood Count"];
-    const v1 = await prisma.investigation_results.findFirstOrThrow({ where: { itemId, version: 1 } });
+    const v1 = await prisma.investigation_results.findFirstOrThrow({ where: { item_id: itemId, version: 1 } });
     await expect(prisma.investigation_results.update({ where: { id: v1.id }, data: { findings: "silently changed" } })).rejects.toThrow(/immutable/i);
-    await expect(prisma.investigation_observations.deleteMany({ where: { resultId: v1.id } })).rejects.toThrow(/immutable/i);
+    await expect(prisma.investigation_observations.deleteMany({ where: { result_id: v1.id } })).rejects.toThrow(/immutable/i);
     await expect(prisma.investigation_results.delete({ where: { id: v1.id } })).rejects.toThrow(/cannot be deleted/i);
     await expect(prisma.investigation_results.update({ where: { id: v1.id }, data: { status: "DRAFT" } })).rejects.toThrow(/immutable/i);
 
@@ -190,21 +190,21 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
     await results.releaseResult(techB, facility, itemId);
     const live = await results.releasedResultFor(itemId);
     expect(live?.version).toBe(2);
-    expect((await prisma.investigation_results.findFirstOrThrow({ where: { itemId, version: 1 } })).status).toBe("SUPERSEDED");
-    expect(live?.amendmentReason).toMatch(/Corrected/);
+    expect((await prisma.investigation_results.findFirstOrThrow({ where: { item_id: itemId, version: 1 } })).status).toBe("SUPERSEDED");
+    expect(live?.amendment_reason).toMatch(/Corrected/);
   });
 
   it("escalates unacknowledged critical alerts in widening levels", async () => {
     const itemId = itemIds["Liver Function Panel"];
     const item = await prisma.investigation_order_items.findUniqueOrThrow({ where: { id: itemId } });
-    const result = await prisma.investigation_results.create({ data: { itemId, version: 1, status: "VERIFIED" } });
-    const alert = await alerts.raiseCriticalAlert({ resultId: result.id, itemId, patientId: ids.patient, orderId: item.orderId, doctorUserId: doctorUser.id, facilityId: facility.id, count: 1 });
+    const result = await prisma.investigation_results.create({ data: { item_id: itemId, version: 1, status: "VERIFIED" } });
+    const alert = await alerts.raiseCriticalAlert({ resultId: result.id, itemId, patientId: ids.patient, order_id: item.order_id, doctorUserId: doctorUser.id, facilityId: facility.id, count: 1 });
     const later = new Date(Date.now() + 70 * 60_000);
     const summary = await alerts.escalateInvestigationAlerts(later);
     expect(summary.escalated).toBeGreaterThanOrEqual(1);
-    const after = await prisma.investigation_critical_alerts.findUniqueOrThrow({ where: { id: alert.id }, include: { events: true } });
-    expect(after).toMatchObject({ status: "ESCALATED", escalationLevel: 2 });
-    expect(after.events.map((e) => e.kind)).toContain("ESCALATED");
+    const after = await prisma.investigation_critical_alerts.findUniqueOrThrow({ where: { id: alert.id }, include: { investigation_alert_events: true } });
+    expect(after).toMatchObject({ status: "ESCALATED", escalation_level: 2 });
+    expect(after.investigation_alert_events.map((e) => e.kind)).toContain("ESCALATED");
   });
 
   it("computes facility analytics", async () => {

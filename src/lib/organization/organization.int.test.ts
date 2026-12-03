@@ -172,7 +172,7 @@ describe.skipIf(!enabled)("organization and platform control: real PostgreSQL bo
     await expect(requireFacilityAccess(clinician, null, request("/facility/his/documents"))).rejects.toMatchObject({ status: 404 });
     await expect(assertStaffCanReachPatient(membership, patientId)).rejects.toMatchObject({ status: 404 });
     expect((await staffAccess.POST(request(`/facility/staff/${staffId}/access`, "POST", { action: "GRANT", patientId, scope: "CARE_TEAM", justification: "Synthetic assigned care team" }), ctx(staffId))).status).toBe(200);
-    await expect(assertStaffCanReachPatient(membership, patientId)).resolves.toBeUndefined();
+    await expect(assertStaffCanReachPatient(membership, patientId)).resolves.toMatchObject({ allowed: true, reason: "PATIENT_GRANT" });
     await expect(requireFacilityAccess(clinician, null, request(`/facility/his/documents?patientId=${patientId}`))).resolves.toBeTruthy();
     expect((await staffAccess.POST(request(`/facility/staff/${staffId}/access`, "POST", { action: "REVOKE", patientId, justification: "Synthetic immediate revocation" }), ctx(staffId))).status).toBe(200);
     await expect(assertStaffCanReachPatient(membership, patientId)).rejects.toMatchObject({ status: 404 });
