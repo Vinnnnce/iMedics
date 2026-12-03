@@ -11,11 +11,12 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { apiClient } from "@/lib/api-client";
+import type { AdPlacement } from "@prisma/client";
 
 interface Notice { id: string; text: string; active: boolean; createdAt: string }
 interface Ad {
   id: string; title: string; content: string;
-  placement: "SIDEBAR" | "DASHBOARD" | "LOGIN" | "HOMEPAGE_CAROUSEL" | "HOMEPAGE_BANNER";
+  placement: AdPlacement;
   active: boolean; createdAt: string;
   imageUrl: string | null; linkUrl: string | null;
   startsAt: string | null; endsAt: string | null; sortOrder: number;
@@ -50,7 +51,22 @@ function adPayload(form: AdForm) {
   };
 }
 
-const PLACEMENT = { SIDEBAR: "Sidebar", DASHBOARD: "Dashboard", LOGIN: "Login page", HOMEPAGE_CAROUSEL: "Homepage carousel", HOMEPAGE_BANNER: "Homepage banner" } as const;
+const PLACEMENT: Record<AdPlacement, string> = {
+  SIDEBAR: "Sidebar",
+  DASHBOARD: "Dashboard",
+  LOGIN: "Login page",
+  HOMEPAGE_CAROUSEL: "Homepage carousel",
+  HOMEPAGE_BANNER: "Homepage banner",
+  NAVBAR_SERVICES: "Header: Services menu",
+  NAVBAR_PLATFORM: "Header: Platform menu",
+  NAVBAR_RESOURCES: "Header: Resources menu",
+  NAVBAR_ABOUT: "Header: About menu",
+  SIGNUP: "Sign-up page",
+  SIDEBAR_PATIENT: "Sidebar: patients",
+  SIDEBAR_DOCTOR: "Sidebar: doctors",
+  SIDEBAR_FACILITY: "Sidebar: facilities",
+  FOOTER: "Footer",
+};
 
 export function ContentManager({ notices, ads }: { notices: Notice[]; ads: Ad[] }) {
   const router = useRouter();
@@ -130,7 +146,7 @@ export function ContentManager({ notices, ads }: { notices: Notice[]; ads: Ad[] 
           <div className="grid gap-2 sm:grid-cols-[1fr_10rem]">
             <Input value={ad.title} onChange={(e) => setAd({ ...ad, title: e.target.value })} placeholder="Title" className="rounded-lg" maxLength={120} aria-label="Ad title" />
             <select value={ad.placement} onChange={(e) => setAd({ ...ad, placement: e.target.value as Ad["placement"] })} className="h-9 rounded-lg border border-input bg-background px-2 text-sm" aria-label="Placement">
-              {Object.entries(PLACEMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(PLACEMENT).filter(([k]) => k !== "FOOTER").map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <Textarea value={ad.content} onChange={(e) => setAd({ ...ad, content: e.target.value })} placeholder="Ad content" className="min-h-20 rounded-lg sm:col-span-2" maxLength={1000} aria-label="Ad content" />
             <ImageUploadField value={ad.imageUrl} onChange={(imageUrl) => setAd({ ...ad, imageUrl })} label="Ad image (optional)" />

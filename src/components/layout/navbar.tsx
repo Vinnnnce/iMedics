@@ -8,6 +8,7 @@ import { Bell, LifeBuoy, Menu, X } from "lucide-react";
 import { SignOutButton } from "@/components/shared/sign-out-button";
 import { Footer } from "@/components/layout/footer";
 import { SubscriptionBanner } from "@/components/facility/subscription-banner";
+import { SidebarPromo } from "@/components/layout/sidebar-promo";
 import { useMe } from "@/lib/use-me";
 import { getBottomNavigation, PATIENT_ACCOUNT_NAVIGATION } from "@/lib/navigation";
 import { visibleNavigation } from "@/lib/navigation-visibility";
@@ -76,6 +77,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
   const items = me && !blocked ? visibleNavigation(me.role, me.facility?.kind) : [];
   const bottom = me && !blocked ? getBottomNavigation(me.role) : [];
   const sidebarRole = me?.role === "PATIENT" || me?.role === "DOCTOR" || me?.role === "LAB_SCIENTIST";
+  const sidebarSlot = me?.role === "PATIENT" ? "SIDEBAR_PATIENT" : me?.role === "DOCTOR" ? "SIDEBAR_DOCTOR" : "SIDEBAR_FACILITY";
   const prefetchFor = (href: string) => (me || isPublicPageHref(href) ? undefined : false);
 
   const linkClass = (active: boolean) =>
@@ -177,37 +179,67 @@ export function Navbar({ children }: { children?: ReactNode }) {
       <div className={me && sidebarRole && items.length > 0 && !pathname.startsWith("/doctor/") ? "mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6" : "flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6"}>
         {me && sidebarRole && items.length > 0 && !pathname.startsWith("/doctor/") && (
           <aside className="hidden w-60 shrink-0 lg:block">
-            <nav aria-label={`${ROLE_POLICY[me.role].label} navigation`} className="sticky top-20 flex max-h-[calc(100dvh-6rem)] flex-col gap-0.5 overflow-y-auto pr-1">
-              {items.map((item) => {
-                const active = isActive(pathname, item.href);
-                const Icon = item.icon;
-                return (
-                  <Link key={item.href + item.label} href={item.href} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 ${linkClass(active)}`}>
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-              {me.role === "PATIENT" && (
-                <>
-                  <p className="mt-3 border-t border-border px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
-                  {PATIENT_ACCOUNT_NAVIGATION.map((item) => {
+            <div className="sticky top-20 flex max-h-[calc(100dvh-6rem)] flex-col gap-3 overflow-y-auto">
+              <nav
+                aria-label={`${ROLE_POLICY[me.role].label} navigation`}
+                className="rounded-2xl border border-border bg-card p-2"
+              >
+                <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {ROLE_POLICY[me.role].label} workspace
+                </p>
+                <ul className="flex flex-col gap-0.5">
+                  {items.map((item) => {
                     const active = isActive(pathname, item.href);
                     const Icon = item.icon;
                     return (
-                      <Link key={item.href + item.label} href={item.href} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 ${linkClass(active)}`}>
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{item.label}</span>
-                      </Link>
+                      <li key={item.href + item.label}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          className={`relative flex items-center gap-3 ${linkClass(active)}`}
+                        >
+                          {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      </li>
                     );
                   })}
-                </>
-              )}
-              <Link href="/contact" className={`mt-2 flex items-center gap-3 border-t border-border pt-3 ${linkClass(isActive(pathname, "/contact"))}`}>
-                <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">Help & report a problem</span>
-              </Link>
-            </nav>
+                </ul>
+
+                {me.role === "PATIENT" && (
+                  <>
+                    <p className="mt-2 border-t border-border px-3 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
+                    <ul className="mt-0.5 flex flex-col gap-0.5">
+                      {PATIENT_ACCOUNT_NAVIGATION.map((item) => {
+                        const active = isActive(pathname, item.href);
+                        const Icon = item.icon;
+                        return (
+                          <li key={item.href + item.label}>
+                            <Link
+                              href={item.href}
+                              aria-current={active ? "page" : undefined}
+                              className={`relative flex items-center gap-3 ${linkClass(active)}`}
+                            >
+                              {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
+                              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{item.label}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+
+                <Link href="/contact" className={`mt-2 flex items-center gap-3 border-t border-border pt-3 ${linkClass(isActive(pathname, "/contact"))}`}>
+                  <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Help & report a problem</span>
+                </Link>
+              </nav>
+
+              <SidebarPromo slot={sidebarSlot} />
+            </div>
           </aside>
         )}
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">{me && <SubscriptionBanner />}{children}</main>

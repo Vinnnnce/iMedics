@@ -1360,8 +1360,18 @@ model Ad {
   endsAt    DateTime?   @map("ends_at")
   /// Lower numbers are shown first.
   sortOrder Int         @default(0) @map("sort_order")
+  /// Optional short promotional label, e.g. "New" or "Partner".
+  label     String?     @db.VarChar(40)
+  /// Optional call-to-action label; defaults to "Learn more".
+  ctaLabel  String?     @map("cta_label") @db.VarChar(60)
+  /// Optional audience targeting: PATIENT, DOCTOR, FACILITY, PUBLIC.
+  audience  String?     @db.VarChar(40)
+  /// Denormalised counters for fast admin reporting; AdEvent keeps the detail.
+  impressions Int       @default(0)
+  clicks      Int       @default(0)
 
   @@index([placement, active, sortOrder])
+  @@index([placement, audience, active])
   @@map("ads")
 }
 
@@ -4971,6 +4981,26 @@ enum AdPlacement {
   LOGIN
   HOMEPAGE_CAROUSEL
   HOMEPAGE_BANNER
+  NAVBAR_SERVICES
+  NAVBAR_PLATFORM
+  NAVBAR_RESOURCES
+  NAVBAR_ABOUT
+  SIGNUP
+  SIDEBAR_PATIENT
+  SIDEBAR_DOCTOR
+  SIDEBAR_FACILITY
+  FOOTER
+}
+
+enum SiteSectionType {
+  HERO
+  RICH_TEXT
+  CARD_GRID
+  IMAGE_BANNER
+  CTA
+  FAQ
+  STATS
+  LOGO_STRIP
 }
 
 enum OwnershipType {
@@ -6314,4 +6344,107 @@ model IcuEquipment {
 
   @@unique([facilityId, assetTag])
   @@map("icu_equipment")
+}
+
+/// ---------------------------------------------------------------------------
+/// Website CMS
+/// ---------------------------------------------------------------------------
+
+/// One editable public website page. `key` is a stable identifier used by code
+/// (for example "home" or "about"); `path` is the public route.
+model SitePage {
+  id          String         @id @default(uuid()) @db.Uuid
+  key         String         @unique @db.VarChar(80)
+  path        String         @db.VarChar(200)
+  title       String         @db.VarChar(160)
+  description String?        @db.VarChar(500)
+  status      PublishStatus  @default(PUBLISHED)
+  sortOrder   Int            @default(0) @map("sort_order")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  sections    SiteSection[]
+  versions    SiteContentVersion[]
+
+  @@index([status, sortOrder])
+  @@map("site_pages")
+}
+
+/// A media asset that can be reused across pages, promotions and adverts.
+/// `key` is the object-storage key; `url` is the public delivery path.
+model SiteMediaAsset {
+  id           String        @id @default(uuid()) @db.Uuid
+  key          String        @unique @db.VarChar(500)
+  url          String        @db.VarChar(500)
+  title        String        @db.VarChar(160)
+  altText      String        @map("alt_text") @db.VarChar(300)
+  caption      String?       @db.VarChar(500)
+  credit       String?       @db.VarChar(200)
+  folder       String        @default("General") @db.VarChar(80)
+  mimeType     String        @map("mime_type") @db.VarChar(120)
+  width        Int?
+  height       Int?
+  sizeBytes    Int?          @map("size_bytes")
+  uploadedById String?       @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  sections     SiteSection[]
+
+  @@index([folder, createdAt(sort: Desc)])
+  @@map("site_media_assets")
+}
+
+/// A page section. Draft values live in `content`; the live site reads
+/// `publishedContent` (falling back to `content` when a section has never been
+/// published). This keeps unpublished edits invisible to visitors.
+model SiteSection {
+  id               String          @id @default(uuid()) @db.Uuid
+  pageId           String          @map("page_id") @db.Uuid
+  key              String          @db.VarChar(80)
+  label            String          @db.VarChar(160)
+  type             SiteSectionType
+  content          Json            @default("{}")
+  publishedContent Json?           @map("published_content")
+  imageId          String?         @map("image_id") @db.Uuid
+  visible          Boolean         @default(true)
+  sortOrder        Int             @default(0) @map("sort_order")
+  scheduledAt      DateTime?       @map("scheduled_at")
+  publishedAt      DateTime?       @map("published_at")
+  updatedById      String?         @map("updated_by_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+  page             SitePage        @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  image            SiteMediaAsset? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@unique([pageId, key])
+  @@index([pageId, sortOrder])
+  @@map("site_sections")
+}
+
+/// Immutable snapshots taken before each publication, enabling rollback.
+model SiteContentVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  label       String   @db.VarChar(160)
+  snapshot    Json
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  page        SitePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt(sort: Desc)])
+  @@map("site_content_versions")
+}
+
+/// Privacy-respecting advertising analytics. No patient or clinical data.
+model AdEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  adId      String   @map("ad_id") @db.Uuid
+  kind      String   @db.VarChar(16)
+  placement AdPlacement
+  device    String   @default("desktop") @db.VarChar(16)
+  path      String?  @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([adId, createdAt(sort: Desc)])
+  @@index([placement, createdAt(sort: Desc)])
+  @@map("ad_events")
 }

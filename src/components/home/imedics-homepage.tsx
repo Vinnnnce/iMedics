@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
-import { EcosystemSection, FinalCta, Hero, PlatformShowcase, TrustSection } from "@/components/home/home-sections";
+import { EcosystemSection, FinalCta, Hero, PlatformShowcase, TrustSection, type HeroContent } from "@/components/home/home-sections";
 import { HomeAdsCarousel } from "@/components/home/home-ads-carousel";
 import { HomeSingleAdBanner } from "@/components/home/home-single-ad-banner";
 import { IMEDICS_ICONS } from "@/components/home/imedics-icons";
@@ -251,11 +251,14 @@ export function ImedicsHomepage({
   topFacilities,
   carouselAds,
   bannerAd,
+  hero,
 }: {
   topDoctors: TopRatedDoctor[];
   topFacilities: TopRatedFacility[];
   carouselAds?: ImedicsHomeAd[];
   bannerAd?: ImedicsHomeAd | null;
+  /** Optional CMS-managed hero content; falls back to built-in copy. */
+  hero?: Partial<HeroContent>;
 }) {
   const adSlides: ImedicsHomeSlide[] | undefined = carouselAds
     ? carouselAds.map((ad, index) => ({
@@ -274,7 +277,7 @@ export function ImedicsHomepage({
       <SiteHeader />
 
       <main className="flex-1 pb-20">
-        <Hero />
+        <Hero content={hero} />
 
         {/* Quick category tiles — similar to the reference page's grouped entry points */}
         <section

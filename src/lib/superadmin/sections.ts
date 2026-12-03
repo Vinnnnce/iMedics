@@ -32,6 +32,7 @@ export const CONSOLE_LINKS: ConsoleLink[] = [
   { section: "RADIOLOGY", href: "/super-admin/radiology", label: "Radiology & Diagnostics", icon: "Scan", group: "Healthcare Network" },
   { section: "PHARMACY", href: "/super-admin/pharmacy", label: "Pharmacy Management", icon: "Pill", group: "Healthcare Network" },
 
+  { section: "WEBSITE", href: "/super-admin/website", label: "Website Studio", icon: "Globe", group: "Clinical & Content" },
   { section: "GOVERNANCE", href: "/super-admin/governance", label: "Clinical Governance", icon: "ShieldCheck", group: "Clinical & Content" },
   { section: "DOCUMENTS", href: "/super-admin/documents", label: "Medical Documents & Templates", icon: "FileText", group: "Clinical & Content" },
   { section: "AI", href: "/super-admin/ai", label: "AI Management", icon: "Bot", group: "Clinical & Content" },
