@@ -4,19 +4,30 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { DocumentView } from "@/lib/his/documents";
-import { ATTESTED_ROLES, sectionVisible, type DocumentContent, type TemplateField } from "@/lib/his/template-schema";
+import { ATTESTED_ROLES, evaluateFormula, sectionVisible, type DocumentContent, type TemplateField } from "@/lib/his/template-schema";
 import { api, inputClass, textareaClass } from "./use-api";
 
 interface Perms { author: boolean; review: boolean; sign: boolean; approve: boolean; release: boolean }
 interface MediaOption { id: string; fileName: string; mimeType: string; sensitivity: string }
 
-function FieldInput({ field, value, onChange, disabled, mediaOptions }: { field: TemplateField; value: DocumentContent[string] | undefined; onChange: (v: DocumentContent[string]) => void; disabled: boolean; mediaOptions: MediaOption[] }) {
+function FieldInput({ field, value, onChange, disabled, mediaOptions, allContent }: { field: TemplateField; value: DocumentContent[string] | undefined; onChange: (v: DocumentContent[string]) => void; disabled: boolean; mediaOptions: MediaOption[]; allContent: DocumentContent }) {
   const id = `f-${field.id}`;
   const label = <label htmlFor={id} className="text-xs font-semibold">{field.label}{field.required ? " *" : ""}{field.unit ? ` (${field.unit})` : ""}</label>;
   switch (field.type) {
     case "textarea": return <div>{label}<textarea id={id} className={textareaClass} rows={4} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></div>;
     case "number": return <div>{label}<input id={id} type="number" className={inputClass} disabled={disabled} value={value === undefined || value === null ? "" : String(value)} min={field.min} max={field.max} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} /></div>;
     case "date": case "datetime": return <div>{label}<input id={id} type={field.type === "date" ? "date" : "datetime-local"} className={inputClass} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></div>;
+    case "time": return <div>{label}<input id={id} type="time" className={inputClass} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></div>;
+    case "email": case "tel": return <div>{label}<input id={id} type={field.type} className={inputClass} disabled={disabled} placeholder={field.placeholder} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></div>;
+    case "initials": return <div>{label}<input id={id} maxLength={4} className={`${inputClass} uppercase`} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value.toUpperCase())} /></div>;
+    case "toggle": return <label className="flex items-center gap-2 text-sm"><input id={id} type="checkbox" role="switch" disabled={disabled} checked={value === true} onChange={(e) => onChange(e.target.checked)} /> {field.label}{field.required ? " *" : ""}</label>;
+    case "radio": return <fieldset><legend className="text-xs font-semibold">{field.label}{field.required ? " *" : ""}</legend>{field.options?.map((o) => <label key={o} className="mr-3 inline-flex items-center gap-1 text-sm"><input type="radio" name={id} disabled={disabled} checked={value === o} onChange={() => onChange(o)} />{o}</label>)}</fieldset>;
+    case "score": return <div>{label}<select id={id} className={inputClass} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || null)}><option value="">—</option>{field.options?.map((o) => <option key={o}>{o}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">Structured score — document the scale used{field.helpText ? `: ${field.helpText}` : "."}</p></div>;
+    case "calculated": {
+      const computed = evaluateFormula(field.formula, allContent);
+      return <div>{label}<input id={id} className={`${inputClass} bg-muted`} readOnly disabled value={computed === null ? "—" : String(computed)} /><p className="mt-1 text-xs text-muted-foreground">{field.formula ? `Formula: ${field.formula}` : "No formula configured"}{field.unit ? ` · ${field.unit}` : ""}</p></div>;
+    }
+    case "vitals": return <div>{label}<input id={id} className={inputClass} disabled={disabled} placeholder="BP 120/80 · Pulse 78 · Temp 36.8°C · SpO₂ 98%" value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} /></div>;
     case "checkbox": return <label className="flex items-center gap-2 text-sm"><input id={id} type="checkbox" disabled={disabled} checked={value === true} onChange={(e) => onChange(e.target.checked)} /> {field.label}{field.required ? " *" : ""}</label>;
     case "select": return <div>{label}<select id={id} className={inputClass} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || null)}><option value="">—</option>{field.options?.map((o) => <option key={o}>{o}</option>)}</select></div>;
     case "multiselect": {
@@ -130,7 +141,7 @@ export function DocumentEditor({ view, perms, isAuthor, mediaOptions = [] }: { v
         {view.definition.sections.filter((s) => sectionVisible(s, content)).map((s) => (
           <section key={s.id} className="space-y-3 rounded-xl border bg-card p-4">
             <h2 className="text-sm font-semibold">{s.title}</h2>
-            {s.fields.map((f) => <FieldInput key={f.id} field={f} mediaOptions={mediaOptions.filter((m) => {
+            {s.fields.map((f) => <FieldInput key={f.id} field={f} allContent={content} mediaOptions={mediaOptions.filter((m) => {
               const rank: Record<string, number> = { STANDARD: 0, RESTRICTED: 1, SPECIALLY_PROTECTED: 2 };
               return rank[m.sensitivity] <= rank[view.sensitivity];
             })} disabled={!editable || busy} value={content[f.id]} onChange={(v) => { const next = { ...contentRef.current, [f.id]: v }; contentRef.current = next; setContent(next); setDirty(true); }} />)}

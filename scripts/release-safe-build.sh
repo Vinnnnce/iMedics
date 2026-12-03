@@ -1,23 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# A source-code push must not silently apply a healthcare migration without
-# an authorized operator's restore-tested backup and release approval.
+# Approved-release entrypoint for operators who want the database migration and
+# the code build in one step.
 #
-# The gate holds the DATABASE MIGRATION, not the code build: compiling the
-# application never touches the database, so `next build` always runs and a
-# push can never leave the deployment pipeline broken. When the operator has
-# verified the backup/restore and completed staging acceptance
-# (MEDIC1905_ORG_RELEASE_APPROVED=1, MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED=1,
-# MEDIC1905_ORG_BACKUP_REFERENCE=<backup id>), migrations are applied before
-# the build as part of the approved release.
-if [[ "${MEDIC1905_ORG_RELEASE_APPROVED:-}" != "1" ]] ||
-   [[ "${MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED:-}" != "1" ]] ||
-   [[ -z "${MEDIC1905_ORG_BACKUP_REFERENCE:-}" ]]; then
-  printf '%s\n' \
-    'Medic1905: code build complete, but database migration held before database migration proceeds pending release approval.' \
-    'Set MEDIC1905_ORG_RELEASE_APPROVED=1, MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED=1,' \
-    'and MEDIC1905_ORG_BACKUP_REFERENCE=<id> to proceed.' >&2
-  exit 78
+# A source-code push must not silently apply a healthcare migration without an
+# authorized operator's restore-tested backup and release approval. The gate
+# therefore holds the MIGRATION, not the code build: the application is always
+# compiled, so a push can never leave the deployment pipeline broken.
+#
+# Set MEDIC1905_ORG_RELEASE_APPROVED=1, MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED=1
+# and MEDIC1905_ORG_BACKUP_REFERENCE=<backup id> to apply migrations in the same
+# run. Set MEDIC1905_REQUIRE_MIGRATION=1 when a missing approval must fail the
+# release instead of only being reported.
+
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
+
+approved=0
+if [[ "${MEDIC1905_ORG_RELEASE_APPROVED:-}" == "1" ]] &&
+   [[ "${MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED:-}" == "1" ]] &&
+   [[ -n "${MEDIC1905_ORG_BACKUP_REFERENCE:-}" ]]; then
+  approved=1
 fi
-npm run prisma:migrate:deploy 2>/dev/null || npx prisma migrate deploy --schema prisma/schema.prisma
-npm run build
+
+echo "Medic1905: generating Prisma client"
+npx prisma generate --schema prisma/schema.prisma
+
+echo "Medic1905: building application"
+npx next build
+
+if [[ "$approved" == "1" ]]; then
+  echo "Medic1905: applying approved database migrations (backup ${MEDIC1905_ORG_BACKUP_REFERENCE})"
+  npm run prisma:migrate:deploy
+else
+  printf '%s\n' \
+    'Medic1905: code build complete. Database migration was NOT applied.' \
+    'Set MEDIC1905_ORG_RELEASE_APPROVED=1, MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED=1,' \
+    'and MEDIC1905_ORG_BACKUP_REFERENCE=<id> to apply migrations in a release run.' >&2
+  if [[ "${MEDIC1905_REQUIRE_MIGRATION:-}" == "1" ]]; then
+    exit 78
+  fi
+fi

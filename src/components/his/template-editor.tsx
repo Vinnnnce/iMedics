@@ -41,9 +41,12 @@ const midpoint = (e: React.DragEvent, el: HTMLElement) => {
 };
 
 const FIELD_LABELS: Record<string, string> = {
-  text: "Text", textarea: "Long text", number: "Number", date: "Date", datetime: "Date & time",
-  select: "Select", multiselect: "Multi-select", checkbox: "Checkbox", table: "Table",
-  signature: "Signature", image: "Image", attachment: "Attachment",
+  text: "Short text", textarea: "Long text", number: "Number", email: "Email", tel: "Telephone",
+  date: "Date", time: "Time", datetime: "Date & time", select: "Dropdown", multiselect: "Multi-select",
+  radio: "Radio buttons", checkbox: "Checkbox", toggle: "Toggle", table: "Table",
+  signature: "Signature", initials: "Initials", image: "Image", attachment: "File upload",
+  patient: "Patient", diagnosis: "Diagnosis", vitals: "Vital signs", score: "Scoring system",
+  calculated: "Calculated field", lookup: "Data lookup",
 };
 
 /** Sensible defaults so a dragged-in field validates immediately (select needs options, table needs columns). */
@@ -53,8 +56,9 @@ function newField(type: TemplateField["type"]): TemplateField {
     label: `New ${FIELD_LABELS[type]?.toLowerCase() ?? type} field`,
     type,
     required: false,
-    ...(type === "select" || type === "multiselect" ? { options: ["Option 1"] } : {}),
+    ...(type === "select" || type === "multiselect" || type === "radio" || type === "score" ? { options: type === "score" ? ["0", "1", "2", "3"] : ["Option 1", "Option 2"] } : {}),
     ...(type === "table" ? { columns: ["Column 1"] } : {}),
+    ...(type === "calculated" ? { formula: "" } : {}),
   };
 }
 
@@ -248,7 +252,7 @@ export function TemplateEditor(props: Props) {
         <div className="space-y-3 rounded-xl border bg-white p-4 text-neutral-900">
           <h2 className="text-lg font-bold">{name}</h2>
           {def.sections.map((s) => (
-            <section key={s.id}><h3 className="border-b text-sm font-semibold">{s.title}{s.condition ? ` (shown when ${s.condition.fieldId} = ${String(s.condition.equals)})` : ""}</h3>
+            <section key={s.id}><h3 className="border-b text-sm font-semibold">{s.title}{s.conditions ? ` (shown when ${s.conditions.match === "ANY" ? "any" : "all"} of ${s.conditions.rules.length} rule(s) match)` : s.condition ? ` (shown when ${s.condition.fieldId} = ${String(s.condition.equals)})` : ""}</h3>
               <ul className="mt-1 text-sm">{s.fields.map((f) => <li key={f.id}>{f.label}{f.required ? " *" : ""} <span className="text-xs text-neutral-500">[{f.type}{f.unit ? `, ${f.unit}` : ""}]</span></li>)}</ul></section>
           ))}
           <section><h3 className="border-b text-sm font-semibold">Signatures</h3><ul className="text-sm">{def.signatures.map((r) => <li key={r.role}>{r.label}{r.required ? " (required)" : ""}</li>)}</ul></section>
@@ -264,6 +268,7 @@ export function TemplateEditor(props: Props) {
             <label className="flex items-center gap-2"><input type="checkbox" checked={def.workflow.independentReview} onChange={(e) => setDef({ ...def, workflow: { ...def.workflow, independentReview: e.target.checked } })} /> Reviewer must differ from author</label>
             <label className="flex items-center gap-2">Sensitivity<select className="rounded border px-1" value={def.sensitivity} onChange={(e) => setDef({ ...def, sensitivity: e.target.value as TemplateDefinition["sensitivity"] })}><option>STANDARD</option><option>RESTRICTED</option><option>SPECIALLY_PROTECTED</option></select></label>
             <label className="flex items-center gap-2">Page<select className="rounded border px-1" value={def.output.pageSize} onChange={(e) => setDef({ ...def, output: { ...def.output, pageSize: e.target.value as "A4" } })}><option>A4</option><option>LETTER</option><option>A5</option></select></label>
+            <label className="flex items-center gap-2">Orientation<select className="rounded border px-1" value={def.output.orientation} onChange={(e) => setDef({ ...def, output: { ...def.output, orientation: e.target.value as "PORTRAIT" | "LANDSCAPE" } })}><option>PORTRAIT</option><option>LANDSCAPE</option></select></label>
             <label className="flex items-center gap-2" data-testid="label-letterhead-select">Letterhead
               <select
                 className="rounded border px-1"
@@ -303,10 +308,35 @@ export function TemplateEditor(props: Props) {
                   <Button size="icon-sm" variant="ghost" aria-label="Remove section" disabled={s.fields.some((f) => f.locked)} onClick={() => setDef({ ...def, sections: def.sections.filter((_, k) => k !== si) })}><Trash2 /></Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span>Show only when field</span>
-                  <input className="h-7 w-32 rounded border px-1" value={s.condition?.fieldId ?? ""} placeholder="field id" onChange={(e) => setSection(si, { condition: e.target.value ? { fieldId: e.target.value, equals: s.condition?.equals ?? true } : undefined })} />
-                  <span>equals</span>
-                  <input className="h-7 w-28 rounded border px-1" value={s.condition ? String(s.condition.equals) : ""} placeholder="true / value" onChange={(e) => s.condition && setSection(si, { condition: { ...s.condition, equals: e.target.value === "true" ? true : e.target.value === "false" ? false : e.target.value } })} />
+                  {s.conditions ? (
+                    <>
+                      <span>Show when</span>
+                      <select className="h-7 rounded border px-1" value={s.conditions.match} aria-label="Condition match" onChange={(e) => setSection(si, { conditions: { ...s.conditions!, match: e.target.value as "ALL" | "ANY" } })}>
+                        <option value="ALL">ALL (AND)</option>
+                        <option value="ANY">ANY (OR)</option>
+                      </select>
+                      <span>of these rules</span>
+                      {s.conditions.rules.map((rule, ri) => (
+                        <span key={ri} className="flex items-center gap-1 rounded border px-1">
+                          <input className="h-6 w-24" aria-label="Condition field" value={rule.fieldId} onChange={(e) => setSection(si, { conditions: { ...s.conditions!, rules: s.conditions!.rules.map((x, k) => k === ri ? { ...x, fieldId: e.target.value } : x) } })} />
+                          <select className="h-6" aria-label="Condition operator" value={rule.operator} onChange={(e) => setSection(si, { conditions: { ...s.conditions!, rules: s.conditions!.rules.map((x, k) => k === ri ? { ...x, operator: e.target.value as typeof rule.operator } : x) } })}>
+                            <option>EQUALS</option><option>NOT_EQUALS</option><option>CONTAINS</option><option>IS_TRUE</option><option>IS_FALSE</option>
+                          </select>
+                          <input className="h-6 w-20" aria-label="Condition value" value={String(rule.value ?? "")} onChange={(e) => setSection(si, { conditions: { ...s.conditions!, rules: s.conditions!.rules.map((x, k) => k === ri ? { ...x, value: e.target.value } : x) } })} />
+                          <button type="button" className="px-1 text-destructive" aria-label="Remove rule" onClick={() => s.conditions!.rules.length === 1 ? setSection(si, { conditions: undefined }) : setSection(si, { conditions: { ...s.conditions!, rules: s.conditions!.rules.filter((_, k) => k !== ri) } })}>×</button>
+                        </span>
+                      ))}
+                      <Button size="xs" variant="outline" onClick={() => setSection(si, { conditions: { ...s.conditions!, rules: [...s.conditions!.rules, { fieldId: "", operator: "EQUALS", value: "" }] } })}><Plus /> Rule</Button>
+                    </>
+                  ) : (
+                    <>
+                      <span>Show only when field</span>
+                      <input className="h-7 w-32 rounded border px-1" value={s.condition?.fieldId ?? ""} placeholder="field id" onChange={(e) => setSection(si, { condition: e.target.value ? { fieldId: e.target.value, equals: s.condition?.equals ?? true } : undefined })} />
+                      <span>equals</span>
+                      <input className="h-7 w-28 rounded border px-1" value={s.condition ? String(s.condition.equals) : ""} placeholder="true / value" onChange={(e) => s.condition && setSection(si, { condition: { ...s.condition, equals: e.target.value === "true" ? true : e.target.value === "false" ? false : e.target.value } })} />
+                      <Button size="xs" variant="outline" onClick={() => setSection(si, { conditions: { match: "ALL", rules: [{ fieldId: s.condition?.fieldId ?? "", operator: "EQUALS", value: String(s.condition?.equals ?? "") }] }, condition: undefined })}>AND / OR rules</Button>
+                    </>
+                  )}
                 </div>
                 <div
                   onDrop={dropOnSectionBody(s.id)}

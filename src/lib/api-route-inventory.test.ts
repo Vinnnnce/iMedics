@@ -43,6 +43,7 @@ const REVIEWED: Record<string, string> = {
   "/api/imaging/shared/[token]/instances/[instanceId] GET": "same share token; serves only instances of the shared study, rate limited, no-store",
   "/api/facility-reviews GET": "public ratings: published reviews only",
   "/api/public/promotions GET": "public navigation promotion: active, in-schedule, non-clinical ad fields only",
+  "/api/pricing GET": "public price list: published, active plans only; no subscriber or customer data",
   "/api/public/promotions/event POST": "anonymous impression/click counter: same-origin, rate limited, no identifiers or clinical data",
   "/api/payments/webhook/paystack POST": "gateway webhook: HMAC signature verified",
   "/api/profile-images/[...key] GET": "public avatars and logos: only images attached to an account",
