@@ -11,7 +11,7 @@ const past = new Date("2026-01-01T00:00:00Z");
 
 describe("permission catalog", () => {
   it("covers the recommended sidebar sections", () => {
-    expect(ADMIN_SECTIONS).toHaveLength(26);
+    expect(ADMIN_SECTIONS).toHaveLength(27);
     for (const section of ADMIN_SECTIONS) expect(SECTION_VERBS[section]).toContain("VIEW");
   });
 

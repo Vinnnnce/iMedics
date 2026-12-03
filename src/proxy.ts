@@ -11,6 +11,7 @@ const isPublicRoute = createRouteMatcher([
   "/legal/(.*)",
   // Marketing and support pages must be readable before sign-in.
   "/about(.*)",
+  "/mission(.*)",
   "/pricing(.*)",
   "/contact(.*)",
   "/help(.*)",
@@ -21,6 +22,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/imaging/shared/(.*)",
   // Uptime probe: returns no patient data.
   "/api/health",
+  // Public, non-clinical navigation promotions (active ads only).
+  "/api/public/promotions(.*)",
   // The emergency/CPR learning centre must be reachable without an account:
   // a bystander in an emergency has no time to sign in.
   "/emergency(.*)",
