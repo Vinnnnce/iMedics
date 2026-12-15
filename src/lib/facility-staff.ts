@@ -100,8 +100,6 @@ export const FACILITY_PERMISSION_LABEL: Record<FacilityPermission, string> = {
   REVIEW_MEDICATIONS: "Review and dispense medications",
   ADMINISTER_MEDICATIONS: "Administer medications",
   MANAGE_FORMULARY: "Manage formulary",
-  VIEW_OPERATIONS: "View the operating theatre schedule",
-  MANAGE_OPERATIONS: "Schedule, edit and run operations",
 };
 
 /** Coarse permission groups for UI navigation and bulk grants. */

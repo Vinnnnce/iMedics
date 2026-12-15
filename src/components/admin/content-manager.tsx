@@ -12,7 +12,6 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { apiClient } from "@/lib/api-client";
-import type { AdPlacement } from "@prisma/client";
 
 interface Notice {
   id: string;
