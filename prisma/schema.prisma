@@ -461,9 +461,6 @@ model LabStaffProfile {
   icuCareTeam               IcuCareTeamMember[]          @relation("IcuCareTeamFacility")
   icuAlertRules             IcuAlertRule[]               @relation("IcuAlertRuleFacility")
   icuEquipment              IcuEquipment[]               @relation("IcuEquipmentFacility")
-  facilityInvoices          FacilityInvoice[]            @relation("FacilityInvoiceFacility")
-  duplicateReviews          PatientDuplicateReview[]     @relation("DuplicateReviewFacility")
-  prescriptionFulfilments   PrescriptionFulfilment[]     @relation("FulfilmentFacility")
 
   @@index([verificationStatus])
   @@index([isPublished, verificationStatus, kind, ratingAvg(sort: Desc)], map: "lab_staff_profiles_top_rated_idx")
@@ -779,7 +776,6 @@ model Prescription {
   consultation      Consultation?            @relation(fields: [consultationId], references: [id])
   doctor            DoctorProfile            @relation(fields: [doctorId], references: [id])
   patient           Patient                  @relation(fields: [patientId], references: [id])
-  fulfilments       PrescriptionFulfilment[] @relation("FulfilmentPrescription")
 
   @@index([patientId])
   @@index([caseId])
@@ -2925,7 +2921,6 @@ model Encounter {
   patient             Patient                 @relation("EncounterPatient", fields: [patientId], references: [id])
   media               MedicalMedia[]
   registrationDrafts  RegistrationDraft[]     @relation("RegistrationDraftEncounter")
-  invoices            FacilityInvoice[]       @relation("FacilityInvoiceEncounter")
 
   @@unique([facilityId, encounterNumber])
   @@index([facilityId, status])
