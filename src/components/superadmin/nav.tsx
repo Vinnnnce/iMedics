@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, UsersRound, KeyRound, ClipboardCheck, Building2, Stethoscope,
   ShieldCheck, FileText, UserRound, HeartPulse, BriefcaseMedical, Microscope, Scan, Pill,
   Blocks, CreditCard, Bot, Plug, BarChart3, Siren, ScrollText, Database, Bell, Server,
-  Settings, Menu, PanelLeftClose, ShieldPlus,
+  Settings, Menu, PanelLeftClose, ShieldPlus, Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,7 +17,7 @@ import { CONSOLE_LINKS, CONSOLE_GROUPS, type ConsoleLink } from "@/lib/superadmi
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard, Users, UsersRound, KeyRound, ClipboardCheck, Building2, Stethoscope,
   ShieldCheck, FileText, UserRound, HeartPulse, BriefcaseMedical, Microscope, Scan, Pill,
-  Blocks, CreditCard, Bot, Plug, BarChart3, Siren, ScrollText, Database, Bell, Server, Settings,
+  Blocks, CreditCard, Bot, Plug, BarChart3, Siren, ScrollText, Database, Bell, Server, Settings, Globe,
 };
 
 export function ConsoleNav({ allowedSections }: { allowedSections: string[] }) {

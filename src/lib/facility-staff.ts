@@ -52,6 +52,10 @@ export const FACILITY_PERMISSIONS = [
   "VIEW_OPERATIONS",
   "MANAGE_OPERATIONS",
 
+  // Operating theatre
+  "VIEW_OPERATIONS",
+  "MANAGE_OPERATIONS",
+
   // Medications
   "ORDER_MEDICATIONS",
   "REVIEW_MEDICATIONS",
@@ -90,6 +94,8 @@ export const FACILITY_PERMISSION_LABEL: Record<FacilityPermission, string> = {
   RELEASE_DOCUMENTS: "Release documents to patients",
   MANAGE_ENCOUNTERS: "Manage encounters and workflow",
   RECORD_NURSING: "Record nursing care",
+  VIEW_OPERATIONS: "View the operating theatre schedule",
+  MANAGE_OPERATIONS: "Schedule, edit and run operations",
   ORDER_MEDICATIONS: "Order medications",
   REVIEW_MEDICATIONS: "Review and dispense medications",
   ADMINISTER_MEDICATIONS: "Administer medications",
@@ -122,6 +128,10 @@ export const FACILITY_PERMISSION_GROUPS = {
     "SIGN_DOCUMENTS",
     "APPROVE_DOCUMENTS",
     "RELEASE_DOCUMENTS",
+  ],
+  THEATRE: [
+    "VIEW_OPERATIONS",
+    "MANAGE_OPERATIONS",
   ],
   DIAGNOSTICS: [
     "PROCESS_ORDERS",
@@ -180,6 +190,8 @@ const ROLE_PERMISSIONS: Record<
     "MANAGE_ENCOUNTERS",
     "MANAGE_INSURANCE",
     "VIEW_ANALYTICS",
+    "VIEW_OPERATIONS",
+    "MANAGE_OPERATIONS",
   ],
 
   DOCTOR: [
@@ -194,6 +206,8 @@ const ROLE_PERMISSIONS: Record<
     "MANAGE_ENCOUNTERS",
     "UPLOAD_MEDIA",
     "ORDER_MEDICATIONS",
+    "VIEW_OPERATIONS",
+    "MANAGE_OPERATIONS",
   ],
 
   LAB_SCIENTIST: [
@@ -228,6 +242,7 @@ const ROLE_PERMISSIONS: Record<
     "MANAGE_ENCOUNTERS",
     "RECORD_NURSING",
     "ADMINISTER_MEDICATIONS",
+    "VIEW_OPERATIONS",
   ],
 
   RADIOGRAPHER: [
@@ -242,6 +257,7 @@ const ROLE_PERMISSIONS: Record<
     "REGISTER_PATIENTS",
     "TAKE_PAYMENTS",
     "MANAGE_ENCOUNTERS",
+    "VIEW_OPERATIONS",
   ],
 
   ACCOUNTANT: [
@@ -273,6 +289,8 @@ const ROLE_PERMISSIONS: Record<
     "MANAGE_BOOKINGS",
     "VIEW_ANALYTICS",
     "APPROVE_DOCUMENTS",
+    "VIEW_OPERATIONS",
+    "MANAGE_OPERATIONS",
   ],
 
   MEDICAL_RECORDS_OFFICER: [

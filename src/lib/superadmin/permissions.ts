@@ -13,7 +13,7 @@ export const ADMIN_SECTIONS = [
   "OVERVIEW", "USERS", "TEAM", "ROLES", "APPROVALS", "FACILITIES", "DEPARTMENTS",
   "GOVERNANCE", "DOCUMENTS", "PATIENT_ACCOUNTS", "DOCTORS", "NURSING", "LABORATORY",
   "RADIOLOGY", "PHARMACY", "MODULES", "SUBSCRIPTIONS", "AI", "INTEGRATIONS",
-  "ANALYTICS", "SECURITY", "AUDIT", "DATA_GOVERNANCE", "NOTIFICATIONS", "SYSTEM_HEALTH", "SETTINGS",
+  "ANALYTICS", "SECURITY", "AUDIT", "DATA_GOVERNANCE", "NOTIFICATIONS", "SYSTEM_HEALTH", "SETTINGS", "WEBSITE",
 ] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
@@ -52,6 +52,7 @@ export const SECTION_VERBS: Record<AdminSection, readonly AdminVerb[]> = {
   NOTIFICATIONS: ["VIEW", "CREATE", "EDIT", "MANAGE"],
   SYSTEM_HEALTH: ["VIEW", "MANAGE"],
   SETTINGS: ["VIEW", "CONFIGURE"],
+  WEBSITE: ["VIEW", "CREATE", "EDIT", "DELETE", "APPROVE", "CONFIGURE", "MANAGE", "AUDIT"],
 };
 
 export function permissionKey(section: AdminSection, verb: AdminVerb) {
@@ -157,7 +158,7 @@ export const DEFAULT_ROLES: RoleSeed[] = [
       ...p("DOCTORS", "VIEW", "EDIT", "APPROVE", "REJECT", "EXPORT", "AUDIT"), ...p("NURSING", "VIEW"), ...p("LABORATORY", "VIEW"),
       ...p("RADIOLOGY", "VIEW"), ...p("PHARMACY", "VIEW"), ...p("MODULES", "VIEW", "CONFIGURE"), ...p("SUBSCRIPTIONS", "VIEW", "CREATE", "EDIT", "EXPORT", "MANAGE"),
       ...p("AI", "VIEW", "CONFIGURE"), ...p("INTEGRATIONS", "VIEW"), ...p("ANALYTICS", "VIEW", "EXPORT"), ...p("SECURITY", "VIEW", "MANAGE", "AUDIT"),
-      ...p("AUDIT", "VIEW", "EXPORT"), ...p("DATA_GOVERNANCE", "VIEW"), ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT", "MANAGE"),
+      ...p("AUDIT", "VIEW", "EXPORT"), ...p("DATA_GOVERNANCE", "VIEW"), ...p("WEBSITE", "VIEW", "CREATE", "EDIT", "CONFIGURE", "MANAGE", "AUDIT"), ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT", "MANAGE"),
       ...p("SYSTEM_HEALTH", "VIEW"), ...p("SETTINGS", "VIEW"),
     ],
   },
@@ -226,7 +227,7 @@ export const DEFAULT_ROLES: RoleSeed[] = [
   {
     key: "COMPLIANCE_OFFICER", name: "Compliance Officer", departmentKey: "SECURITY_COMPLIANCE",
     description: "Compliance documentation and reviews.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("GOVERNANCE", "VIEW"), ...p("AUDIT", "VIEW", "EXPORT"), ...p("DATA_GOVERNANCE", "VIEW"), ...p("SECURITY", "VIEW"), ...p("USERS", "VIEW")],
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("GOVERNANCE", "VIEW"), ...p("AUDIT", "VIEW", "EXPORT"), ...p("DATA_GOVERNANCE", "VIEW"), ...p("WEBSITE", "VIEW", "CREATE", "EDIT", "CONFIGURE", "MANAGE", "AUDIT"), ...p("SECURITY", "VIEW"), ...p("USERS", "VIEW")],
   },
   {
     key: "QA_OFFICER", name: "Quality Assurance Officer", departmentKey: "QA",

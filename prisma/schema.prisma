@@ -567,6 +567,7 @@ model Patient {
   identityVerified        Boolean                    @default(false) @map("identity_verified")
   insuranceNumber         String?                    @map("insurance_number") @db.VarChar(80)
   /// Guardian / authorised representative (required for minors or dependent adults).
+<<<<<<< HEAD
   guardianName            String?                    @map("guardian_name") @db.VarChar(160)
   guardianRelationship    String?                    @map("guardian_relationship") @db.VarChar(80)
   guardianPhone           String?                    @map("guardian_phone") @db.VarChar(40)
@@ -612,6 +613,48 @@ model Patient {
   duplicateReviewsAsB     PatientDuplicateReview[]   @relation("DuplicateReviewPatientB")
   caregiverGrants         CaregiverGrant[]           @relation("CaregiverGrantPatient")
   prescriptionFulfilments PrescriptionFulfilment[]   @relation("FulfilmentPatient")
+=======
+  guardianName           String?                    @map("guardian_name") @db.VarChar(160)
+  guardianRelationship   String?                    @map("guardian_relationship") @db.VarChar(80)
+  guardianPhone          String?                    @map("guardian_phone") @db.VarChar(40)
+  guardianAuthority      String?                    @map("guardian_authority") @db.VarChar(200)
+  admissions             Admission[]
+  operations             Operation[]                 @relation("OperationPatient")
+  appointments           Appointment[]
+  breakGlassAccesses     BreakGlassAccess[]         @relation("BreakGlassPatient")
+  careCases              CareCase[]
+  clinicalDocuments      ClinicalDocument[]         @relation("ClinicalDocumentPatient")
+  clinicalNotes          ClinicalNote[]
+  consultations          Consultation[]
+  controlledEvents       ControlledSubstanceEvent[] @relation("ControlledEventPatient")
+  conversations          Conversation[]
+  criticalAlerts         CriticalResultAlert[]
+  likes                  DoctorLike[]
+  reviews                DoctorReview[]
+  doseEvents             DoseEvent[]
+  encounters             Encounter[]                @relation("EncounterPatient")
+  facilityBookings       FacilityBooking[]
+  facilityReferrals      FacilityReferral[]         @relation("ReferralPatient")
+  facilityReviews        FacilityReview[]
+  inactivityRule         InactivityRule?
+  investigation_orders   investigation_orders[]
+  labOrders              LabOrder[]
+  labResults             LabResult[]
+  medicalHistories       MedicalHistory[]
+  medicalMedia           MedicalMedia[]             @relation("MedicalMediaPatient")
+  reminders              MedicationReminder[]
+  nursingAssessments     NursingAssessment[]        @relation("NursingAssessmentPatient")
+  carePlans              NursingCarePlan[]          @relation("NursingCarePlanPatient")
+  assignments            PatientAssignment[]
+  documents              PatientDocument[]
+  user                   User?                      @relation(fields: [userId], references: [id])
+  payerCoverages         PayerCoverage[]            @relation("PayerCoveragePatient")
+  prescriptions          Prescription[]
+  registrationDrafts     RegistrationDraft[]        @relation("RegistrationDraftPatient")
+  staffAccessGrants      StaffPatientAccess[]       @relation("StaffPatientAccessPatient")
+  trustedContacts        TrustedContact[]
+  studies                DiagnosticStudy[]          @relation("StudyPatient")
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
 
   @@index([lastName, firstName])
   @@index([deletedAt])
@@ -1373,6 +1416,7 @@ model Ad {
   startsAt    DateTime?   @map("starts_at")
   endsAt      DateTime?   @map("ends_at")
   /// Lower numbers are shown first.
+<<<<<<< HEAD
   sortOrder   Int         @default(0) @map("sort_order")
   /// Optional short promotional label, e.g. "New" or "Partner".
   label       String?     @db.VarChar(40)
@@ -1383,6 +1427,18 @@ model Ad {
   /// Denormalised counters for fast admin reporting; AdEvent keeps the detail.
   impressions Int         @default(0)
   clicks      Int         @default(0)
+=======
+  sortOrder Int         @default(0) @map("sort_order")
+  /// Optional short promotional label, e.g. "New" or "Partner".
+  label     String?     @db.VarChar(40)
+  /// Optional call-to-action label; defaults to "Learn more".
+  ctaLabel  String?     @map("cta_label") @db.VarChar(60)
+  /// Optional audience targeting: PATIENT, DOCTOR, FACILITY, PUBLIC.
+  audience  String?     @db.VarChar(40)
+  /// Denormalised counters for fast admin reporting; AdEvent keeps the detail.
+  impressions Int       @default(0)
+  clicks      Int       @default(0)
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
 
   @@index([placement, active, sortOrder])
   @@index([placement, audience, active])
@@ -1610,9 +1666,15 @@ model FacilityStaff {
   credentials          StaffCredential[]
   verifiedCredentials  StaffCredential[]     @relation("CredentialVerifiedBy")
   patientAccessGrants  StaffPatientAccess[]
+<<<<<<< HEAD
   nurseShifts          NurseShift[]          @relation("NurseShiftStaff")
   nurseAssignments     NurseAssignment[]     @relation("NurseAssignmentNurse")
   icuCareTeam          IcuCareTeamMember[]   @relation("IcuCareTeamStaff")
+=======
+  nurseShifts          NurseShift[]         @relation("NurseShiftStaff")
+  nurseAssignments     NurseAssignment[]    @relation("NurseAssignmentNurse")
+  icuCareTeam          IcuCareTeamMember[]  @relation("IcuCareTeamStaff")
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
   operationAssignments OperationTeamMember[] @relation("OperationTeamStaff")
 
   @@unique([facilityId, email])
@@ -2412,9 +2474,15 @@ model Ward {
   createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt          DateTime            @updatedAt @map("updated_at")
   beds               Bed[]
+<<<<<<< HEAD
   currentAdmissions  Admission[]         @relation("AdmissionCurrentWard")
   department         FacilityDepartment? @relation("DepartmentWards", fields: [departmentId], references: [id], onDelete: SetNull)
   facility           LabStaffProfile     @relation("WardFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+=======
+  currentAdmissions  Admission[]     @relation("AdmissionCurrentWard")
+  department         FacilityDepartment? @relation("DepartmentWards", fields: [departmentId], references: [id], onDelete: SetNull)
+  facility           LabStaffProfile @relation("WardFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
   nurseShifts        NurseShift[]
   staffingPolicy     StaffingPolicy?
   icuUnitId          String?             @map("icu_unit_id") @db.Uuid
@@ -6130,6 +6198,7 @@ model IcuEquipment {
 /// One editable public website page. `key` is a stable identifier used by code
 /// (for example "home" or "about"); `path` is the public route.
 model SitePage {
+<<<<<<< HEAD
   id          String               @id @default(uuid()) @db.Uuid
   key         String               @unique @db.VarChar(80)
   path        String               @db.VarChar(200)
@@ -6139,6 +6208,17 @@ model SitePage {
   sortOrder   Int                  @default(0) @map("sort_order")
   createdAt   DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
+=======
+  id          String         @id @default(uuid()) @db.Uuid
+  key         String         @unique @db.VarChar(80)
+  path        String         @db.VarChar(200)
+  title       String         @db.VarChar(160)
+  description String?        @db.VarChar(500)
+  status      PublishStatus  @default(PUBLISHED)
+  sortOrder   Int            @default(0) @map("sort_order")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
   sections    SiteSection[]
   versions    SiteContentVersion[]
 
@@ -6213,6 +6293,7 @@ model SiteContentVersion {
 
 /// Privacy-respecting advertising analytics. No patient or clinical data.
 model AdEvent {
+<<<<<<< HEAD
   id        String      @id @default(uuid()) @db.Uuid
   adId      String      @map("ad_id") @db.Uuid
   kind      String      @db.VarChar(16)
@@ -6220,6 +6301,15 @@ model AdEvent {
   device    String      @default("desktop") @db.VarChar(16)
   path      String?     @db.VarChar(200)
   createdAt DateTime    @default(now()) @map("created_at")
+=======
+  id        String   @id @default(uuid()) @db.Uuid
+  adId      String   @map("ad_id") @db.Uuid
+  kind      String   @db.VarChar(16)
+  placement AdPlacement
+  device    String   @default("desktop") @db.VarChar(16)
+  path      String?  @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at")
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
 
   @@index([adId, createdAt(sort: Desc)])
   @@index([placement, createdAt(sort: Desc)])
@@ -6258,6 +6348,7 @@ model OperationTheatre {
 /// the clinical workflow and the blood plan. Status changes are append-only in
 /// OperationStatusEvent; the row carries the current projection.
 model Operation {
+<<<<<<< HEAD
   id                     String                 @id @default(uuid()) @db.Uuid
   facilityId             String                 @map("facility_id") @db.Uuid
   patientId              String                 @map("patient_id") @db.Uuid
@@ -6313,6 +6404,63 @@ model Operation {
   createdBy              User?                  @relation("OperationCreatedBy", fields: [createdById], references: [id])
   team                   OperationTeamMember[]
   events                 OperationStatusEvent[]
+=======
+  id                      String                @id @default(uuid()) @db.Uuid
+  facilityId              String                @map("facility_id") @db.Uuid
+  patientId               String                @map("patient_id") @db.Uuid
+  admissionId             String?               @map("admission_id") @db.Uuid
+  theatreId               String?               @map("theatre_id") @db.Uuid
+  departmentId            String?               @map("department_id") @db.Uuid
+  subdepartmentId         String?               @map("subdepartment_id") @db.Uuid
+  operationNumber         String                @map("operation_number") @db.VarChar(40)
+  name                    String                @db.VarChar(200)
+  category                String?               @db.VarChar(80)
+  classification          String?               @db.VarChar(40)
+  urgency                 OperationUrgency      @default(ELECTIVE)
+  diagnosis               String?
+  secondaryDiagnosis      String?
+  plannedProcedure        String?
+  anaesthesiaType         String?               @map("anaesthesia_type") @db.VarChar(80)
+  specialRequirements     String?               @map("special_requirements")
+  equipment               String[]              @default([])
+  scheduledDate           DateTime              @map("scheduled_date") @db.Date
+  scheduledStart          DateTime              @map("scheduled_start")
+  expectedMinutes         Int                   @default(60) @map("expected_minutes")
+  expectedEnd             DateTime              @map("expected_end")
+  actualStart             DateTime?             @map("actual_start")
+  actualEnd               DateTime?             @map("actual_end")
+  status                  OperationStatus       @default(SCHEDULED)
+  preopAssessmentStatus   String                @default("PENDING") @map("preop_assessment_status") @db.VarChar(30)
+  consentStatus           String                @default("PENDING") @map("consent_status") @db.VarChar(30)
+  bloodGroup              String?               @map("blood_group") @db.VarChar(8)
+  rhesusFactor            String?               @map("rhesus_factor") @db.VarChar(8)
+  bloodGroupSource        String?               @map("blood_group_source") @db.VarChar(120)
+  estimatedBloodLossMl    Int?                  @map("estimated_blood_loss_ml")
+  actualBloodLossMl       Int?                  @map("actual_blood_loss_ml")
+  transfusionRequired     Boolean               @default(false) @map("transfusion_required")
+  bloodUnitsRequested     Int                   @default(0) @map("blood_units_requested")
+  bloodUnitsCrossmatched  Int                   @default(0) @map("blood_units_crossmatched")
+  bloodBankConfirmed      Boolean               @default(false) @map("blood_bank_confirmed")
+  postopDestination       String?               @map("postop_destination") @db.VarChar(120)
+  postopDiagnosis         String?               @map("postop_diagnosis")
+  postopNotes             String?               @map("postop_notes")
+  complications           String?
+  theatreNotes            String?               @map("theatre_notes")
+  cancellationReason      String?               @map("cancellation_reason")
+  postponedReason         String?               @map("postponed_reason")
+  overrideReason          String?               @map("override_reason")
+  createdById             String?               @map("created_by_id") @db.Uuid
+  createdAt               DateTime              @default(now()) @map("created_at")
+  updatedAt               DateTime              @updatedAt @map("updated_at")
+  facility                LabStaffProfile       @relation("OperationFacility", fields: [facilityId], references: [id], onDelete: Cascade)
+  patient                 Patient               @relation("OperationPatient", fields: [patientId], references: [id])
+  admission               Admission?            @relation("OperationAdmission", fields: [admissionId], references: [id], onDelete: SetNull)
+  theatre                 OperationTheatre?     @relation(fields: [theatreId], references: [id], onDelete: SetNull)
+  department              FacilityDepartment?   @relation("OperationDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  createdBy               User?                 @relation("OperationCreatedBy", fields: [createdById], references: [id])
+  team                    OperationTeamMember[]
+  events                  OperationStatusEvent[]
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
 
   @@unique([facilityId, operationNumber])
   @@index([facilityId, scheduledStart])
@@ -6326,6 +6474,7 @@ model Operation {
 /// facility's own staff records; the API validates membership, role fit and
 /// overlapping assignments before saving.
 model OperationTeamMember {
+<<<<<<< HEAD
   id          String        @id @default(uuid()) @db.Uuid
   operationId String        @map("operation_id") @db.Uuid
   staffId     String        @map("staff_id") @db.Uuid
@@ -6336,6 +6485,18 @@ model OperationTeamMember {
   createdAt   DateTime      @default(now()) @map("created_at")
   operation   Operation     @relation(fields: [operationId], references: [id], onDelete: Cascade)
   staff       FacilityStaff @relation("OperationTeamStaff", fields: [staffId], references: [id])
+=======
+  id          String         @id @default(uuid()) @db.Uuid
+  operationId String         @map("operation_id") @db.Uuid
+  staffId     String         @map("staff_id") @db.Uuid
+  /// LEAD_SURGEON | ASSISTANT_SURGEON | ANAESTHESIOLOGIST | ANAESTHESIA_ASSISTANT |
+  /// SCRUB_NURSE | CIRCULATING_NURSE | OTHER
+  role        String         @db.VarChar(40)
+  confirmed   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  operation   Operation      @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  staff       FacilityStaff  @relation("OperationTeamStaff", fields: [staffId], references: [id])
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
 
   @@unique([operationId, staffId, role])
   @@index([staffId])
@@ -6383,6 +6544,7 @@ enum OperationUrgency {
 /// published plan writes a new version; existing subscriptions keep the terms
 /// they were sold on and are never retroactively repriced.
 model PricingPlanVersion {
+<<<<<<< HEAD
   id            String           @id @default(uuid()) @db.Uuid
   planId        String           @map("plan_id") @db.Uuid
   version       Int
@@ -6397,12 +6559,29 @@ model PricingPlanVersion {
   createdById   String?          @map("created_by_id") @db.Uuid
   reason        String?          @db.VarChar(500)
   createdAt     DateTime         @default(now()) @map("created_at")
+=======
+  id            String   @id @default(uuid()) @db.Uuid
+  planId        String   @map("plan_id") @db.Uuid
+  version       Int
+  monthlyPrice  Decimal  @map("monthly_price") @db.Decimal(12, 2)
+  annualPrice   Decimal? @map("annual_price") @db.Decimal(12, 2)
+  currency      String   @default("NGN") @db.VarChar(3)
+  /// Full public snapshot: name, description, features, limits, addons, audience, promotion.
+  snapshot      Json
+  status        String   @default("PUBLISHED") @db.VarChar(20)
+  effectiveFrom DateTime? @map("effective_from")
+  publishedAt   DateTime? @map("published_at")
+  createdById   String?  @map("created_by_id") @db.Uuid
+  reason        String?  @db.VarChar(500)
+  createdAt     DateTime @default(now()) @map("created_at")
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0
   plan          SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@unique([planId, version])
   @@index([planId, createdAt])
   @@map("pricing_plan_versions")
 }
+<<<<<<< HEAD
 
 // ─── Billing and revenue cycle (blueprint §4, Phase 5) ────────────────────────────────────────────
 // Invoices are drafted, issued, paid, refunded or voided. Lines freeze when an invoice is issued,
@@ -6751,3 +6930,5 @@ model PrescriptionDispense {
   @@index([facilityId, dispensedAt(sort: Desc)])
   @@map("prescription_dispenses")
 }
+=======
+>>>>>>> 316c12a88d67ce1715f7012e818ad19d635776e0

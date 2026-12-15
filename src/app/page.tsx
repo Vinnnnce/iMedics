@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { ImedicsHomepage } from "@/components/home/imedics-homepage";
 import { siteUrl } from "@/lib/site-url";
 import { getHomepageData } from "@/lib/home/home-data";
+import { getPublicSection } from "@/lib/cms/store";
 
 export const metadata: Metadata = {
   title: "Medic1905 — Connected Healthcare. Smarter Decisions. Better Outcomes.",
@@ -26,7 +27,24 @@ export default async function HomePage() {
   // Logged-out visitors get the public homepage; authenticated users keep the
   // existing role-based entry into the application, unchanged.
   if (!user) {
-    const home = await getHomepageData();
+    const [home, heroSection] = await Promise.all([
+      getHomepageData(),
+      getPublicSection("home", "hero").catch(() => null),
+    ]);
+
+    const hero = heroSection
+      ? {
+          eyebrow: heroSection.content.eyebrow ?? "",
+          heading: heroSection.content.heading ?? "",
+          subheading: heroSection.content.subheading ?? "",
+          primaryLabel: heroSection.content.primaryLabel ?? "",
+          primaryHref: heroSection.content.primaryHref ?? "",
+          secondaryLabel: heroSection.content.secondaryLabel ?? "",
+          secondaryHref: heroSection.content.secondaryHref ?? "",
+          imageUrl: heroSection.imageUrl ?? "",
+          imageAlt: heroSection.imageAlt ?? "",
+        }
+      : undefined;
     const jsonLd = {
       "@context": "https://schema.org",
       "@type": "Organization",
@@ -43,6 +61,7 @@ export default async function HomePage() {
         topFacilities={home.topFacilities}
         carouselAds={home.carouselAds}
         bannerAd={home.bannerAd}
+        hero={hero}
       />
       </>
     );

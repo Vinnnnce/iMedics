@@ -7,8 +7,12 @@ import { z } from "zod";
  */
 
 export const FIELD_TYPES = [
-  "text", "textarea", "number", "date", "datetime", "select", "multiselect",
-  "checkbox", "table", "signature", "image", "attachment",
+  // basic
+  "text", "textarea", "number", "email", "tel", "date", "time", "datetime",
+  "select", "multiselect", "radio", "checkbox", "toggle", "table", "signature",
+  "initials", "image", "attachment",
+  // clinical
+  "patient", "diagnosis", "vitals", "score", "calculated", "lookup",
 ] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
@@ -40,9 +44,23 @@ export const fieldSchema = z.object({
   max: z.number().optional(),
   maxLength: z.number().int().min(1).max(20000).optional(),
   defaultValue: z.union([z.string().max(2000), z.number(), z.boolean()]).optional(),
+  placeholder: z.string().max(200).optional(),
+  /** Formula for calculated fields, e.g. "weight / (height/100)^2". */
+  formula: z.string().max(500).optional(),
+  /** Field the value is copied or looked up from (dependent fields). */
+  dependsOn: z.string().max(60).optional(),
+  /** Repeating group key — fields sharing a repeatKey are captured as a set. */
+  repeatKey: z.string().max(60).optional(),
+  /** Unit label for clinical fields (kg, cm, mmHg, %). */
   translations,
 });
 export type TemplateField = z.infer<typeof fieldSchema>;
+
+const conditionRuleSchema = z.object({
+  fieldId: id,
+  operator: z.enum(["EQUALS", "NOT_EQUALS", "CONTAINS", "IS_TRUE", "IS_FALSE"]).default("EQUALS"),
+  value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+});
 
 export const sectionSchema = z.object({
   id,
@@ -50,6 +68,13 @@ export const sectionSchema = z.object({
   description: z.string().max(1000).optional(),
   /** Show the section only when another field has a given value (simple branching). */
   condition: z.object({ fieldId: id, equals: z.union([z.string(), z.boolean()]) }).optional(),
+  /** Advanced branching: ALL (AND) or ANY (OR) of several rules. */
+  conditions: z
+    .object({
+      match: z.enum(["ALL", "ANY"]).default("ALL"),
+      rules: z.array(conditionRuleSchema).min(1).max(10),
+    })
+    .optional(),
   fields: z.array(fieldSchema).max(80),
   translations,
 });
@@ -82,6 +107,11 @@ export const templateDefinitionSchema = z
     output: z
       .object({
         pageSize: z.enum(["A4", "LETTER", "A5"]).default("A4"),
+        orientation: z.enum(["PORTRAIT", "LANDSCAPE"]).optional(),
+        headerText: z.string().max(300).optional(),
+        footerText: z.string().max(300).optional(),
+        primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+        logoUrl: z.string().max(500).optional(),
         footerNote: z.string().max(300).optional(),
         /** Saved letterhead this template's documents print on; null = the facility's automatic letterhead resolution. */
         letterheadId: z.string().uuid().nullish(),
@@ -193,7 +223,22 @@ export function carryLocks(source: TemplateDefinition | null, next: TemplateDefi
 export type ContentValue = string | number | boolean | string[] | string[][] | null;
 export type DocumentContent = Record<string, ContentValue>;
 
+function ruleMatches(rule: { fieldId: string; operator: "EQUALS" | "NOT_EQUALS" | "CONTAINS" | "IS_TRUE" | "IS_FALSE"; value?: string | number | boolean }, content: DocumentContent): boolean {
+  const actual = content[rule.fieldId];
+  switch (rule.operator) {
+    case "IS_TRUE": return actual === true || actual === "true";
+    case "IS_FALSE": return actual === false || actual === "false" || actual === undefined || actual === "";
+    case "NOT_EQUALS": return String(actual ?? "") !== String(rule.value ?? "");
+    case "CONTAINS": return Array.isArray(actual) ? actual.some((v) => String(v) === String(rule.value ?? "")) : String(actual ?? "").includes(String(rule.value ?? ""));
+    default: return String(actual ?? "") === String(rule.value ?? "");
+  }
+}
+
 export function sectionVisible(section: TemplateSection, content: DocumentContent): boolean {
+  if (section.conditions?.rules.length) {
+    const results = section.conditions.rules.map((rule) => ruleMatches(rule, content));
+    return section.conditions.match === "ANY" ? results.some(Boolean) : results.every(Boolean);
+  }
   if (!section.condition) return true;
   return content[section.condition.fieldId] === section.condition.equals;
 }
@@ -286,4 +331,71 @@ export function canonicalJson(value: unknown): string {
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
   }
   return JSON.stringify(value ?? null);
+}
+
+
+/**
+ * Evaluate a simple arithmetic formula over form values. Only digits,
+ * whitespace, decimal points, + - * / ( ) and field ids are permitted — no
+ * function calls, property access or assignment — so a template author can
+ * never inject code into a clinical form.
+ */
+export function evaluateFormula(formula: string | undefined, content: DocumentContent): number | null {
+  if (!formula?.trim()) return null;
+  if (!/^[0-9a-zA-Z_+\-*/().\s]+$/.test(formula)) return null;
+  // A formula may only reference fields that hold a real number. Missing or
+  // non-numeric values make the result unknown rather than zero.
+  let valid = true;
+  const expression = formula.replace(/\b([a-zA-Z][a-zA-Z0-9_]*)\b/g, (name) => {
+    const value = content[name];
+    const number = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+    if (!Number.isFinite(number)) { valid = false; return "(0)"; }
+    return `(${number})`;
+  });
+  if (!valid) return null;
+  if (!/^[0-9+\-*/().\s]+$/.test(expression)) return null;
+  let index = 0;
+  const peek = () => expression[index];
+  const parseNumber = (): number => {
+    while (/\s/.test(peek() ?? "")) index += 1;
+    if (peek() === "-") { index += 1; return -parseNumber(); }
+    if (peek() === "+") { index += 1; return parseNumber(); }
+    if (peek() === "(") {
+      index += 1;
+      const value = parseExpression();
+      if (peek() === ")") index += 1;
+      return value;
+    }
+    const start = index;
+    while (/[0-9.]/.test(peek() ?? "")) index += 1;
+    const raw = expression.slice(start, index);
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : 0;
+  };
+  const parseTerm = (): number => {
+    let value = parseNumber();
+    for (;;) {
+      while (/\s/.test(peek() ?? "")) index += 1;
+      if (peek() === "*") { index += 1; value *= parseNumber(); }
+      else if (peek() === "/") {
+        index += 1;
+        const divisor = parseNumber();
+        if (divisor === 0) { valid = false; return 0; }
+        value /= divisor;
+      }
+      else return value;
+    }
+  };
+  const parseExpression = (): number => {
+    let value = parseTerm();
+    for (;;) {
+      while (/\s/.test(peek() ?? "")) index += 1;
+      if (peek() === "+") { index += 1; value += parseTerm(); }
+      else if (peek() === "-") { index += 1; value -= parseTerm(); }
+      else return value;
+    }
+  };
+  const result = parseExpression();
+  if (!valid) return null;
+  return Number.isFinite(result) ? Math.round(result * 100) / 100 : null;
 }

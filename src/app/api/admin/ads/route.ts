@@ -5,9 +5,15 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { HOME_CACHE_TAG } from "@/lib/home/home-data";
+import { SITE_CONTENT_TAG } from "@/lib/cms/store";
 import { optionalImageRef } from "@/lib/content";
 
-const PLACEMENTS = ["SIDEBAR", "DASHBOARD", "LOGIN", "HOMEPAGE_CAROUSEL", "HOMEPAGE_BANNER"] as const;
+const PLACEMENTS = [
+  "SIDEBAR", "DASHBOARD", "LOGIN", "HOMEPAGE_CAROUSEL", "HOMEPAGE_BANNER",
+  "NAVBAR_SERVICES", "NAVBAR_PLATFORM", "NAVBAR_RESOURCES", "NAVBAR_ABOUT",
+  "SIGNUP", "SIDEBAR_PATIENT", "SIDEBAR_DOCTOR", "SIDEBAR_FACILITY", "FOOTER",
+] as const;
+const AUDIENCES = ["PUBLIC", "PATIENT", "DOCTOR", "FACILITY"] as const;
 
 /** An https URL, or empty/null to clear the field. Never javascript:/data: URLs. */
 const optionalHttpsUrl = z
@@ -40,6 +46,9 @@ const adFields = {
   startsAt: optionalDate,
   endsAt: optionalDate,
   sortOrder: z.number().int().min(0).max(999),
+  label: z.string().trim().max(40).nullable().optional().transform((v) => (v ? v : null)),
+  ctaLabel: z.string().trim().max(60).nullable().optional().transform((v) => (v ? v : null)),
+  audience: z.enum(AUDIENCES).nullable().optional(),
 };
 
 /** The ad window must be a real range when both ends are set. */
@@ -67,6 +76,7 @@ export const POST = withAuth(["ADMIN"], async (req, { user }) => {
   const ad = await prisma.ad.create({ data });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "Ad", resourceId: ad.id, details: { created: true }, req });
   revalidateTag(HOME_CACHE_TAG, "max");
+  revalidateTag(SITE_CONTENT_TAG, "max");
   return NextResponse.json({ success: true, ad }, { status: 201 });
 });
 
@@ -84,6 +94,9 @@ const updateSchema = z
     startsAt: z.any().optional(),
     endsAt: z.any().optional(),
     sortOrder: adFields.sortOrder.optional(),
+    label: adFields.label,
+    ctaLabel: adFields.ctaLabel,
+    audience: adFields.audience,
   })
   .strict();
 
@@ -104,6 +117,7 @@ export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
   const item = await prisma.ad.update({ where: { id }, data });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "Ad", resourceId: id, details: { changed: Object.keys(data) }, req });
   revalidateTag(HOME_CACHE_TAG, "max");
+  revalidateTag(SITE_CONTENT_TAG, "max");
   return NextResponse.json({ success: true, ad: item });
 });
 
@@ -115,5 +129,6 @@ export const DELETE = withAuth(["ADMIN"], async (req, { user }) => {
   await prisma.ad.delete({ where: { id } });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "Ad", resourceId: id, details: { removed: true }, req });
   revalidateTag(HOME_CACHE_TAG, "max");
+  revalidateTag(SITE_CONTENT_TAG, "max");
   return NextResponse.json({ success: true });
 });

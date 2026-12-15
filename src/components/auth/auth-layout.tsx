@@ -2,8 +2,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, ArrowLeft } from "lucide-react";
 import { HealthcareAnimation } from "./healthcare-animation";
+import { PromoCard } from "@/components/shared/promo-card";
+import type { Promotion } from "@/lib/cms/promotions";
 
-export function AuthLayout({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+export function AuthLayout({
+  title,
+  description,
+  children,
+  promo,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+  /** Optional CMS promotion; renders below the form, never over it. */
+  promo?: Promotion | null;
+}) {
   return (
     <div className="auth-shell">
       <aside className="auth-story">
@@ -22,6 +35,11 @@ export function AuthLayout({ title, description, children }: { title: string; de
           <svg className="auth-mobile-signal lg:hidden" viewBox="0 0 240 24" role="img" aria-label="Connected healthcare pulse"><path d="M0 12 H80 L90 7 L100 19 L110 2 L120 20 L130 12 H240" /></svg>
           <header className="mb-6"><h1 className="text-2xl font-semibold tracking-tight">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{description}</p></header>
           {children}
+          {promo && promo.title && (
+            <div className="mt-5">
+              <PromoCard promotion={promo} variant="auth" />
+            </div>
+          )}
           <p className="mt-6 text-xs leading-relaxed text-muted-foreground">Medic1905 provides healthcare software, not medical care. Your healthcare professional remains responsible for clinical decisions.</p>
           <nav aria-label="Authentication policies" className="mt-5 flex flex-wrap gap-4 text-xs text-muted-foreground">
             <Link href="/legal/privacy">Privacy</Link><Link href="/legal/terms">Terms</Link><Link href="/legal/cookies">Cookies</Link>

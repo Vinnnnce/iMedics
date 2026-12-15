@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { LEGAL_DISCLAIMER, LEGAL_META } from "@/lib/legal/types";
 import { LEGAL_NAV_LINKS } from "@/lib/legal/types";
+import { getPublicSection } from "@/lib/cms/store";
 
 export const metadata: Metadata = {
   title: "About Medic1905",
@@ -66,17 +67,18 @@ const PRINCIPLES = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const intro = await getPublicSection("about", "hero").catch(() => null);
+  const heading = intro?.content.heading || "About Medic1905";
+  const subheading =
+    intro?.content.subheading ||
+    "Medic1905 is a Nigerian telemedicine platform that connects patients with verified doctors, hospitals, laboratories and diagnostic centres.";
+
   return (
     <div className="max-w-3xl mx-auto px-4 md:px-0 space-y-10">
       <header className="space-y-3">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">About Medic1905</h1>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Medic1905 is a Nigerian telemedicine platform that connects patients with verified doctors,
-          hospitals, laboratories and diagnostic centres — from finding a provider and booking a
-          consultation, to ordering laboratory tests, receiving diagnostic reports and managing a
-          secure health record in one place.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">{heading}</h1>
+        <p className="text-sm text-muted-foreground leading-relaxed">{subheading}</p>
         <p className="text-sm text-muted-foreground leading-relaxed">
           We are a technology platform, not a medical provider. The doctors, hospitals, laboratories
           and diagnostic centres on Medic1905 are independent, licensed professionals and

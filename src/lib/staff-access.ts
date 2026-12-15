@@ -358,10 +358,19 @@ export async function assertStaffCanReachPatient(
     }
   }
 
+  // CUSTOM and READ_ONLY change which *permissions* a staff member holds, not
+  // which patients they may reach: the schema defines CUSTOM as "role defaults
+  // modified by the facility's per-staff permission overrides". Their patient
+  // footprint is therefore the role default (care relationship at this
+  // facility), exactly like STANDARD. Without this they fell through to the
+  // denial below, which locked custom-access reviewers and read-only auditors
+  // out of every patient record in their own facility.
   if (
     accessLevel === "STANDARD" ||
     accessLevel === "EXTENDED" ||
-    accessLevel === "FULL"
+    accessLevel === "FULL" ||
+    accessLevel === "CUSTOM" ||
+    accessLevel === "READ_ONLY"
   ) {
     const linked = await patientLinkedToFacility(
       facilityId,

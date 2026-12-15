@@ -36,37 +36,77 @@ export function SectionHeading({ id, eyebrow, title, description }: { id: string
   );
 }
 
-export function Hero() {
+export interface HeroContent {
+  eyebrow: string;
+  heading: string;
+  subheading: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  imageUrl: string;
+  imageAlt: string;
+}
+
+const HERO_DEFAULTS: HeroContent = {
+  eyebrow: "",
+  heading: "Connected Healthcare. Smarter Decisions. Better Outcomes.",
+  subheading:
+    "Medic1905 connects patients, doctors, hospitals, laboratories, diagnostic centres and pharmacies through one intelligent healthcare ecosystem.",
+  primaryLabel: "Get Started",
+  primaryHref: "/auth/signup",
+  secondaryLabel: "Explore Medic1905",
+  secondaryHref: "#ecosystem",
+  imageUrl: "/home/hero-consultation.jpg",
+  imageAlt: "A doctor speaking with a patient during a video consultation",
+};
+
+/** Hero copy can be overridden by the CMS; the component keeps safe defaults. */
+export function Hero({ content }: { content?: Partial<HeroContent> }) {
+  const hero = { ...HERO_DEFAULTS, ...Object.fromEntries(Object.entries(content ?? {}).filter(([, v]) => typeof v === "string" && v.length > 0)) };
   return (
     <section aria-labelledby="welcome-heading" className="relative overflow-hidden border-b border-border/60">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_85%_0%,rgba(16,185,129,0.10),transparent),radial-gradient(40%_40%_at_0%_100%,rgba(14,165,233,0.08),transparent)]" />
       <div className={`${SECTION} relative grid items-center gap-12 pb-16 pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-24 lg:pt-20`}>
         <div>
+          {hero.eyebrow && (
+            <p className="mb-4 inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {hero.eyebrow}
+            </p>
+          )}
           <h1 id="welcome-heading" className="text-4xl font-extrabold leading-[1.05] tracking-tight text-balance sm:text-5xl xl:text-6xl">
-            Connected Healthcare. Smarter Decisions. Better Outcomes.
+            {hero.heading}
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Medic1905 connects patients, doctors, hospitals, laboratories, diagnostic centres and
-            pharmacies through one intelligent healthcare ecosystem.
+            {hero.subheading}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/auth/signup" data-testid="link-hero-get-started" className={primaryBtn}>
-              Get Started <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link href="#ecosystem" data-testid="link-hero-explore" className={secondaryBtn}>Explore Medic1905</Link>
+            {hero.primaryLabel && hero.primaryHref && (
+              <Link href={hero.primaryHref} data-testid="link-hero-get-started" className={primaryBtn}>
+                {hero.primaryLabel} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+            {hero.secondaryLabel && hero.secondaryHref && (
+              <Link href={hero.secondaryHref} data-testid="link-hero-explore" className={secondaryBtn}>{hero.secondaryLabel}</Link>
+            )}
           </div>
         </div>
 
         <div className="relative mx-auto w-full max-w-xl">
           <div className="relative aspect-4/5 overflow-hidden rounded-3xl border border-border shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)] sm:aspect-5/4 lg:aspect-4/5">
-            <Image
-              src="/home/hero-consultation.jpg"
-              alt="A doctor speaking with a patient during a video consultation"
-              fill
-              priority
-              sizes="(max-width: 1024px) 90vw, 45vw"
-              className="object-cover"
-            />
+            {/^https?:\/\//.test(hero.imageUrl) ? (
+              // eslint-disable-next-line @next/next/no-img-element -- administrator-supplied remote URLs are not in next.config remotePatterns
+              <img src={hero.imageUrl} alt={hero.imageAlt} className="h-full w-full object-cover" />
+            ) : (
+              <Image
+                src={hero.imageUrl}
+                alt={hero.imageAlt}
+                fill
+                priority
+                sizes="(max-width: 1024px) 90vw, 45vw"
+                className="object-cover"
+              />
+            )}
           </div>
           {/* Illustrative platform preview: labels only, no patient data or statistics. */}
           <div
