@@ -18,6 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { badRequest, conflict, notFound } from "@/lib/errors";
 import { requireHisAccess, findPatientByIdentity } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { recordDuplicateReviews } from "@/lib/his/duplicate-review";
 import { nextSequence, formatNumber } from "@/lib/his/numbering";
 import {
   registrationSchema,
@@ -158,7 +159,8 @@ export const POST = withAuth(null, async (req, { user }) => {
   if (blocking.length > 0) {
     throw conflict("Possible duplicate patient records must be reviewed before creating a new patient");
   }
-  return completeRegistration(access, user, req, body, null, false);
+  const flagged = duplicates.filter((d) => acknowledged.includes(d.id)).map((d) => ({ id: d.id, score: d.score, reasons: d.reasons }));
+  return completeRegistration(access, user, req, body, null, false, flagged);
 });
 
 /* Shared completion path: patient (if new), encounter, admission, coverage. */
@@ -169,6 +171,7 @@ async function completeRegistration(
   body: import("zod").infer<typeof registrationSchema>,
   existingPatientId: string | null,
   temporary: boolean,
+  flaggedDuplicates: import("@/lib/his/duplicate-review").FlaggedMatch[] = [],
 ) {
   const facilityId = access.facility.id;
   const config = admissionTypeConfig(body.admissionType);
@@ -230,6 +233,8 @@ async function completeRegistration(
         select: { id: true, caseNumber: true },
       });
       patientId = patient.id;
+      // Duplicates staff acknowledged are kept as a pair for a reviewer to decide (blueprint §4, D3).
+      await recordDuplicateReviews(tx, facilityId, patient.id, flaggedDuplicates, user.id);
     }
     if (!patientId) throw badRequest("Patient could not be resolved");
 

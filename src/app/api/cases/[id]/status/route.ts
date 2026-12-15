@@ -30,7 +30,7 @@ const transitionSchema = z.object({
 // (payments, uploads, messages) are clinical-workflow inputs, not verdicts.
 // Every transition is validated against the transition table and appended to
 // the case's status history.
-export const POST = withAuth<{ id: string }>(["DOCTOR", "ADMIN"], async (req, { user, params }) => {
+export const POST = withAuth<{ id: string }>(["DOCTOR"], async (req, { user, params }) => {
   const data = await parseBody(req, transitionSchema);
   const caseId = parseId((await params).id);
 

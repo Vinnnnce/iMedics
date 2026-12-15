@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { AdPlacement } from "@prisma/client";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,21 +13,48 @@ import { Textarea } from "@/components/ui/textarea";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { apiClient } from "@/lib/api-client";
 
-interface Notice { id: string; text: string; active: boolean; createdAt: string }
+interface Notice {
+  id: string;
+  text: string;
+  active: boolean;
+  createdAt: string;
+}
+
 interface Ad {
-  id: string; title: string; content: string;
-  placement: "SIDEBAR" | "DASHBOARD" | "LOGIN" | "HOMEPAGE_CAROUSEL" | "HOMEPAGE_BANNER";
-  active: boolean; createdAt: string;
-  imageUrl: string | null; linkUrl: string | null;
-  startsAt: string | null; endsAt: string | null; sortOrder: number;
+  id: string;
+  title: string;
+  content: string;
+  placement: AdPlacement;
+  active: boolean;
+  createdAt: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  sortOrder: number;
 }
 
 interface AdForm {
-  title: string; content: string; placement: Ad["placement"];
-  imageUrl: string; linkUrl: string; startsAt: string; endsAt: string; sortOrder: string;
+  title: string;
+  content: string;
+  placement: Ad["placement"];
+  imageUrl: string;
+  linkUrl: string;
+  startsAt: string;
+  endsAt: string;
+  sortOrder: string;
 }
 
-const EMPTY_AD: AdForm = { title: "", content: "", placement: "SIDEBAR", imageUrl: "", linkUrl: "", startsAt: "", endsAt: "", sortOrder: "0" };
+const EMPTY_AD: AdForm = {
+  title: "",
+  content: "",
+  placement: "SIDEBAR",
+  imageUrl: "",
+  linkUrl: "",
+  startsAt: "",
+  endsAt: "",
+  sortOrder: "0",
+};
 
 /** ISO timestamp -> the local value a datetime-local input expects. */
 function toLocalInput(iso: string | null): string {
@@ -50,7 +78,22 @@ function adPayload(form: AdForm) {
   };
 }
 
-const PLACEMENT = { SIDEBAR: "Sidebar", DASHBOARD: "Dashboard", LOGIN: "Login page", HOMEPAGE_CAROUSEL: "Homepage carousel", HOMEPAGE_BANNER: "Homepage banner" } as const;
+const PLACEMENT: Record<AdPlacement, string> = {
+  SIDEBAR: "Sidebar",
+  DASHBOARD: "Dashboard",
+  LOGIN: "Login page",
+  HOMEPAGE_CAROUSEL: "Homepage carousel",
+  HOMEPAGE_BANNER: "Homepage banner",
+  NAVBAR_SERVICES: "Navbar — Services",
+  NAVBAR_PLATFORM: "Navbar — Platform",
+  NAVBAR_RESOURCES: "Navbar — Resources",
+  NAVBAR_ABOUT: "Navbar — About",
+  SIGNUP: "Sign up page",
+  SIDEBAR_PATIENT: "Sidebar — Patient",
+  SIDEBAR_DOCTOR: "Sidebar — Doctor",
+  SIDEBAR_FACILITY: "Sidebar — Facility",
+  FOOTER: "Footer",
+};
 
 export function ContentManager({ notices, ads }: { notices: Notice[]; ads: Ad[] }) {
   const router = useRouter();
@@ -89,6 +132,7 @@ export function ContentManager({ notices, ads }: { notices: Notice[]; ads: Ad[] 
       setAd(EMPTY_AD);
       setEditingAd(null);
     });
+
 
   const remove = (path: string, id: string, label: string) => {
     if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;

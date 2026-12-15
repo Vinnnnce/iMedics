@@ -52,7 +52,7 @@ export const POST = withAuth(null, async (req, { user }) => {
   let output: z.infer<typeof outputSchema>;
   let generated = true;
   try {
-    output = await completeJson({
+    output = await completeJson({ feature: "ADMIN_SUMMARY", facilityId: access.facility.id, 
       schema: outputSchema,
       maxTokens: 1000,
       system: `You are a hospital operations assistant. Narrate the supplied live metrics into a concise operational summary draft.

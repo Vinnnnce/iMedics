@@ -1,7 +1,7 @@
 import {
   Activity,
   BarChart3, BedDouble, Bell, Briefcase, Building2, Calendar, CalendarClock, ClipboardList, CreditCard, FileText,
-  FlaskConical, FolderOpen, Home, IdCard, LayoutDashboard, MessageSquare, Pill, Receipt, Settings,
+  FlaskConical, FolderOpen, Home, IdCard, LayoutDashboard, MessageSquare, Pill, Receipt, Search, Settings, Store,
   Shield, Siren, Sparkles, Star, Stethoscope, Syringe, Tags, UserCog, Upload, User, Users, Wallet, Globe, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@prisma/client";
@@ -19,7 +19,10 @@ export const PATIENT_ACCOUNT_NAVIGATION: readonly NavItem[] = [
 
 export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
   { href: "/patient/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/patient/appointments", label: "Appointments", icon: Calendar },
   { href: "/patient/cases", label: "Care episodes", icon: FolderOpen },
+  { href: "/patient/caregivers", label: "Sharing and caregivers", icon: Users },
+  { href: "/patient/caregiving", label: "Care for someone", icon: Users },
   { href: "/patient/history", label: "Health history", icon: ClipboardList },
   { href: "/patient/results", label: "Test results", icon: FlaskConical },
   { href: "/patient/prescriptions", label: "Prescriptions", icon: Pill },
@@ -36,13 +39,15 @@ export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
  * or PATIENT_ACCOUNT_NAVIGATION.
  */
 export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
+  // Blueprint §5: the patient sidebar stays focused on six destinations. Everything else
+  // (appointments, results, documents, ...) is reached inside the case-file workspace.
   PATIENT: [
-    { href: "/patient/dashboard", label: "Home", icon: LayoutDashboard },
-    { href: "/patient/appointments", label: "Appointments", icon: Calendar },
-    { href: "/patient/prescriptions", label: "Medications", icon: Pill },
-    { href: "/patient/results", label: "Results", icon: FlaskConical },
-    { href: "/patient/documents", label: "Documents", icon: FileText },
-    { href: "/patient/consult", label: "Messages", icon: MessageSquare },
+    { href: "/patient/consult", label: "Consultations", icon: MessageSquare },
+    { href: "/patient/my-doctor", label: "My doctor", icon: Stethoscope },
+    { href: "/doctors", label: "Find a doctor", icon: Search },
+    { href: "/pharmacies", label: "Pharmacy", icon: Store },
+    { href: "/patient/prescriptions", label: "Prescription", icon: Pill },
+    { href: "/patient/orders", label: "Order", icon: ClipboardList },
   ],
   DOCTOR: [
     { href: "/doctor/dashboard", label: "Home", icon: LayoutDashboard },
@@ -75,7 +80,13 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/lab/encounters", label: "Encounters & Queues", icon: Activity },
     { href: "/lab/media", label: "Diagnostic Media", icon: Upload },
     { href: "/lab/insurance", label: "Payer Classification", icon: Wallet },
+    { href: "/lab/billing", label: "Billing", icon: Receipt },
+    { href: "/lab/pharmacy/dispensing", label: "Dispensing", icon: Pill },
+    { href: "/lab/access-review", label: "Access review", icon: Shield },
     { href: "/lab/admissions", label: "Admissions", icon: BedDouble },
+    { href: "/lab/census", label: "Patient Register", icon: BedDouble },
+    { href: "/lab/theatre", label: "Operating Theatre", icon: Activity },
+    { href: "/lab/form-builder", label: "Form Builder", icon: FileText },
     { href: "/lab/orders", label: "Lab Orders", icon: ClipboardList },
     { href: "/lab/specimens", label: "Specimens", icon: FlaskConical },
     { href: "/lab/examinations", label: "Examinations", icon: FileText },
@@ -127,10 +138,10 @@ export function getBottomNavigation(role: Role | null | undefined): readonly Nav
   const home = { href: ROLE_POLICY[role].dashboard, label: "Home", icon: Home };
   switch (role) {
     case "PATIENT": return [
-      { href: "/patient/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/patient/appointments", label: "Appointments", icon: Calendar },
-      { href: "/patient/prescriptions", label: "Medications", icon: Pill },
-      { href: "/patient/consult", label: "Messages", icon: MessageSquare },
+      { href: "/patient/case-file", label: "Case file", icon: FolderOpen },
+      { href: "/patient/consult", label: "Consultations", icon: MessageSquare },
+      { href: "/patient/prescriptions", label: "Prescription", icon: Pill },
+      { href: "/patient/orders", label: "Order", icon: ClipboardList },
     ];
     case "DOCTOR": return [home, { href: "/doctor/patients", label: "Patients", icon: Users }, { href: "/doctor/consultations", label: "Notes", icon: ClipboardList }, { href: "/doctor/chat", label: "Messages", icon: MessageSquare }];
     case "LAB_SCIENTIST": return [home, { href: "/lab/orders", label: "Orders", icon: ClipboardList }, { href: "/lab/bookings", label: "Bookings", icon: Calendar }, { href: "/lab/services", label: "Services", icon: Tags }];

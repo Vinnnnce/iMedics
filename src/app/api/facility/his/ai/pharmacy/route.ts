@@ -67,7 +67,7 @@ export const POST = withAuth(null, async (req, { user }) => {
   let output: z.infer<typeof outputSchema>;
   let generated = true;
   try {
-    output = await completeJson({
+    output = await completeJson({ feature: "PHARMACY_REVIEW", facilityId: access.facility.id, 
       schema: outputSchema,
       maxTokens: 1000,
       system: `You are a pharmacy documentation assistant preparing a REVIEW DRAFT for a pharmacist.

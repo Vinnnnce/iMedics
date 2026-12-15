@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseId } from "@/lib/api";
 import { requireFacilityAccess } from "@/lib/facility-auth";
 import { notFound } from "@/lib/errors";
-import { validNextStatuses } from "@/lib/investigations/service";
+import { auditInvestigation, validNextStatuses } from "@/lib/investigations/service";
 import { toDto, toDtos } from "@/lib/investigations/serialize";
 
 type Params = { id: string };
@@ -25,6 +25,7 @@ export const GET = withAuth<Params>(null, async (req, { user, params }) => {
     },
   });
   if (!item) throw notFound("Investigation not found");
+  await auditInvestigation(user, "INVESTIGATION_ITEM_VIEWED", id, { patientId: item.investigation_orders.patient_id, facilityId: access.facility.id, req });
 
   // Every version of the report, newest first (the item's own result relation is 1:1, so the history is read directly).
   const results = await prisma.investigation_results.findMany({

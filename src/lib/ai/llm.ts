@@ -1,12 +1,9 @@
 import { z } from "zod";
+import type { AiFeature } from "./audit";
+import { AiUnavailableError } from "./errors";
+import { assertAiAllowed } from "./governance";
 
-/** The AI service is unreachable, misconfigured or returned something unusable. */
-export class AiUnavailableError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AiUnavailableError";
-  }
-}
+export { AiUnavailableError, AiDisabledError } from "./errors";
 
 const TIMEOUT_MS = 30_000;
 
@@ -62,7 +59,11 @@ export async function completeJson<S extends z.ZodType>(options: {
   user: string;
   schema: S;
   maxTokens?: number;
+  /** Governance context (blueprint §9). Required, so no call can bypass the policy check. */
+  feature: AiFeature;
+  facilityId?: string | null;
 }): Promise<z.infer<S>> {
+  await assertAiAllowed({ feature: options.feature, facilityId: options.facilityId, model: process.env.KIMI_MODEL || "kimi-k3" });
   for (let attempt = 0; attempt < 2; attempt++) {
     const content = await callKimi(options.system, options.user, options.maxTokens ?? 2000);
     try {

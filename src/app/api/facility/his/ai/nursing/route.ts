@@ -63,7 +63,7 @@ export const POST = withAuth(null, async (req, { user }) => {
   let output: z.infer<typeof outputSchema>;
   let generated = true;
   try {
-    output = await completeJson({
+    output = await completeJson({ feature: "NURSING_HANDOVER", facilityId: access.facility.id, 
       schema: outputSchema,
       maxTokens: 1200,
       system: `You are a nursing documentation assistant. Compile a structured shift handover draft.

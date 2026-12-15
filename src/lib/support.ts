@@ -2,23 +2,8 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { SupportTicketPriority, SupportTicketType } from "@prisma/client";
 
-export const SUPPORT_TYPES = [
-  "CONTACT", "TECHNICAL", "ACCOUNT", "DATA_CORRECTION", "SECURITY", "CLINICAL_SAFETY", "FEEDBACK", "FACILITY_ONBOARDING",
-] as const satisfies readonly SupportTicketType[];
-
-export const SUPPORT_TYPE_LABELS: Record<SupportTicketType, string> = {
-  CONTACT: "General question",
-  TECHNICAL: "Technical problem",
-  ACCOUNT: "Account help",
-  DATA_CORRECTION: "Incorrect information in a record",
-  SECURITY: "Suspected unauthorised access or security concern",
-  CLINICAL_SAFETY: "Patient safety concern",
-  FEEDBACK: "Feedback or suggestion",
-  FACILITY_ONBOARDING: "Setting up a facility",
-};
-
-/** Types that anonymous visitors may file. Record-related reports need a signed-in, identified reporter. */
-export const PUBLIC_SUPPORT_TYPES = ["CONTACT", "TECHNICAL", "ACCOUNT", "FEEDBACK", "FACILITY_ONBOARDING", "SECURITY"] as const;
+export { SUPPORT_TYPES, SUPPORT_TYPE_LABELS, PUBLIC_SUPPORT_TYPES } from "./support-types";
+import { PUBLIC_SUPPORT_TYPES, SUPPORT_TYPES } from "./support-types";
 
 /** Hours until a first response is due, by priority. */
 export const SLA_HOURS: Record<SupportTicketPriority, number> = { URGENT: 2, HIGH: 8, NORMAL: 24, LOW: 72 };

@@ -139,4 +139,40 @@ describe.skipIf(!ownerUrl)("facility row-level security", () => {
     const all = await owner.facilityStaff.count();
     expect(await inFacility("a", () => app.facilityStaff.count())).toBe(all);
   });
+
+  describe("billing tables (blueprint Phase 5)", () => {
+    const actor = "00000000-0000-4000-8000-000000000b11";
+    const newInvoice = (h: "a" | "b") => ({
+      facilityId: facility(h).id, patientId: facility(h).patientId, invoiceNumber: `RLS-${randomBytes(4).toString("hex")}`,
+      status: "ISSUED" as const, subtotal: "10.00", total: "10.00", createdById: actor,
+    });
+
+    it("lets a facility run a billing transaction for itself", async () => {
+      const result = await inFacility("a", () => app.$transaction(async (tx) => {
+        const inv = await tx.facilityInvoice.create({ data: newInvoice("a") });
+        await tx.facilityInvoicePayment.create({ data: { invoiceId: inv.id, facilityId: inv.facilityId, amount: "4.00", method: "CASH", receiptNumber: `RLS-R-${randomBytes(4).toString("hex")}`, receivedById: actor } });
+        await tx.facilityLedgerEntry.create({ data: { facilityId: inv.facilityId, invoiceId: inv.id, entryType: "PAYMENT_RECEIVED", amount: "4.00", cashEffect: "4.00", actorId: actor } });
+        return tx.facilityInvoice.update({ where: { id: inv.id }, data: { amountPaid: "4.00", status: "PARTIALLY_PAID" } });
+      }));
+      expect(result.status).toBe("PARTIALLY_PAID");
+    });
+
+    it("hides one facility's invoices, payments and ledger from another, and refuses writes into it", async () => {
+      const inv = await inFacility("a", () => app.facilityInvoice.create({ data: newInvoice("a") }));
+      const pay = await inFacility("a", () => app.facilityInvoicePayment.create({ data: { invoiceId: inv.id, facilityId: inv.facilityId, amount: "1.00", method: "POS", receiptNumber: `RLS-R-${randomBytes(4).toString("hex")}`, receivedById: actor } }));
+
+      expect(await inFacility("b", () => app.facilityInvoice.findUnique({ where: { id: inv.id } }))).toBeNull();
+      expect(await inFacility("b", () => app.facilityInvoicePayment.findUnique({ where: { id: pay.id } }))).toBeNull();
+      expect(await inFacility("b", () => app.facilityLedgerEntry.count({ where: { facilityId: facility("a").id } }))).toBe(0);
+      expect((await inFacility("b", () => app.facilityInvoice.updateMany({ where: { id: inv.id }, data: { status: "VOID" } }))).count).toBe(0);
+      // Writing a row that claims the other facility is refused by the policy's WITH CHECK.
+      await expect(inFacility("b", () => app.facilityInvoice.create({ data: newInvoice("a") }))).rejects.toThrow();
+      expect((await owner.facilityInvoice.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe("ISSUED");
+    });
+
+    it("keeps the ledger append-only even for the facility that owns it", async () => {
+      const entry = await inFacility("a", () => app.facilityLedgerEntry.findFirstOrThrow({ where: { facilityId: facility("a").id } }));
+      await expect(inFacility("a", () => app.facilityLedgerEntry.update({ where: { id: entry.id }, data: { amount: "0.01" } }))).rejects.toThrow();
+    });
+  });
 });

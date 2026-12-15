@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseQuery } from "@/lib/api";
+import { forbidden } from "@/lib/errors";
 import { patientScope } from "@/lib/access";
 import {
   CARE_CASE_STATUS_LABELS,
@@ -46,7 +47,7 @@ const STATUSES = [
 //  - doctors: cases for patients in their care
 //  - admins: all cases
 // A case number never grants access; every query is scoped to the caller.
-export const GET = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user }) => {
+export const GET = withAuth(["PATIENT", "DOCTOR"], async (req, { user }) => {
   const { type, status, q, limit } = parseQuery(req, listSchema);
   const filters: CaseListFilters = {
     type: csvFilters(type, TYPES),
@@ -72,7 +73,8 @@ export const GET = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user }
     const scope = await patientScope(user);
     where = { AND: [{ patient: scope.where }, ...(hasFilters ? [filtersWhere] : [])] };
   } else {
-    where = filtersWhere;
+    // Only patients and doctors reach this route; anything else sees nothing rather than every case.
+    throw forbidden();
   }
 
   const cases = await prisma.careCase.findMany({

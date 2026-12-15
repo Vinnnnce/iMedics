@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseQuery } from "@/lib/api";
 import { findAccessiblePatient } from "@/lib/access";
@@ -10,6 +11,7 @@ const schema = z.object({ patientId: z.string().uuid(), analyteCode: z.string().
 export const GET = withAuth(["DOCTOR", "PATIENT"], async (req, { user }) => {
   const q = parseQuery(req, schema);
   await findAccessiblePatient(user, q.patientId);
+  await writeAudit({ userId: user.id, actorRole: user.role, patientId: q.patientId, action: "INVESTIGATION_TREND_VIEWED", resourceType: "Patient", resourceId: q.patientId, details: { analyte: q.analyteCode ?? q.name ?? null }, req });
   const rows = await prisma.investigation_observations.findMany({
     where: {
       value_numeric: { not: null },

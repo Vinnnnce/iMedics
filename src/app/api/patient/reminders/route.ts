@@ -15,6 +15,7 @@ import { adherenceSummary, todaysDoses, materialiseDoseEvents } from "@/lib/medi
 const patientBody = z.object({ patientId: z.string().uuid().optional() });
 
 async function resolvePatientId(user: { id: string; role: string }, patientId?: string): Promise<string> {
+  if (user.role !== "PATIENT" && user.role !== "DOCTOR") throw Object.assign(new Error("Forbidden"), { status: 403 });
   if (patientId && user.role !== "PATIENT") {
     const patient = await prisma.patient.findUnique({ where: { id: patientId } });
     if (!patient) throw Object.assign(new Error("Patient not found"), { status: 404 });
@@ -40,7 +41,7 @@ const reminderSchema = z.object({
 });
 
 // GET /api/patient/reminders — reminders, today's doses and adherence summary.
-export const GET = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user }) => {
+export const GET = withAuth(["PATIENT", "DOCTOR"], async (req, { user }) => {
   const { patientId } = parseQuery(req, patientBody);
   const id = await resolvePatientId(user, patientId);
 
@@ -53,7 +54,7 @@ export const GET = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user }
 });
 
 // POST /api/patient/reminders — create a reminder (patient or clinician).
-export const POST = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req: NextRequest, { user }) => {
+export const POST = withAuth(["PATIENT", "DOCTOR"], async (req: NextRequest, { user }) => {
   const body = await parseBody(req, reminderSchema);
   const patientId = await resolvePatientId(user, body.patientId);
 

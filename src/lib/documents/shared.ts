@@ -96,3 +96,14 @@ export function looksLikeDeclaredType(head: Uint8Array, mimeType: string): boole
       return false;
   }
 }
+
+export type DocumentSourceValue = "PATIENT_SUPPLIED" | "CLINICIAN_ADDED" | "FACILITY_ISSUED";
+
+/**
+ * How far a document can be relied on (blueprint §5). A file the patient uploaded is labelled patient-supplied
+ * and unverified until a clinician has reviewed it; files added by clinicians or facilities are verified.
+ */
+export function documentTrust(doc: { source: DocumentSourceValue; verifiedAt: string | Date | null }): { verified: boolean; label: string } {
+  if (doc.verifiedAt) return { verified: true, label: doc.source === "PATIENT_SUPPLIED" ? "Patient-supplied · verified by a clinician" : "Verified" };
+  return { verified: false, label: "Patient-supplied · not yet verified" };
+}

@@ -23,7 +23,7 @@ const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
 });
 
-export const GET = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user }) => {
+export const GET = withAuth(["PATIENT", "DOCTOR"], async (req, { user }) => {
   const query = parseQuery(req, listQuery);
   let patientId: string;
   if (query.patientId) {
@@ -51,7 +51,7 @@ export const GET = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user }
   return NextResponse.json({ documents });
 });
 
-export const POST = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req: NextRequest, { user }) => {
+export const POST = withAuth(["PATIENT", "DOCTOR"], async (req: NextRequest, { user }) => {
   const body = await parseBody(req, createDocumentSchema);
   if (body.sizeBytes > MAX_DOCUMENT_BYTES) {
     return NextResponse.json({ error: "Files are limited to 20 MB" }, { status: 400 });
@@ -81,6 +81,9 @@ export const POST = withAuth(["PATIENT", "DOCTOR", "ADMIN"], async (req: NextReq
       issuingFacility: body.issuingFacility,
       notes: body.notes,
       uploadedById: user.id,
+      // A patient's own upload is unverified until a clinician reviews it; a clinician's addition is verified.
+      source: user.role === "PATIENT" ? "PATIENT_SUPPLIED" : "CLINICIAN_ADDED",
+      ...(user.role === "PATIENT" ? {} : { verifiedById: user.id, verifiedAt: new Date() }),
     },
   });
 

@@ -13,7 +13,7 @@ import { forbidden } from "@/lib/errors";
  * security-relevant behaviour.
  */
 
-const PROTECTED_KEYS = ["security.passwordMinLength", "security.sessionTimeoutMinutes", "security.loginAttemptLimit", "security.mfaRequiredForAdmins", "privacy.dataRetentionDays", "privacy.exportRequiresApproval", "backup.reference", "release.approved"] as const;
+const PROTECTED_KEYS = ["security.passwordMinLength", "security.sessionTimeoutMinutes", "security.loginAttemptLimit", "security.mfaRequiredForAdmins", "security.mfaPolicy", "ai.governance", "privacy.dataRetentionDays", "privacy.exportRequiresApproval", "backup.reference", "release.approved"] as const;
 
 export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
   await requireAdminPermission(user, "SETTINGS", "VIEW");

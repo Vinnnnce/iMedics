@@ -6,6 +6,7 @@ import { badRequest, forbidden, toErrorResponse } from "./errors";
 import { assertSameOriginWrite } from "./request-security";
 import { isAccountReady } from "./roles";
 import { enforceRequestPolicy } from "./platform/access";
+import { enforceMfaPolicy } from "@/lib/security/mfa-policy";
 import { enforceRateLimit, type RateLimitPolicy } from "./rate-limit";
 import { runWithRlsContext } from "./rls-context";
 
@@ -44,6 +45,7 @@ export function withAuth<P = Record<string, never>>(
       throw forbidden("Complete registration and verification before continuing");
     }
     await enforceRequestPolicy(user, req);
+    if (!options.allowOnboarding) await enforceMfaPolicy(user);
     if (options.rateLimit) await enforceRateLimit(options.rateLimit, user.id);
     const response = await runWithRlsContext(() => handler(req, { ...ctx, user }));
     response.headers.set("Cache-Control", "private, no-store");

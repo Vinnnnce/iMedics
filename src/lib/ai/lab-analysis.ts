@@ -144,7 +144,7 @@ export async function runLabAnalysis(labResultId: string, actor: AnalysisActor, 
   }
 
   try {
-    const ai = await completeJson({
+    const ai = await completeJson({ feature: "LAB_INTERPRETATION", 
       system: SYSTEM_PROMPT,
       schema: labAiSchema,
       user: `DATA:

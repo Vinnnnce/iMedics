@@ -10,7 +10,7 @@ export default async function DashboardPage() {
   }
 
   if (current.role === "PATIENT") {
-    redirect("/patient/dashboard");
+    redirect("/patient/case-file");
   }
 
   if (current.role === "DOCTOR") {

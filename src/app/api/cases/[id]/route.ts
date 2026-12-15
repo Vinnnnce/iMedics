@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseId } from "@/lib/api";
 import { patientScope } from "@/lib/access";
@@ -62,7 +63,7 @@ const caseInclude = {
 // Authorization is by relationship (patient ownership, doctor care scope, admin),
 // never by case number alone. Draft consultations and unverified results are not
 // exposed here — only records the patient is already entitled to see.
-export const GET = withAuth<{ id: string }>(["PATIENT", "DOCTOR", "ADMIN"], async (req, { user, params }) => {
+export const GET = withAuth<{ id: string }>(["PATIENT", "DOCTOR"], async (req, { user, params }) => {
   const id = parseId((await params).id);
   const careCase = await prisma.careCase.findUnique({ where: { id }, include: caseInclude });
   if (!careCase) throw notFound("Case not found");
@@ -93,7 +94,11 @@ export const GET = withAuth<{ id: string }>(["PATIENT", "DOCTOR", "ADMIN"], asyn
       select: { id: true },
     });
     if (!accessible) throw notFound("Case not found");
+  } else {
+    throw notFound("Case not found");
   }
+
+  await writeAudit({ userId: user.id, actorRole: user.role, patientId: careCase.patientId, action: "CARE_CASE_VIEWED", resourceType: "CareCase", resourceId: careCase.id, req });
 
   const events = careCase.events.map((e) => ({
     id: e.id,

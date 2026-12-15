@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function PatientRootPage() {
-  redirect("/patient/dashboard");
+  redirect("/patient/case-file");
 }

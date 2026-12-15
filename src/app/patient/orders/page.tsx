@@ -1,0 +1,100 @@
+import { FlaskConical, ScanLine } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { prisma } from "@/lib/prisma";
+import { requirePageRole } from "@/lib/guards";
+import { formatDate } from "@/lib/format";
+import { LIFECYCLE_STAGES, PATIENT_STAGE_LABEL, lifecycleIndex, lifecycleStage, orderLifecycle } from "@/lib/investigations/lifecycle";
+
+/**
+ * Patient order tracker (blueprint §5: "see appointment, order, specimen/study, result and prescription
+ * status in understandable language"). Only submitted orders are shown, and only patient-safe fields are
+ * selected: no clinical indication, clinical notes or internal workflow detail ever leaves the server.
+ */
+export default async function PatientOrdersPage() {
+  const user = await requirePageRole("PATIENT");
+
+  const orders = await prisma.investigation_orders.findMany({
+    where: { patients: { userId: user.id, deletedAt: null }, status: { not: "DRAFT" } },
+    orderBy: { created_at: "desc" },
+    take: 50,
+    select: {
+      id: true,
+      order_number: true,
+      domain: true,
+      status: true,
+      created_at: true,
+      investigation_order_items: {
+        orderBy: { created_at: "asc" },
+        select: {
+          id: true,
+          name_snapshot: true,
+          status: true,
+          scheduled_at: true,
+          lab_staff_profiles: { select: { laboratoryName: true } },
+        },
+      },
+    },
+  });
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+      <div>
+        <h1 className="text-2xl font-bold">Orders</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Laboratory and diagnostic tests your doctors have requested, and where each one stands</p>
+      </div>
+
+      {orders.length === 0 && <p className="text-sm text-muted-foreground">You have no test orders yet.</p>}
+
+      {orders.map((order) => {
+        const itemStatuses = order.investigation_order_items.map((i) => i.status);
+        const outcome = order.status === "CANCELLED" ? "CANCELLED" : orderLifecycle(itemStatuses);
+        const Icon = order.domain === "LABORATORY" ? FlaskConical : ScanLine;
+        return (
+          <Card key={order.id} className="beeline-card">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  {order.order_number}
+                  <span className="font-normal text-muted-foreground">— {formatDate(order.created_at)}</span>
+                </p>
+                <Badge variant={outcome === "RELEASED" || outcome === "CLOSED" ? "secondary" : "outline"} className="rounded-lg">
+                  {PATIENT_STAGE_LABEL[outcome]}
+                </Badge>
+              </div>
+              {order.investigation_order_items.map((item) => {
+                const stage = lifecycleStage(item.status);
+                const position = lifecycleIndex(stage);
+                return (
+                  <div key={item.id} className="space-y-1 border-b border-border/60 pb-3 text-sm last:border-0 last:pb-0">
+                    <p className="font-medium">{item.name_snapshot}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {PATIENT_STAGE_LABEL[stage]}
+                      {item.lab_staff_profiles?.laboratoryName ? ` · ${item.lab_staff_profiles.laboratoryName}` : ""}
+                      {item.scheduled_at ? ` · ${formatDate(item.scheduled_at)}` : ""}
+                    </p>
+                    {position >= 0 && (
+                      <div
+                        role="progressbar"
+                        aria-label={`${item.name_snapshot} progress`}
+                        aria-valuemin={1}
+                        aria-valuemax={LIFECYCLE_STAGES.length}
+                        aria-valuenow={position + 1}
+                        className="flex gap-1"
+                      >
+                        {LIFECYCLE_STAGES.map((s, i) => (
+                          <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= position ? "bg-primary" : "bg-muted"}`} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}

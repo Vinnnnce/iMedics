@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
-  const fns = ["findFirst", "findMany", "findUnique", "create", "update", "updateMany", "count", "groupBy"] as const;
+  const fns = ["findFirst", "findMany", "findUnique", "create", "createMany", "update", "updateMany", "count", "groupBy"] as const;
   const make = () => Object.fromEntries(fns.map((f) => [f, vi.fn()]));
   return {
     prisma: {
@@ -19,6 +19,7 @@ vi.mock("@/lib/prisma", () => {
       admission: make(),
       payerCoverage: make(),
       registrationDraft: make(),
+      patientDuplicateReview: make(),
       $transaction: vi.fn(),
     },
   };
@@ -147,6 +148,23 @@ describe("POST /api/facility/his/registration", () => {
     );
     expect(res.status).toBe(201);
     expect(prisma.patient.create).toHaveBeenCalledTimes(1);
+    // The acknowledged possible duplicate is kept as an ordered pair for a reviewer to decide.
+    expect(prisma.patientDuplicateReview.createMany).toHaveBeenCalledTimes(1);
+    const { data, skipDuplicates } = vi.mocked(prisma.patientDuplicateReview.createMany).mock.calls[0][0] as { data: { patientAId: string; patientBId: string; reasons: string[] }[]; skipDuplicates: boolean };
+    expect(skipDuplicates).toBe(true);
+    expect(data).toHaveLength(1);
+    expect(data[0].patientAId < data[0].patientBId).toBe(true);
+    expect([data[0].patientAId, data[0].patientBId].sort()).toEqual(["123e4567-e89b-42d3-a456-426614174001", "patient-2"].sort());
+    expect(data[0].reasons).toEqual(["Same date of birth"]);
+  });
+
+  it("does not record a review when no possible duplicate was acknowledged", async () => {
+    vi.mocked(findPotentialDuplicates).mockResolvedValue([] as never);
+    vi.mocked(prisma.patient.create).mockResolvedValue({ id: "patient-3", caseNumber: "MC-TESTCODE" } as never);
+    vi.mocked(prisma.encounter.create).mockResolvedValue({ id: "enc-3", encounterNumber: "ENC-2026-000009", status: "REGISTERED", patientId: "patient-3" } as never);
+    const res = await POST(postRequest(base({ mode: "NEW", acknowledgedDuplicateIds: [], data: { firstName: "Ada", lastName: "Obi", dateOfBirth: "1990-04-12", gender: "FEMALE" } })), makeCtx());
+    expect(res.status).toBe(201);
+    expect(prisma.patientDuplicateReview.createMany).not.toHaveBeenCalled();
   });
 
   it("requires guardian details for minors (non-emergency)", async () => {

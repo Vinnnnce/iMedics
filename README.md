@@ -14,7 +14,7 @@ A modern telemedicine and medical records platform built with Next.js, featuring
 Beeline-inspired design language from the RuStore Beeline app:
 - Primary: Neon Yellow (#FFD400)
 - Secondary: Teal (#22D3EE)
-- Background: Dark Navy (#0A0F1C)
+- Background: light surfaces (the app has no dark mode)
 - Rounded cards (20-28px radius)
 - Soft shadows and neon glow effects
 - Mobile-first layout with bottom navigation
@@ -131,6 +131,11 @@ The AI pipeline provides:
 4. Lab result analysis with dual views (doctor + patient)
 5. Medical history analysis
 
+### Governance
+AI is **off by default**. A Super Admin enables it through the `ai.governance` platform setting, and can switch off
+a feature, an organisation or a model version at any time. A missing or unreadable policy means off. See
+`docs/BLUEPRINT_ALIGNMENT.md`.
+
 ### Safety Constraints
 - No diagnosis
 - No prescriptions
@@ -151,8 +156,9 @@ cp .env.example .env
 # Generate Prisma client
 npx prisma generate
 
-# Push schema to database
-npx prisma db push
+# Apply the migrations. Do NOT use `prisma db push`: the append-only triggers, row-level security
+# policies and CHECK constraints that protect clinical and financial records live in the migrations.
+npx prisma migrate deploy
 
 # Run development server
 npm run dev
@@ -168,6 +174,14 @@ If you run Prisma commands from the repo root, use the root schema. If you run f
 - Project: Medic1905 (nameless-cloud-06240692)
 - Region: AWS ap-southeast-1
 - PostgreSQL 18
+
+## Project documentation
+
+- `docs/BLUEPRINT_ALIGNMENT.md`: requirement-by-requirement status against the Medic1905 Project Blueprint, with evidence, switch-on runbook and the backlog for the next blueprint version.
+- `docs/adr/0001-single-order-pipeline.md`: plan to retire the legacy laboratory order tables.
+- `docs/ROW_LEVEL_SECURITY.md`: database-level facility isolation and how to enable it.
+- `docs/investigations.md`: the order-to-result pipeline.
+- `scripts/restore-drill.sh`: proves a backup restores, with row-count, trigger and policy checks.
 
 ## License
 

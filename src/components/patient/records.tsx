@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api-client";
-import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, MAX_DOCUMENT_BYTES, ALLOWED_DOCUMENT_MIME_TYPES, type DocumentCategory } from "@/lib/documents/shared";
+import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, MAX_DOCUMENT_BYTES, ALLOWED_DOCUMENT_MIME_TYPES, documentTrust, type DocumentCategory, type DocumentSourceValue } from "@/lib/documents/shared";
 
 interface DocumentRow {
   id: string;
@@ -21,6 +21,8 @@ interface DocumentRow {
   issuingFacility: string | null;
   notes: string | null;
   createdAt: string;
+  source: DocumentSourceValue;
+  verifiedAt: string | null;
   shares: { id: string; sharedWithUser: { id: string; name: string; role: string }; role: string; revokedAt: string | null }[];
   facilityShares: { id: string; facility: { id: string; laboratoryName: string | null } }[];
 }
@@ -261,6 +263,7 @@ export function PatientRecords() {
                     {doc.issuedOn ? ` · issued ${new Date(doc.issuedOn).toLocaleDateString()}` : ` · added ${new Date(doc.createdAt).toLocaleDateString()}`}
                     {" · "}{Math.round(doc.sizeBytes / 1024)} KB
                   </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{documentTrust(doc).label}</p>
                   {doc.notes && <p className="mt-1 text-sm text-muted-foreground">{doc.notes}</p>}
                   {(doc.shares.length > 0 || doc.facilityShares.length > 0) && (
                     <div className="mt-2 flex flex-wrap gap-1">

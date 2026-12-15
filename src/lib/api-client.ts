@@ -57,10 +57,11 @@ export const apiClient = {
   get: <T>(endpoint: string) =>
     request<T>(endpoint, { method: "GET" }),
 
-  post: <T>(endpoint: string, data?: unknown) =>
+  post: <T>(endpoint: string, data?: unknown, headers?: Record<string, string>) =>
     request<T>(endpoint, {
       method: "POST",
       body: data ? JSON.stringify(data) : undefined,
+      ...(headers ? { headers } : {}),
     }),
 
   put: <T>(endpoint: string, data?: unknown) =>

@@ -9,7 +9,7 @@
  * Real authentication, real database, real route handlers.
  * Skipped unless HIS_TEST_DATABASE_URL points at a migrated, disposable, empty database.
  */
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { acceptanceRoster } from "./his/acceptance-config";
 import { createAcceptanceFixtures, type AcceptanceManifest } from "../../scripts/lib/his-fixtures";
@@ -205,6 +205,17 @@ describe.skipIf(!url)("cross-tenant access by id: remaining routes", () => {
   const mediaKeyPatient = (a: Anchors) => ({ storageKey: `medical-media/final/${a.facilityId}/${a.patient1}/${randomBytes(4).toString("hex")}`, patientId: a.patient1 });
   const mediaKey = (a: Anchors) => ({ storageKey: `medical-media/final/${a.facilityId}/${a.patientId}/${randomBytes(4).toString("hex")}` });
 
+
+  const invoiceValues = (a: Anchors, status: string, paid: string) => ({
+    facilityId: a.facilityId, status, invoiceNumber: `QA-INV-${randomBytes(4).toString("hex")}`, currency: "NGN",
+    subtotal: "10.00", discountTotal: "0.00", total: "10.00", amountPaid: paid, amountRefunded: "0.00", createdById: a.userId,
+  });
+  const addInvoiceLine = async (row: Row, a: Anchors, h: Helpers) => {
+    // Lines can only be added while the invoice is a draft, so seed them before the status moves on.
+    await prisma.$executeRaw`UPDATE facility_invoices SET status = 'DRAFT' WHERE id = ${row.id}::uuid`;
+    await h.seed("FacilityInvoiceLine", { FacilityInvoice: row.id }, { invoiceId: row.id, facilityId: a.facilityId, description: "Consultation", quantity: 1, unitPrice: "10.00", discount: "0.00", lineTotal: "10.00" });
+    await prisma.$executeRawUnsafe(`UPDATE facility_invoices SET status = '${String(row.status)}' WHERE id = '${row.id}'::uuid`);
+  };
   const facilitySpecs: Spec[] = [
     { model: "Admission", world: "facility", values: async (_a, h) => ({ patientId: (await h.seed("Patient")).id }), probes: [g("facility/admissions/[id]"), w("facility/admissions/[id]", "PATCH"), w("facility/admissions/[id]/notes", "POST", { body: { type: "PHYSICIAN_PROGRESS", content: "Progress note written by an outsider" } }), w("facility/admissions/[id]/discharge", "POST", { body: { dischargeDate: new Date().toISOString(), disposition: "RECOVERED", epicrisis: "Discharged in good condition." } }), w("facility/admissions/[id]/transfers", "POST", { body: { toWard: "Ward Z", reason: "Outsider transfer" } })] },
     { model: "Ward", world: "facility", probes: [w("facility/his/wards/[id]", "PATCH"), w("facility/his/wards/[id]", "DELETE"), w("facility/his/wards/[id]", "POST", { body: { labels: ["T1", "T2"] } })] },
@@ -238,6 +249,28 @@ describe.skipIf(!url)("cross-tenant access by id: remaining routes", () => {
     { model: "Encounter", world: "facility", values: () => ({ type: "EMERGENCY_DEPARTMENT", isEmergency: true }), probes: [w("facility/his/emergency/[id]", "PATCH", { body: { note: "Update written by an outsider" } })] },
     { model: "LabResult", world: "facility", kind: "LABORATORY", values: (a) => ({ uploadedById: a.userId }), probes: [w("labs/[id]/files", "POST", { body: { fileName: "result.pdf", mimeType: "application/pdf", sizeBytes: 1000 }, ownerMayFail: "presigns an upload URL; object storage is not configured in tests" }), w("labs/[id]/files/confirm", "POST", { body: (r: Row) => ({ key: `lab-results/${r.id}/result.pdf`, fileName: "result.pdf", mimeType: "application/pdf" }), ownerMayFail: "verifies the stored object; object storage is not configured in tests" })] },
     { model: "MedicalMediaUploadSession", world: "facility", values: (a) => ({ ...mediaKey(a), status: "ACTIVE", expiresAt: new Date(Date.now() + 3_600_000) }), probes: [w("facility/his/media/multipart/[id]/abort", "POST", { ownerMayFail: "aborts the multipart upload in object storage, which is not configured in tests" }), w("facility/his/media/multipart/[id]/complete", "POST", { ownerMayFail: "verifies uploaded parts in object storage, which is not configured in tests" }), w("facility/his/media/multipart/[id]/parts", "POST", { ownerMayFail: "presigns part URLs; object storage is not configured in tests" })] },
+    // Billing (blueprint Phase 5): invoices are seeded in the state each action needs, so the rightful
+    // owner's identical request succeeds and the outsider refusal proves authorization, not a state rule.
+    { model: "FacilityInvoice", world: "facility", values: (a) => invoiceValues(a, "DRAFT", "0.00"), afterSeed: addInvoiceLine, probes: [
+      g("facility/his/billing/invoices/[id]"),
+      w("facility/his/billing/invoices/[id]/issue", "POST"),
+      w("facility/his/billing/invoices/[id]/void", "POST", { body: { reason: "Raised in error by the test" } }),
+    ] },
+    { model: "FacilityInvoice", world: "facility", values: (a) => invoiceValues(a, "ISSUED", "0.00"), afterSeed: addInvoiceLine, probes: [
+      w("facility/his/billing/invoices/[id]/payments", "POST", { body: { amount: 5, method: "CASH" } }),
+    ] },
+    { model: "FacilityInvoice", world: "facility", values: (a) => invoiceValues(a, "PARTIALLY_PAID", "5.00"), afterSeed: async (row, a, h) => {
+      await addInvoiceLine(row, a, h);
+      await h.seed("FacilityInvoicePayment", { FacilityInvoice: row.id }, { invoiceId: row.id, facilityId: a.facilityId, amount: "5.00", method: "CASH", receiptNumber: `QA-RCT-${randomBytes(4).toString("hex")}`, receivedById: a.userId });
+    }, probes: [
+      w("facility/his/billing/invoices/[id]/refunds", "POST", { body: async (r: Row) => ({ paymentId: (await prisma.facilityInvoicePayment.findFirstOrThrow({ where: { invoiceId: r.id } })).id, amount: 1, reason: "Refund requested in the test" }) }),
+    ] },
+    // Master patient index: one facility cannot decide another facility's duplicate review.
+    { model: "PatientDuplicateReview", world: "facility", values: async (a, h) => {
+      const x = (await h.seed("Patient")).id; const y = (await h.seed("Patient")).id;
+      const [patientAId, patientBId] = x < y ? [x, y] : [y, x];
+      return { facilityId: a.facilityId, patientAId, patientBId, score: "0.800", reasons: ["Same date of birth"], status: "PENDING", detectedById: randomUUID() };
+    }, probes: [w("facility/his/patients/duplicates/[id]", "POST", { body: { decision: "NOT_DUPLICATE" } })] },
   ];
 
   describe("facilities", () => {
@@ -253,6 +286,8 @@ describe.skipIf(!url)("cross-tenant access by id: remaining routes", () => {
     { model: "LabResultFile", world: "patient", storageControl: true, owners: ["p1"], probes: [g("files/[id]")] },
     { model: "DoctorFile", world: "patient", storageControl: true, owners: ["d1"], probes: [g("doctor-files/[id]")] },
     { model: "PatientDocument", world: "patient", beforeEach: async (a) => { await prisma.labStaffProfile.update({ where: { id: a.facilityId }, data: { isPublished: true } }); }, probes: [w("patient/documents/[id]/shares", "POST", { body: () => ({ sharedWithUserId: anchors.userD1, role: "DOCTOR" }) }), w("patient/documents/[id]/shares", "DELETE", { query: () => `?userId=${anchors.userD1}` }), g("patient/documents/[id]/facility-shares"), w("patient/documents/[id]/facility-shares", "POST", { body: () => ({ facilityId: anchors.facilityId }) }), w("patient/documents/[id]/facility-shares", "DELETE", { query: () => `?facilityId=${anchors.facilityId}` })] },
+    // Authorised representatives: only the owning patient may end a grant; another patient is told "not found".
+    { model: "CaregiverGrant", world: "patient", owners: ["p1"], values: (a) => ({ granteeEmail: `carer-${randomBytes(4).toString("hex")}@example.test`, relationship: "Sibling", scopes: ["laboratory"], status: "PENDING", expiresAt: new Date(Date.now() + 30 * 86_400_000), createdById: a.userP1 }), probes: [w("patient/caregivers/[id]/revoke", "POST", { body: { reason: "Revoked in the test" } })] },
     { model: "MedicalMedia", world: "patient", storageControl: true, values: (a) => ({ ...mediaKeyPatient(a), scanStatus: "CLEAN", reportStatus: "VERIFIED", releasedToPatientAt: new Date() }), probes: [g("patient/media/[id]")] },
     { model: "MedicalMedia", world: "patient", ownerDenied: true, values: (a) => ({ ...mediaKeyPatient(a), scanStatus: "CLEAN", reportStatus: "UNREPORTED" }), probes: [g("patient/media/[id]")] },
     { model: "MedicalMedia", world: "patient", ownerDenied: true, values: (a) => ({ ...mediaKeyPatient(a), scanStatus: "NOT_SCANNED", reportStatus: "VERIFIED", releasedToPatientAt: new Date() }), probes: [g("patient/media/[id]")] },

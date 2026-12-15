@@ -37,7 +37,6 @@
     "**/*.test.tsx",
     "**/*.int.test.ts",
     "vitest.config.ts",
-    "qa",
-    "workspace-preview"
+    "qa"
   ]
 }

@@ -71,7 +71,7 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
     let output: z.infer<typeof questionsOutput>;
     let generated = true;
     try {
-      output = await completeJson({
+      output = await completeJson({ feature: "PATIENT_ASSISTANT", 
         schema: questionsOutput,
         maxTokens: 600,
         system: `You help a patient prepare questions for their doctor about the topic they provide.
@@ -127,7 +127,7 @@ Return JSON {questions: string[3..6]}.`,
   let output: z.infer<typeof explainOutput>;
   let generated = true;
   try {
-    output = await completeJson({
+    output = await completeJson({ feature: "PATIENT_ASSISTANT", 
       schema: explainOutput,
       maxTokens: 900,
       system: `You explain a released medical document to its patient in plain, everyday language.

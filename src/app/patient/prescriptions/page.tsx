@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
 import { formatDate } from "@/lib/format";
 import { spectrumLabel } from "@/lib/prescriptions/reference";
+import { FULFILMENT_STATUS_LABEL } from "@/lib/pharmacy/fulfilment";
+import { SendToPharmacy } from "@/components/pharmacy/send-to-pharmacy";
 
 export default async function PatientPrescriptionsPage() {
   const user = await requirePageRole("PATIENT");
@@ -14,7 +16,20 @@ export default async function PatientPrescriptionsPage() {
     where: { patient: { userId: user.id, deletedAt: null } },
     orderBy: { issuedAt: "desc" },
     take: 50,
-    include: { items: { orderBy: { sortOrder: "asc" } }, doctor: { select: { user: { select: { name: true } } } } },
+    include: {
+      items: { orderBy: { sortOrder: "asc" } },
+      doctor: { select: { user: { select: { name: true } } } },
+      fulfilments: {
+        orderBy: { requestedAt: "desc" },
+        select: { id: true, facilityId: true, status: true, rejectedReason: true, facility: { select: { laboratoryName: true } } },
+      },
+    },
+  });
+  const pharmacies = await prisma.labStaffProfile.findMany({
+    where: { kind: "PHARMACY", verificationStatus: "VERIFIED", isPublished: true },
+    orderBy: { laboratoryName: "asc" },
+    take: 100,
+    select: { id: true, laboratoryName: true },
   });
 
   return (
@@ -83,6 +98,16 @@ export default async function PatientPrescriptionsPage() {
               </div>
             ))}
             {p.notes && <p className="text-xs text-muted-foreground">{p.notes}</p>}
+            {(p.status === "ACTIVE" || p.fulfilments.length > 0) && (
+              <SendToPharmacy
+                prescriptionId={p.id}
+                pharmacies={p.status === "ACTIVE" ? pharmacies.filter((ph) => !p.fulfilments.some((f) => f.facilityId === ph.id)).map((ph) => ({ id: ph.id, name: ph.laboratoryName ?? "Pharmacy" })) : []}
+                sent={p.fulfilments.map((f) => ({
+                  id: f.id, pharmacy: f.facility.laboratoryName ?? "Pharmacy", status: f.status, statusLabel: FULFILMENT_STATUS_LABEL[f.status],
+                  note: f.status === "REJECTED" ? f.rejectedReason : null, canCancel: f.status === "REQUESTED",
+                }))}
+              />
+            )}
           </CardContent>
         </Card>
       ))}

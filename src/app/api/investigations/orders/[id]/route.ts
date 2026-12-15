@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId } from "@/lib/api";
 import { requireDoctorOrderAccess } from "@/lib/investigations/access";
@@ -10,7 +11,7 @@ import { toDto } from "@/lib/investigations/serialize";
 type Params = { id: string };
 
 // GET /api/investigations/orders/[id] — order with items, status history and released results only.
-export const GET = withAuth<Params>(["DOCTOR"], async (_req, { user, params }) => {
+export const GET = withAuth<Params>(["DOCTOR"], async (req, { user, params }) => {
   const id = parseId((await params).id);
   const base = await requireDoctorOrderAccess(user, id);
   const order = await prisma.investigation_orders.findUniqueOrThrow({
@@ -37,6 +38,7 @@ export const GET = withAuth<Params>(["DOCTOR"], async (_req, { user, params }) =
     select: { id: true, item_id: true, version: true, status: true, released_at: true, investigation_critical_alerts: { include: { investigation_alert_events: { orderBy: { created_at: "asc" } } } } },
   });
   const versionsByItem = Map.groupBy(versions, (v) => v.item_id);
+  await writeAudit({ userId: user.id, actorRole: user.role, patientId: order.patient_id, action: "INVESTIGATION_ORDER_VIEWED", resourceType: "investigation_orders", resourceId: order.id, req });
 
   const items = await Promise.all(
     order.investigation_order_items.map(async (it) => {

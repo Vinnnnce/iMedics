@@ -13,7 +13,8 @@ export type AiFeature =
   | "NURSING_HANDOVER"
   | "PHARMACY_REVIEW"
   | "ADMIN_SUMMARY"
-  | "LAB_INTERPRETATION";
+  | "LAB_INTERPRETATION"
+  | "INVESTIGATION_ASSIST";
 
 export function aiProviderName(): string {
   return process.env.KIMI_API_KEY ? "kimi" : "none";

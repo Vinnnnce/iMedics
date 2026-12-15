@@ -39,7 +39,7 @@ export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
     const fallback = ranked.slice(0, 8).map((c) => ({ id: c.id, name: c.name, reason: "Closest catalogue match to your description" }));
     if (ranked.length === 0) return NextResponse.json({ matches: [], source: "search" });
     try {
-      const out = await completeJson({
+      const out = await completeJson({ feature: "INVESTIGATION_ASSIST", 
         system: `${SAFETY} Given a doctor's free-text description and a list of catalogue entries, return {"matches":[{"id","reason"}]} choosing up to 8 entries that match what was described. Use only ids from the list.`,
         user: JSON.stringify({ description: body.description, catalogue: ranked.map((c) => ({ id: c.id, name: c.name, abbreviation: c.abbreviation, group: c.subcategory })) }),
         schema: suggestOut, maxTokens: 600,
@@ -59,7 +59,7 @@ export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
   const result = await prisma.investigation_results.findFirst({ where: { item_id: item.id, status: "RELEASED" }, orderBy: { version: "desc" }, include: { investigation_observations: { orderBy: { sort_order: "asc" } } } });
   if (!result) throw notFound("No released report to summarise");
   try {
-    const out = await completeJson({
+    const out = await completeJson({ feature: "INVESTIGATION_ASSIST", 
       system: `${SAFETY} Summarise the released report in 3-5 plain sentences for a clinician. Return {"summary": string}. Do not add diagnoses or treatment advice beyond what the report states.`,
       user: JSON.stringify({ investigation: item.name_snapshot, findings: result.findings, impression: result.impression, conclusion: result.conclusion, observations: result.investigation_observations.map((o) => ({ name: o.name, value: o.value_numeric ?? o.value_text, unit: o.unit, flag: o.flag })) }),
       schema: summaryOut, maxTokens: 500,

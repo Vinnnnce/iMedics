@@ -9,6 +9,8 @@ import { formatDate } from "@/lib/format";
 import { CARE_CASE_STATUS_LABELS, CARE_CASE_TYPE_LABELS } from "@/lib/cases";
 import { StatusChip } from "@/components/shared/status-chip";
 import { DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from "@/lib/documents";
+import { documentTrust } from "@/lib/documents/shared";
+import { VerifyDocumentButton } from "@/components/doctor/verify-document-button";
 
 /**
  * Case reports for the doctor: one section per care episode for their patients,
@@ -152,7 +154,9 @@ async function DocumentsTab({ doctorId, userId }: { doctorId: string; userId: st
                 {patientName(doc.patientId)} · {DOCUMENT_CATEGORY_LABELS[doc.category as DocumentCategory] ?? doc.category}
                 {doc.issuedOn ? ` · issued ${new Date(doc.issuedOn).toLocaleDateString()}` : ""}
               </p>
+              <p className={`text-xs ${documentTrust(doc).verified ? "text-muted-foreground" : "font-medium text-amber-700"}`}>{documentTrust(doc).label}</p>
             </div>
+            {!documentTrust(doc).verified && <VerifyDocumentButton id={doc.id} />}
             <Link href={`/api/patient/documents/${doc.id}?download=1`} className="text-sm underline" prefetch={false}>
               <Download className="inline h-4 w-4" aria-hidden="true" /> Download
             </Link>

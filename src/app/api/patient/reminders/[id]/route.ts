@@ -32,11 +32,14 @@ async function loadOwnedReminder(user: { id: string; role: string }, reminderId:
       ? await prisma.patientAssignment.findFirst({ where: { patientId: reminder.patientId, doctorId: doctor.id }, select: { id: true } })
       : null;
     if (!assignment) throw Object.assign(new Error("Reminder not found"), { status: 404 });
+  } else {
+    // Platform roles have no routine access to a patient's medication records (blueprint §3).
+    throw Object.assign(new Error("Reminder not found"), { status: 404 });
   }
   return reminder;
 }
 
-export const PATCH = withAuth<{ id: string }>(["PATIENT", "DOCTOR", "ADMIN"], async (req: NextRequest, { params, user }) => {
+export const PATCH = withAuth<{ id: string }>(["PATIENT", "DOCTOR"], async (req: NextRequest, { params, user }) => {
   const { id } = await params;
   const reminder = await loadOwnedReminder(user, id);
   const body = await parseBody(req, patchSchema);
@@ -54,7 +57,7 @@ export const PATCH = withAuth<{ id: string }>(["PATIENT", "DOCTOR", "ADMIN"], as
   return NextResponse.json({ reminder: updated });
 });
 
-export const DELETE = withAuth<{ id: string }>(["PATIENT", "DOCTOR", "ADMIN"], async (_req: NextRequest, { params, user }) => {
+export const DELETE = withAuth<{ id: string }>(["PATIENT", "DOCTOR"], async (_req: NextRequest, { params, user }) => {
   const { id } = await params;
   const reminder = await loadOwnedReminder(user, id);
   await prisma.medicationReminder.update({ where: { id: reminder.id }, data: { active: false } });
@@ -68,7 +71,7 @@ const doseSchema = z.object({
   status: z.enum(["ACKNOWLEDGED", "TAKEN", "SKIPPED"]),
 });
 
-export const POST = withAuth<{ id: string }>(["PATIENT", "DOCTOR", "ADMIN"], async (req: NextRequest, { params, user }) => {
+export const POST = withAuth<{ id: string }>(["PATIENT", "DOCTOR"], async (req: NextRequest, { params, user }) => {
   const { id } = await params;
   const reminder = await loadOwnedReminder(user, id);
   const body = await parseBody(req, doseSchema);

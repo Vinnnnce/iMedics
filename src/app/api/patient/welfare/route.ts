@@ -34,7 +34,7 @@ const ruleSchema = z.object({
 });
 
 // GET /api/patient/welfare — the patient's rule, contacts and alert history.
-export const GET = withAuth(["PATIENT", "ADMIN"], async (_req, { user }) => {
+export const GET = withAuth(["PATIENT"], async (_req, { user }) => {
   const patient = await prisma.patient.findUniqueOrThrow({ where: { userId: user.id } });
   const [rule, contacts, alerts] = await Promise.all([
     prisma.inactivityRule.findUnique({ where: { patientId: patient.id } }),
@@ -110,7 +110,7 @@ const postSchema = z.object({
   alertId: z.string().uuid().optional(),
 });
 
-export const POST = withAuth(["PATIENT", "ADMIN"], async (req: NextRequest, { user }) => {
+export const POST = withAuth(["PATIENT"], async (req: NextRequest, { user }) => {
   const body = await parseBody(req, postSchema);
 
   if (body.action === "runCheck") {
