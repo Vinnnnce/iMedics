@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import type { OperationStatus } from "@prisma/client";
 import { ACTIVE_OPERATION_STATUSES, OPERATION_STATUS_LABEL, STATUS_TRANSITIONS, canTransition } from "./constants";
 
 export { ACTIVE_OPERATION_STATUSES, OPERATION_STATUS_LABEL, STATUS_TRANSITIONS, canTransition };

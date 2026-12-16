@@ -42,7 +42,7 @@ describe.skipIf(!url)("pharmacy dispensing", () => {
     if (opts.verify !== false) await svc.verifyFulfilment(pharmacy, pharmacistA, f.id, {});
     return f;
   }
-  const line = async (id: string, drug: string) => (await prisma.prescriptionFulfilmentItem.findFirstOrThrow({ where: { fulfilmentId: id, drugName: drug } }));
+  const line = async (id: string, drug: string) => (await prisma.prescription_fulfilment_items.findFirstOrThrow({ where: { fulfilmentId: id, drugName: drug } }));
 
   beforeAll(async () => {
     prisma = (await import("@/lib/prisma")).prisma as PrismaClient;
@@ -86,7 +86,7 @@ describe.skipIf(!url)("pharmacy dispensing", () => {
       const f = await sent([{ drug: "X", qty: 1 }], { verify: false });
       const cancelled = await svc.cancelFulfilment(patient, f.id);
       expect(cancelled.status).toBe("CANCELLED");
-      await expect(prisma.prescriptionFulfilment.update({ where: { id: f.id }, data: { status: "REQUESTED" } })).rejects.toThrow();
+      await expect(prisma.prescription_fulfilments.update({ where: { id: f.id }, data: { status: "REQUESTED" } })).rejects.toThrow();
       const g = await sent([{ drug: "X", qty: 1 }]);
       await expect(svc.cancelFulfilment(patient, g.id)).rejects.toMatchObject({ status: 409 });
     });

@@ -48,9 +48,6 @@ export const FACILITY_PERMISSIONS = [
   "RELEASE_DOCUMENTS",
   "MANAGE_ENCOUNTERS",
   "RECORD_NURSING",
-    // Operating theatre
-  "VIEW_OPERATIONS",
-  "MANAGE_OPERATIONS",
 
   // Operating theatre
   "VIEW_OPERATIONS",

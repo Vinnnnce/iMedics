@@ -38,7 +38,7 @@ export async function recordDuplicateReviews(
   detectedById: string,
 ) {
   if (matches.length === 0) return;
-  await tx.patientDuplicateReview.createMany({
+  await tx.patient_duplicate_reviews.createMany({
     data: matches.map((m) => {
       const [patientAId, patientBId] = orderedPair(newPatientId, m.id);
       return { facilityId, patientAId, patientBId, score: Math.min(1, Math.max(0, m.score)).toFixed(3), reasons: m.reasons.slice(0, 12), detectedById };
@@ -55,14 +55,14 @@ export async function decideDuplicateReview(
   opts: { actorMayReviewOwnFlags: boolean },
 ) {
   return prisma.$transaction(async (tx) => {
-    const review = await tx.patientDuplicateReview.findFirst({ where: { id: reviewId, facilityId } });
+    const review = await tx.patient_duplicate_reviews.findFirst({ where: { id: reviewId, facilityId } });
     if (!review) throw notFound("Duplicate review not found");
     if (review.status !== "PENDING") throw conflict("This review has already been decided");
     if (review.detectedById === actorId && !opts.actorMayReviewOwnFlags) {
       throw badRequest("A different staff member must review a duplicate you flagged");
     }
     validateDecision([review.patientAId, review.patientBId], input);
-    return tx.patientDuplicateReview.update({
+    return tx.patient_duplicate_reviews.update({
       where: { id: reviewId },
       data: {
         status: input.decision, decidedById: actorId, decidedAt: new Date(), decisionNote: input.note?.trim() || null,

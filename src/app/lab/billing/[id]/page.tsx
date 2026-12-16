@@ -14,21 +14,21 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const { facility, can } = await requireHisPage("TAKE_PAYMENTS");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const invoice = await prisma.facilityInvoice.findFirst({
+  const invoice = await prisma.facility_invoices.findFirst({
     where: { id, facilityId: facility.id },
     include: {
-      lines: { orderBy: { sortOrder: "asc" } },
-      payments: { orderBy: { receivedAt: "asc" } },
-      refunds: { orderBy: { createdAt: "asc" } },
-      patient: { select: { caseNumber: true, firstName: true, lastName: true } },
+      facility_invoice_lines: { orderBy: { sortOrder: "asc" } },
+      facility_invoice_payments: { orderBy: { receivedAt: "asc" } },
+      facility_invoice_refunds: { orderBy: { createdAt: "asc" } },
+      patients: { select: { caseNumber: true, firstName: true, lastName: true } },
     },
   });
   if (!invoice) notFound();
   const reconciliation = invoice.status === "DRAFT" ? null : await reconcileInvoice(facility.id, id);
 
   const refundedByPayment = new Map<string, number>();
-  for (const r of invoice.refunds) refundedByPayment.set(r.paymentId, (refundedByPayment.get(r.paymentId) ?? 0) + toMinor(r.amount));
-  const paymentOptions = invoice.payments.map((p) => {
+  for (const r of invoice.facility_invoice_refunds) refundedByPayment.set(r.paymentId, (refundedByPayment.get(r.paymentId) ?? 0) + toMinor(r.amount));
+  const paymentOptions = invoice.facility_invoice_payments.map((p) => {
     const refundable = toMinor(p.amount) - (refundedByPayment.get(p.id) ?? 0);
     return { id: p.id, receiptNumber: p.receiptNumber, refundable: fromMinor(refundable), label: `${p.receiptNumber} · ${money(p.amount, invoice.currency)} (up to ${formatMoney(refundable, invoice.currency)} refundable)` };
   });
@@ -41,7 +41,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <div>
           <Link href="/lab/billing" className="text-xs text-muted-foreground hover:underline print:hidden">← All invoices</Link>
           <h1 className="text-2xl font-bold">{invoice.invoiceNumber.startsWith("DRAFT-") ? "Draft invoice" : invoice.invoiceNumber}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{invoice.patient.firstName} {invoice.patient.lastName} ({invoice.patient.caseNumber}) · {facility.laboratoryName}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{invoice.patients.firstName} {invoice.patients.lastName} ({invoice.patients.caseNumber}) · {facility.laboratoryName}</p>
         </div>
         <Badge variant={invoice.status === "PAID" ? "secondary" : "outline"} className="rounded-lg">{INVOICE_STATUS_LABEL[invoice.status]}</Badge>
       </div>

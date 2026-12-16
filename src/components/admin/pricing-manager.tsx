@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable react-hooks/set-state-in-effect */
+
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +51,7 @@ export function PricingManager({ initialPlans }: { initialPlans: Plan[] }) {
   useEffect(() => {
     if (!selected) return;
     setMeta({ name: selected.name, description: selected.description ?? "", featureList: selected.featureList.join("\n"), recommended: selected.recommended, promoLabel: selected.promoLabel ?? "" });
-    setDraft({ monthlyPrice: String(Number(selected.monthlyPrice)), annualPrice: selected.annualPrice ? String(Number(selected.annualPrice)) : "", trialDays: String(selected.trialDays), consultationAllowance: String(selected.consultationAllowance ?? 0), effectiveFrom: "", reason: "" });
+    setDraft({ monthlyPrice: String(Number(selected.monthlyPrice)), annualPrice: selected.annualPrice ? String(Number(selected.annualPrice)) : "", trialDays: String(selected.trialDays ?? ""), consultationAllowance: String(selected.consultationAllowance ?? 0), effectiveFrom: "", reason: "" });
     setSim((s) => ({ ...s, monthlyPrice: String(Number(selected.monthlyPrice)), annualPrice: selected.annualPrice ? String(Number(selected.annualPrice)) : "", customers: selected._count.subscriptions + selected._count.facilitySubscriptions || 100 }));
     setSimResult(null);
   }, [selected]);

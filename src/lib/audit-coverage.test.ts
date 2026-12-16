@@ -28,7 +28,7 @@ function routes(dir: string): string[] {
 
 describe("audit coverage of single-record clinical reads", () => {
   const candidates = routes(API)
-    .map((file) => ({ file, rel: path.relative(API, file).replace(/\/route\.ts$/, "") }))
+    .map((file) => ({ file, rel: path.relative(API, file).replace(/\\/g, "/").replace(/\/route\.ts$/, "") }))
     .filter(({ rel }) => rel.includes("[") && !rel.startsWith("admin/"))
     .filter(({ file }) => {
       const source = readFileSync(file, "utf8");

@@ -4,9 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseQuery } from "@/lib/api";
 import { requireFacilityAccess } from "@/lib/facility-auth";
 import { requireFacilityKind } from "@/lib/modules/access-matrix";
-import { badRequest, conflict, notFound } from "@/lib/errors";
+import { badRequest, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
-import { detectConflicts, loadOverlapCandidates, operationReference, safetyBlockers, ACTIVE_OPERATION_STATUSES } from "@/lib/theatre/scheduling";
+import { detectConflicts, loadOverlapCandidates, operationReference, safetyBlockers } from "@/lib/theatre/scheduling";
 
 const TEAM_ROLES = [
   "LEAD_SURGEON", "ASSISTANT_SURGEON", "ANAESTHESIOLOGIST", "ANAESTHESIA_ASSISTANT",
@@ -73,11 +73,12 @@ const operationSelect = {
   transfusionRequired: true, bloodUnitsRequested: true, bloodUnitsCrossmatched: true, bloodBankConfirmed: true,
   postopDestination: true, postopDiagnosis: true, postopNotes: true, complications: true, theatreNotes: true,
   cancellationReason: true, postponedReason: true, overrideReason: true, departmentId: true, subdepartmentId: true,
+  theatreId: true, admissionId: true, patientId: true,
   createdAt: true, updatedAt: true,
   theatre: { select: { id: true, name: true } },
   patient: { select: { id: true, caseNumber: true, firstName: true, lastName: true, gender: true, dateOfBirth: true, bloodGroup: true } },
   admission: { select: { id: true, ward: true, bed: true, status: true, currentWard: { select: { name: true } }, currentBed: { select: { label: true } } } },
-  team: { select: { id: true, role: true, confirmed: true, staff: { select: { id: true, fullName: true, professionalTitle: true, specialty: true, facilityRole: true } } } },
+  team: { select: { id: true, staffId: true, role: true, staff: { select: { id: true, fullName: true, professionalTitle: true, specialty: true, facilityRole: true } } } },
 } as const;
 
 // GET /api/facility/operations — searchable operation schedule.

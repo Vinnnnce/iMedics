@@ -13,7 +13,7 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   const access = await requireHisAccess(user, "TAKE_PAYMENTS", req);
   const id = parseId((await params).id);
   const { reason } = await parseBody(req, voidBody);
-  const current = await prisma.facilityInvoice.findFirst({ where: { id, facilityId: access.facility.id }, select: { status: true } });
+  const current = await prisma.facility_invoices.findFirst({ where: { id, facilityId: access.facility.id }, select: { status: true } });
   if (!current) throw notFound("Invoice not found");
   if (current.status !== "DRAFT" && !hasPermission(access, "MANAGE_PAYOUTS")) throw forbidden("Voiding an issued invoice needs finance approval");
   const invoice = await voidInvoice(access.facility.id, user.id, id, reason);

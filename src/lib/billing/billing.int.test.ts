@@ -47,7 +47,7 @@ describe.skipIf(!url)("billing and revenue cycle", () => {
     const inv = await svc.issueInvoice(facilityA, actor, draft.id);
     expect(inv.status).toBe("ISSUED");
     expect(inv.invoiceNumber).toMatch(/^INV-\d{4}-\d{6}$/);
-    const entries = await prisma.facilityLedgerEntry.findMany({ where: { invoiceId: inv.id } });
+    const entries = await prisma.facility_ledger_entries.findMany({ where: { invoiceId: inv.id } });
     expect(entries.map((e) => e.entryType)).toEqual(["INVOICE_ISSUED"]);
     expect(entries[0].cashEffect.toString()).toBe("0");
 
@@ -61,11 +61,11 @@ describe.skipIf(!url)("billing and revenue cycle", () => {
 
   it("freezes lines once issued (enforced by the database, not just the service)", async () => {
     const inv = await issued(facilityA, line("Lab panel", 1, 100000));
-    await expect(prisma.facilityInvoiceLine.updateMany({ where: { invoiceId: inv.id }, data: { quantity: 9 } })).rejects.toThrow();
-    await expect(prisma.facilityInvoiceLine.create({
+    await expect(prisma.facility_invoice_lines.updateMany({ where: { invoiceId: inv.id }, data: { quantity: 9 } })).rejects.toThrow();
+    await expect(prisma.facility_invoice_lines.create({
       data: { invoiceId: inv.id, facilityId: facilityA, description: "Sneaky", quantity: 1, unitPrice: "1.00", lineTotal: "1.00" },
     })).rejects.toThrow();
-    await expect(prisma.facilityInvoiceLine.deleteMany({ where: { invoiceId: inv.id } })).rejects.toThrow();
+    await expect(prisma.facility_invoice_lines.deleteMany({ where: { invoiceId: inv.id } })).rejects.toThrow();
   });
 
   it("settles through partial and full payments with sequential receipts, and refuses overpayment", async () => {
@@ -95,7 +95,7 @@ describe.skipIf(!url)("billing and revenue cycle", () => {
     const b = await svc.recordPayment(facilityA, actor, { invoiceId: inv.id, amount: 100000, method: "CARD", idempotencyKey: key });
     expect(b.replayed).toBe(true);
     expect(b.payment.id).toBe(a.payment.id);
-    const fresh = await prisma.facilityInvoice.findUniqueOrThrow({ where: { id: inv.id } });
+    const fresh = await prisma.facility_invoices.findUniqueOrThrow({ where: { id: inv.id } });
     expect(fresh.amountPaid.toString()).toBe("1000");
     await expect(svc.recordPayment(facilityA, actor, { invoiceId: inv.id, amount: 50000, method: "CARD", idempotencyKey: key })).rejects.toMatchObject({ status: 409 });
   });
@@ -106,7 +106,7 @@ describe.skipIf(!url)("billing and revenue cycle", () => {
       Array.from({ length: 5 }, () => svc.recordPayment(facilityA, actor, { invoiceId: inv.id, amount: 40000, method: "CASH" })),
     );
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
-    const fresh = await prisma.facilityInvoice.findUniqueOrThrow({ where: { id: inv.id } });
+    const fresh = await prisma.facility_invoices.findUniqueOrThrow({ where: { id: inv.id } });
     expect(fresh.amountPaid.toString()).toBe("800");
     expect((await svc.reconcileInvoice(facilityA, inv.id)).balanced).toBe(true);
   });
@@ -131,8 +131,8 @@ describe.skipIf(!url)("billing and revenue cycle", () => {
   it("keeps payments, refunds and the ledger append-only", async () => {
     const inv = await issued(facilityA, line("Review", 1, 10000));
     const { payment } = await svc.recordPayment(facilityA, actor, { invoiceId: inv.id, amount: 10000, method: "CASH" });
-    await expect(prisma.facilityInvoicePayment.update({ where: { id: payment.id }, data: { amount: "1.00" } })).rejects.toThrow();
-    await expect(prisma.facilityInvoicePayment.delete({ where: { id: payment.id } })).rejects.toThrow();
+    await expect(prisma.facility_invoicesPayment.update({ where: { id: payment.id }, data: { amount: "1.00" } })).rejects.toThrow();
+    await expect(prisma.facility_invoicesPayment.delete({ where: { id: payment.id } })).rejects.toThrow();
     const entry = await prisma.facilityLedgerEntry.findFirstOrThrow({ where: { invoiceId: inv.id } });
     await expect(prisma.facilityLedgerEntry.update({ where: { id: entry.id }, data: { amount: "0.01" } })).rejects.toThrow();
     await expect(prisma.facilityLedgerEntry.deleteMany({ where: { invoiceId: inv.id } })).rejects.toThrow();
@@ -142,7 +142,7 @@ describe.skipIf(!url)("billing and revenue cycle", () => {
     const inv = await issued(facilityA, line("Check", 1, 5000));
     await expect(prisma.$executeRaw`UPDATE facility_invoices SET amount_refunded = 10, amount_paid = 0 WHERE id = ${inv.id}::uuid`).rejects.toThrow();
     await expect(prisma.$executeRaw`UPDATE facility_invoices SET total = 1 WHERE id = ${inv.id}::uuid`).rejects.toThrow();
-    await expect(prisma.facilityInvoicePayment.create({
+    await expect(prisma.facility_invoicesPayment.create({
       data: { invoiceId: inv.id, facilityId: facilityA, amount: "0", method: "CASH", receiptNumber: `RCT-X-${randomUUID()}`, receivedById: actor },
     })).rejects.toThrow();
   });

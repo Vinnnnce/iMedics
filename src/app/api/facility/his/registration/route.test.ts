@@ -19,7 +19,7 @@ vi.mock("@/lib/prisma", () => {
       admission: make(),
       payerCoverage: make(),
       registrationDraft: make(),
-      patientDuplicateReview: make(),
+      patient_duplicate_reviews: make(),
       $transaction: vi.fn(),
     },
   };
@@ -149,8 +149,8 @@ describe("POST /api/facility/his/registration", () => {
     expect(res.status).toBe(201);
     expect(prisma.patient.create).toHaveBeenCalledTimes(1);
     // The acknowledged possible duplicate is kept as an ordered pair for a reviewer to decide.
-    expect(prisma.patientDuplicateReview.createMany).toHaveBeenCalledTimes(1);
-    const { data, skipDuplicates } = vi.mocked(prisma.patientDuplicateReview.createMany).mock.calls[0][0] as { data: { patientAId: string; patientBId: string; reasons: string[] }[]; skipDuplicates: boolean };
+    expect(prisma.patient_duplicate_reviews.createMany).toHaveBeenCalledTimes(1);
+    const { data, skipDuplicates } = vi.mocked(prisma.patient_duplicate_reviews.createMany).mock.calls[0][0] as { data: { patientAId: string; patientBId: string; reasons: string[] }[]; skipDuplicates: boolean };
     expect(skipDuplicates).toBe(true);
     expect(data).toHaveLength(1);
     expect(data[0].patientAId < data[0].patientBId).toBe(true);
@@ -164,7 +164,7 @@ describe("POST /api/facility/his/registration", () => {
     vi.mocked(prisma.encounter.create).mockResolvedValue({ id: "enc-3", encounterNumber: "ENC-2026-000009", status: "REGISTERED", patientId: "patient-3" } as never);
     const res = await POST(postRequest(base({ mode: "NEW", acknowledgedDuplicateIds: [], data: { firstName: "Ada", lastName: "Obi", dateOfBirth: "1990-04-12", gender: "FEMALE" } })), makeCtx());
     expect(res.status).toBe(201);
-    expect(prisma.patientDuplicateReview.createMany).not.toHaveBeenCalled();
+    expect(prisma.patient_duplicate_reviews.createMany).not.toHaveBeenCalled();
   });
 
   it("requires guardian details for minors (non-emergency)", async () => {
