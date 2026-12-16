@@ -263,7 +263,7 @@ describe.skipIf(!url)("cross-tenant access by id: remaining routes", () => {
       await addInvoiceLine(row, a, h);
       await h.seed("FacilityInvoicePayment", { FacilityInvoice: row.id }, { invoiceId: row.id, facilityId: a.facilityId, amount: "5.00", method: "CASH", receiptNumber: `QA-RCT-${randomBytes(4).toString("hex")}`, receivedById: a.userId });
     }, probes: [
-      w("facility/his/billing/invoices/[id]/refunds", "POST", { body: async (r: Row) => ({ paymentId: (await prisma.facility_invoice_payments.findFirstOrThrow({ where: { invoiceId: r.id } })).id, amount: 1, reason: "Refund requested in the test" }) }),
+      w("facility/his/billing/invoices/[id]/refunds", "POST", { body: async (r: Row) => ({ paymentId: (await prisma.facilityInvoicePayment.findFirstOrThrow({ where: { invoiceId: r.id } })).id, amount: 1, reason: "Refund requested in the test" }) }),
     ] },
     // Master patient index: one facility cannot decide another facility's duplicate review.
     { model: "PatientDuplicateReview", world: "facility", values: async (a, h) => {

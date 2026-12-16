@@ -16,7 +16,7 @@ const listSchema = z.object({
 export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "TAKE_PAYMENTS", req);
   const q = parseQuery(req, listSchema);
-  const invoices = await prisma.facility_invoices.findMany({
+  const invoices = await prisma.facilityInvoice.findMany({
     where: {
       facilityId: access.facility.id,
       ...(q.patientId ? { patientId: q.patientId } : {}),

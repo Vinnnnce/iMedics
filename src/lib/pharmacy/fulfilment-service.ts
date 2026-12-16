@@ -21,7 +21,7 @@ async function lockFulfilment(tx: Tx, facilityId: string, id: string) {
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM prescription_fulfilments WHERE id = ${id}::uuid AND facility_id = ${facilityId}::uuid FOR UPDATE`;
   if (locked.length === 0) throw notFound("Request not found");
-  return tx.prescription_fulfilments.findUniqueOrThrow({ where: { id }, include: { items: { orderBy: { createdAt: "asc" } } } });
+  return tx.prescriptionFulfilment.findUniqueOrThrow({ where: { id }, include: { items: { orderBy: { createdAt: "asc" } } } });
 }
 
 /** A patient sends one of their prescriptions to a verified pharmacy. That act is the patient's consent for the pharmacy to see it. */
@@ -33,11 +33,11 @@ export async function requestFulfilment(patient: { id: string }, patientUserId: 
     if (prescription.items.length === 0) throw conflict("This prescription has no items");
     const pharmacy = await tx.labStaffProfile.findFirst({ where: { id: pharmacyId, kind: "PHARMACY", verificationStatus: "VERIFIED" }, select: { id: true } });
     if (!pharmacy) throw notFound("Pharmacy not found");
-    const existing = await tx.prescription_fulfilments.findUnique({ where: { facilityId_prescriptionId: { facilityId: pharmacyId, prescriptionId } }, select: { id: true, status: true } });
+    const existing = await tx.prescriptionFulfilment.findUnique({ where: { facilityId_prescriptionId: { facilityId: pharmacyId, prescriptionId } }, select: { id: true, status: true } });
     if (existing) throw conflict(existing.status === "CANCELLED" || existing.status === "REJECTED"
       ? "This pharmacy already closed a request for this prescription; choose another pharmacy or ask your doctor"
       : "You have already sent this prescription to that pharmacy");
-    return tx.prescription_fulfilments.create({
+    return tx.prescriptionFulfilment.create({
       data: {
         facilityId: pharmacyId, prescriptionId, patientId: patient.id, requestedById: patientUserId,
         items: { create: prescription.items.map((i) => ({ facilityId: pharmacyId, prescriptionItemId: i.id, drugName: i.drugName, quantityPrescribed: i.quantity ?? 0 })) },
@@ -49,11 +49,11 @@ export async function requestFulfilment(patient: { id: string }, patientUserId: 
 
 export async function cancelFulfilment(patient: { id: string }, fulfilmentId: string) {
   return prisma.$transaction(async (tx) => {
-    const f = await tx.prescription_fulfilments.findFirst({ where: { id: fulfilmentId, patientId: patient.id }, select: { id: true, facilityId: true } });
+    const f = await tx.prescriptionFulfilment.findFirst({ where: { id: fulfilmentId, patientId: patient.id }, select: { id: true, facilityId: true } });
     if (!f) throw notFound("Request not found");
     const locked = await lockFulfilment(tx, f.facilityId, f.id);
     assertCanCancel(locked.status);
-    return tx.prescription_fulfilments.update({ where: { id: f.id }, data: { status: "CANCELLED" } });
+    return tx.prescriptionFulfilment.update({ where: { id: f.id }, data: { status: "CANCELLED" } });
   });
 }
 
@@ -84,7 +84,7 @@ export async function verifyFulfilment(facilityId: string, actorId: string, id: 
     assertCanVerify(f.status);
     const { alerts } = await safetyAlertsFor(tx, facilityId, f.patientId, f.prescriptionId, f.items.map((i) => i.drugName));
     assertAlertsAcknowledged(alerts, !!input.acknowledgeAlerts, input.acknowledgementNote);
-    return tx.prescription_fulfilments.update({
+    return tx.prescriptionFulfilment.update({
       where: { id },
       data: {
         status: "VERIFIED", verifiedById: actorId, verifiedAt: new Date(), verificationNotes: input.notes?.trim() || null,
@@ -99,7 +99,7 @@ export async function rejectFulfilment(facilityId: string, id: string, reason: s
   return prisma.$transaction(async (tx) => {
     const f = await lockFulfilment(tx, facilityId, id);
     assertCanReject(f.status, f.items.some((i) => i.quantityDispensed > 0));
-    return tx.prescription_fulfilments.update({ where: { id }, data: { status: "REJECTED", rejectedReason: reason.trim() } });
+    return tx.prescriptionFulfilment.update({ where: { id }, data: { status: "REJECTED", rejectedReason: reason.trim() } });
   });
 }
 
@@ -159,16 +159,16 @@ export async function dispense(facilityId: string, actorId: string, id: string, 
         data: { facilityId, medicationName, eventType: "DISPENSED", quantity: dispensed, patientId: f.patientId, staffId: actorId, reference: `fulfilment:${f.id}`, notes: `Second approver ${input.secondApproverId}` },
       });
     }
-    await tx.prescription_fulfilmentsItem.update({
+    await tx.prescriptionFulfilmentItem.update({
       where: { id: item.id },
       data: {
         quantityDispensed: { increment: dispensed },
         ...(input.substitution ? { substitutedWith: input.substitution.substituteName.trim(), substitutionReason: input.substitution.reason.trim(), substitutionApprovedBy: actorId } : {}),
       },
     });
-    const lines = await tx.prescription_fulfilmentsItem.findMany({ where: { fulfilmentId: id }, select: { quantityPrescribed: true, quantityDispensed: true } });
+    const lines = await tx.prescriptionFulfilmentItem.findMany({ where: { fulfilmentId: id }, select: { quantityPrescribed: true, quantityDispensed: true } });
     const status: FulfilmentStatus = statusAfterDispense(lines);
-    const updated = await tx.prescription_fulfilments.update({ where: { id }, data: { status }, include: { items: true } });
+    const updated = await tx.prescriptionFulfilment.update({ where: { id }, data: { status }, include: { items: true } });
     return { fulfilment: updated, dispensed, shortfall: result.shortfall, allocations };
   });
 }
@@ -183,7 +183,7 @@ export async function recordCounselling(facilityId: string, actorId: string, id:
     const now = new Date();
     const acknowledgedAt = input.patientAcknowledged ? (f.patientAcknowledgedAt ?? now) : f.patientAcknowledgedAt;
     const complete = f.status === "DISPENSED" && !!acknowledgedAt;
-    return tx.prescription_fulfilments.update({
+    return tx.prescriptionFulfilment.update({
       where: { id },
       data: {
         counselledById: actorId, counselledAt: now, counsellingNotes: input.notes.trim(), patientAcknowledgedAt: acknowledgedAt,
@@ -195,7 +195,7 @@ export async function recordCounselling(facilityId: string, actorId: string, id:
 }
 
 export async function queueForPharmacy(facilityId: string, status?: FulfilmentStatus) {
-  return prisma.prescription_fulfilments.findMany({
+  return prisma.prescriptionFulfilment.findMany({
     where: { facilityId, ...(status ? { status } : { status: { in: ["REQUESTED", "VERIFIED", "PARTIALLY_DISPENSED"] } }) },
     orderBy: { requestedAt: "asc" },
     take: 200,
@@ -208,7 +208,7 @@ export async function queueForPharmacy(facilityId: string, status?: FulfilmentSt
 }
 
 export async function fulfilmentDetail(facilityId: string, id: string) {
-  const f = await prisma.prescription_fulfilments.findFirst({
+  const f = await prisma.prescriptionFulfilment.findFirst({
     where: { id, facilityId },
     include: {
       items: { orderBy: { createdAt: "asc" } },

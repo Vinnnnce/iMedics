@@ -12,9 +12,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const { facility } = await requireHisPage("TAKE_PAYMENTS");
   const uuid = /^[0-9a-f-]{36}$/i;
   if (!uuid.test(id) || !uuid.test(paymentId)) notFound();
-  const payment = await prisma.facility_invoice_payments.findFirst({
+  const payment = await prisma.facilityInvoicePayment.findFirst({
     where: { id: paymentId, invoiceId: id, facilityId: facility.id },
-    include: { invoice: { select: { invoiceNumber: true, currency: true, patients: { select: { caseNumber: true, firstName: true, lastName: true } } } } },
+    include: { invoice: { select: { invoiceNumber: true, currency: true, patient: { select: { caseNumber: true, firstName: true, lastName: true } } } } },
   });
   if (!payment) notFound();
   const { invoice } = payment;
@@ -33,7 +33,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
           <dt className="text-muted-foreground">Receipt no.</dt><dd className="font-medium">{payment.receiptNumber}</dd>
           <dt className="text-muted-foreground">Date</dt><dd>{formatDate(payment.receivedAt)}</dd>
-          <dt className="text-muted-foreground">Received from</dt><dd>{invoice.patients.firstName} {invoice.patients.lastName} ({invoice.patients.caseNumber})</dd>
+          <dt className="text-muted-foreground">Received from</dt><dd>{invoice.patient.firstName} {invoice.patient.lastName} ({invoice.patient.caseNumber})</dd>
           <dt className="text-muted-foreground">For invoice</dt><dd>{invoice.invoiceNumber}</dd>
           <dt className="text-muted-foreground">Method</dt><dd>{PAYMENT_METHOD_LABEL[payment.method]}{payment.reference ? ` · ${payment.reference}` : ""}</dd>
           <dt className="text-muted-foreground">Amount</dt><dd className="text-lg font-bold">{money(payment.amount, invoice.currency)}</dd>

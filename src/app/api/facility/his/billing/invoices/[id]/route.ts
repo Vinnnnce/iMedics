@@ -10,13 +10,13 @@ import { reconcileInvoice } from "@/lib/billing/service";
 export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const access = await requireHisAccess(user, "TAKE_PAYMENTS", req);
   const id = parseId((await params).id);
-  const invoice = await prisma.facility_invoices.findFirst({
+  const invoice = await prisma.facilityInvoice.findFirst({
     where: { id, facilityId: access.facility.id },
     include: {
-      facility_invoice_lines: { orderBy: { sortOrder: "asc" } },
-      facility_invoice_payments: { orderBy: { receivedAt: "asc" } },
-      facility_invoice_refunds: { orderBy: { createdAt: "asc" } },
-      patients: { select: { id: true, caseNumber: true, firstName: true, lastName: true } },
+      lines: { orderBy: { sortOrder: "asc" } },
+      payments: { orderBy: { receivedAt: "asc" } },
+      refunds: { orderBy: { createdAt: "asc" } },
+      patient: { select: { id: true, caseNumber: true, firstName: true, lastName: true } },
     },
   });
   if (!invoice) throw notFound("Invoice not found");

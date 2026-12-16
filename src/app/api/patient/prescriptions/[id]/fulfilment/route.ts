@@ -19,7 +19,7 @@ async function ownPatient(userId: string) {
 export const GET = withAuth<{ id: string }>(["PATIENT"], async (_req, { user, params }) => {
   const patient = await ownPatient(user.id);
   const prescriptionId = parseId((await params).id);
-  const requests = await prisma.prescription_fulfilments.findMany({
+  const requests = await prisma.prescriptionFulfilment.findMany({
     where: { prescriptionId, patientId: patient.id },
     orderBy: { requestedAt: "desc" },
     select: {

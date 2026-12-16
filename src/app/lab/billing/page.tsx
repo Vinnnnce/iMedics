@@ -28,11 +28,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     ...(filter === "OUTSTANDING" ? { status: { in: ["ISSUED", "PARTIALLY_PAID"] as InvoiceStatus[] } } : filter === "ALL" ? {} : { status: filter as InvoiceStatus }),
   };
   const [invoices, open] = await Promise.all([
-    prisma.facility_invoices.findMany({
+    prisma.facilityInvoice.findMany({
       where, orderBy: { createdAt: "desc" }, take: 100,
-      select: { id: true, invoiceNumber: true, status: true, currency: true, total: true, amountPaid: true, amountRefunded: true, issuedAt: true, createdAt: true, patients: { select: { caseNumber: true, firstName: true, lastName: true } } },
+      select: { id: true, invoiceNumber: true, status: true, currency: true, total: true, amountPaid: true, amountRefunded: true, issuedAt: true, createdAt: true, patient: { select: { caseNumber: true, firstName: true, lastName: true } } },
     }),
-    prisma.facility_invoices.findMany({ where: { facilityId: facility.id, status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, select: { status: true, total: true, amountPaid: true, amountRefunded: true } }),
+    prisma.facilityInvoice.findMany({ where: { facilityId: facility.id, status: { in: ["ISSUED", "PARTIALLY_PAID"] } }, select: { status: true, total: true, amountPaid: true, amountRefunded: true } }),
   ]);
   const owed = open.reduce((sum, inv) => sum + balanceMinor(inv), 0);
 

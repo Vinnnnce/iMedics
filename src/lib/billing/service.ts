@@ -36,7 +36,7 @@ async function lockInvoice(tx: Prisma.TransactionClient, facilityId: string, inv
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM facility_invoices WHERE id = ${invoiceId}::uuid AND facility_id = ${facilityId}::uuid FOR UPDATE`;
   if (locked.length === 0) throw notFound("Invoice not found");
-  return tx.facility_invoices.findUniqueOrThrow({ where: { id: invoiceId } });
+  return tx.facilityInvoice.findUniqueOrThrow({ where: { id: invoiceId } });
 }
 
 function ledger(
@@ -44,7 +44,7 @@ function ledger(
   data: { facilityId: string; invoiceId: string; entryType: "INVOICE_ISSUED" | "PAYMENT_RECEIVED" | "REFUND_ISSUED" | "INVOICE_VOIDED";
     amount: Minor; cashEffect: Minor; actorId: string; referenceType?: string; referenceId?: string },
 ) {
-  return tx.facility_ledger_entries.create({
+  return tx.facilityLedgerEntry.create({
     data: { ...data, amount: fromMinor(data.amount), cashEffect: fromMinor(data.cashEffect) },
     select: { id: true },
   });
@@ -67,7 +67,7 @@ export function createDraftInvoice(facilityId: string, actorId: string, input: N
         if (!encounter) throw notFound("Encounter not found for this patient");
       }
       const id = crypto.randomUUID();
-      return tx.facility_invoices.create({
+      return tx.facilityInvoice.create({
         data: {
           id, facilityId, patientId: input.patientId, encounterId: input.encounterId ?? null,
           invoiceNumber: `DRAFT-${id.slice(0, 8).toUpperCase()}`, status: "DRAFT", currency: input.currency ?? "NGN",
@@ -92,12 +92,12 @@ export function issueInvoice(facilityId: string, actorId: string, invoiceId: str
   return billingGuard(() => prisma.$transaction(async (tx) => {
     const inv = await lockInvoice(tx, facilityId, invoiceId);
     assertCanIssue(inv.status);
-    const lines = await tx.facility_invoicesLine.findMany({ where: { invoiceId }, orderBy: { sortOrder: "asc" } });
+    const lines = await tx.facilityInvoiceLine.findMany({ where: { invoiceId }, orderBy: { sortOrder: "asc" } });
     // Totals are recomputed from the lines at the moment of issue: lines are the source of truth.
     const totals = invoiceTotals(lines.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: toMinor(l.unitPrice), discount: toMinor(l.discount) })));
     const year = new Date().getUTCFullYear();
     const number = formatNumber("INV", year, await nextSequence(tx, facilityId, "INVOICE", year));
-    const issued = await tx.facility_invoices.update({
+    const issued = await tx.facilityInvoice.update({
       where: { id: invoiceId },
       data: {
         status: "ISSUED", invoiceNumber: number, issuedAt: new Date(), issuedById: actorId,
@@ -123,7 +123,7 @@ export function recordPayment(facilityId: string, actorId: string, input: NewPay
 
     // Replays of the same request return the original receipt instead of collecting twice.
     if (input.idempotencyKey) {
-      const existing = await tx.facility_invoicesPayment.findUnique({
+      const existing = await tx.facilityInvoicePayment.findUnique({
         where: { facilityId_idempotencyKey: { facilityId, idempotencyKey: input.idempotencyKey } },
       });
       if (existing) {
@@ -138,14 +138,14 @@ export function recordPayment(facilityId: string, actorId: string, input: NewPay
     assertCanPay(inv.status, settlement, input.amount);
     const year = new Date().getUTCFullYear();
     const receiptNumber = formatNumber("RCT", year, await nextSequence(tx, facilityId, "RECEIPT", year));
-    const payment = await tx.facility_invoicesPayment.create({
+    const payment = await tx.facilityInvoicePayment.create({
       data: {
         invoiceId: input.invoiceId, facilityId, amount: fromMinor(input.amount), method: input.method,
         reference: input.reference ?? null, receiptNumber, idempotencyKey: input.idempotencyKey ?? null, receivedById: actorId,
       },
     });
     const next = { ...settlement, paid: settlement.paid + input.amount };
-    const invoice = await tx.facility_invoices.update({
+    const invoice = await tx.facilityInvoice.update({
       where: { id: input.invoiceId },
       data: { amountPaid: fromMinor(next.paid), status: settledStatus(next) },
     });
@@ -167,7 +167,7 @@ export function refundPayment(facilityId: string, actorId: string, input: NewRef
     const inv = await lockInvoice(tx, facilityId, input.invoiceId);
 
     if (input.idempotencyKey) {
-      const existing = await tx.facility_invoicesRefund.findUnique({
+      const existing = await tx.facilityInvoiceRefund.findUnique({
         where: { facilityId_idempotencyKey: { facilityId, idempotencyKey: input.idempotencyKey } },
       });
       if (existing) {
@@ -178,22 +178,22 @@ export function refundPayment(facilityId: string, actorId: string, input: NewRef
       }
     }
 
-    const payment = await tx.facility_invoicesPayment.findFirst({ where: { id: input.paymentId, invoiceId: input.invoiceId, facilityId } });
+    const payment = await tx.facilityInvoicePayment.findFirst({ where: { id: input.paymentId, invoiceId: input.invoiceId, facilityId } });
     if (!payment) throw notFound("Payment not found on this invoice");
-    const already = await tx.facility_invoicesRefund.aggregate({ where: { paymentId: payment.id }, _sum: { amount: true } });
+    const already = await tx.facilityInvoiceRefund.aggregate({ where: { paymentId: payment.id }, _sum: { amount: true } });
     const refundable = refundableOnPayment(toMinor(payment.amount), toMinor(already._sum.amount ?? 0));
     if (input.amount > refundable) throw new BillingRuleError("Refund exceeds what this payment still allows", "OVER_REFUND");
 
     const settlement = settlementOf(inv);
     assertCanRefund(inv.status, settlement, input.amount);
-    const refund = await tx.facility_invoicesRefund.create({
+    const refund = await tx.facilityInvoiceRefund.create({
       data: {
         invoiceId: input.invoiceId, paymentId: payment.id, facilityId, amount: fromMinor(input.amount),
         reason: input.reason, idempotencyKey: input.idempotencyKey ?? null, approvedById: actorId,
       },
     });
     const next = { ...settlement, refunded: settlement.refunded + input.amount };
-    const invoice = await tx.facility_invoices.update({
+    const invoice = await tx.facilityInvoice.update({
       where: { id: input.invoiceId },
       data: { amountRefunded: fromMinor(next.refunded), status: settledStatus(next) },
     });
@@ -208,7 +208,7 @@ export function voidInvoice(facilityId: string, actorId: string, invoiceId: stri
     const settlement = settlementOf(inv);
     assertCanVoid(inv.status, settlement);
     const wasIssued = inv.status !== "DRAFT";
-    const voided = await tx.facility_invoices.update({
+    const voided = await tx.facilityInvoice.update({
       where: { id: invoiceId },
       data: { status: "VOID", voidedAt: new Date(), voidedById: actorId, voidReason: reason },
     });
@@ -222,18 +222,18 @@ export function voidInvoice(facilityId: string, actorId: string, invoiceId: stri
  * the stored figures agree. Blueprint Phase 5 exit gate: "reports reconcile to source events".
  */
 export async function reconcileInvoice(facilityId: string, invoiceId: string) {
-  const inv = await prisma.facility_invoices.findFirst({ where: { id: invoiceId, facilityId } });
+  const inv = await prisma.facilityInvoice.findFirst({ where: { id: invoiceId, facilityId } });
   if (!inv) throw notFound("Invoice not found");
   const [payments, refunds, ledgerSum] = await Promise.all([
-    prisma.facility_invoicesPayment.aggregate({ where: { invoiceId }, _sum: { amount: true } }),
-    prisma.facility_invoicesRefund.aggregate({ where: { invoiceId }, _sum: { amount: true } }),
+    prisma.facilityInvoicePayment.aggregate({ where: { invoiceId }, _sum: { amount: true } }),
+    prisma.facilityInvoiceRefund.aggregate({ where: { invoiceId }, _sum: { amount: true } }),
     prisma.facilityLedgerEntry.aggregate({ where: { invoiceId }, _sum: { cashEffect: true } }),
   ]);
   const paid = toMinor(payments._sum.amount ?? 0);
   const refunded = toMinor(refunds._sum.amount ?? 0);
   const ledgerCash = toMinor(ledgerSum._sum.cashEffect ?? 0);
   const stored = settlementOf(inv);
-  const lines = await prisma.facility_invoicesLine.findMany({ where: { invoiceId } });
+  const lines = await prisma.facilityInvoiceLine.findMany({ where: { invoiceId } });
   const lineSum = lines.reduce((sum, l) => sum + toMinor(l.lineTotal), 0);
   const issuedOrLater = inv.status !== "DRAFT" && inv.status !== "VOID";
   const checks = {
@@ -250,8 +250,8 @@ export async function reconcileInvoice(facilityId: string, invoiceId: string) {
 export async function reconcileFacilityCash(facilityId: string, from: Date, to: Date) {
   const [ledgerSum, payments, refunds] = await Promise.all([
     prisma.facilityLedgerEntry.aggregate({ where: { facilityId, createdAt: { gte: from, lt: to } }, _sum: { cashEffect: true } }),
-    prisma.facility_invoicesPayment.aggregate({ where: { facilityId, receivedAt: { gte: from, lt: to } }, _sum: { amount: true } }),
-    prisma.facility_invoicesRefund.aggregate({ where: { facilityId, createdAt: { gte: from, lt: to } }, _sum: { amount: true } }),
+    prisma.facilityInvoicePayment.aggregate({ where: { facilityId, receivedAt: { gte: from, lt: to } }, _sum: { amount: true } }),
+    prisma.facilityInvoiceRefund.aggregate({ where: { facilityId, createdAt: { gte: from, lt: to } }, _sum: { amount: true } }),
   ]);
   const ledgerCash = toMinor(ledgerSum._sum.cashEffect ?? 0);
   const received = toMinor(payments._sum.amount ?? 0);

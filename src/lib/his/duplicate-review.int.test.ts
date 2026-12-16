@@ -30,7 +30,7 @@ describe.skipIf(!url)("master patient index: duplicate review", () => {
   async function flagged() {
     const p = await newPair();
     await prisma.$transaction((tx) => svc.recordDuplicateReviews(tx, facilityA, p.incoming, [{ id: p.existing, score: 0.8234, reasons: ["Same date of birth", "Same phone"] }], registrar));
-    const review = await prisma.patient_duplicate_reviews.findFirstOrThrow({ where: { facilityId: facilityA, patientAId: p.pair[0], patientBId: p.pair[1] } });
+    const review = await prisma.patientDuplicateReview.findFirstOrThrow({ where: { facilityId: facilityA, patientAId: p.pair[0], patientBId: p.pair[1] } });
     return { ...p, review };
   }
 
@@ -51,12 +51,12 @@ describe.skipIf(!url)("master patient index: duplicate review", () => {
     expect(review.reasons).toEqual(["Same date of birth", "Same phone"]);
     expect(review.patientAId < review.patientBId).toBe(true);
     await prisma.$transaction((tx) => svc.recordDuplicateReviews(tx, facilityA, existing, [{ id: incoming, score: 0.9, reasons: ["x"] }], registrar));
-    expect(await prisma.patient_duplicate_reviews.count({ where: { facilityId: facilityA, patientAId: review.patientAId, patientBId: review.patientBId } })).toBe(1);
+    expect(await prisma.patientDuplicateReview.count({ where: { facilityId: facilityA, patientAId: review.patientAId, patientBId: review.patientBId } })).toBe(1);
   });
 
   it("cannot store a pair the wrong way round (database check)", async () => {
     const { pair } = await newPair();
-    await expect(prisma.patient_duplicate_reviews.create({
+    await expect(prisma.patientDuplicateReview.create({
       data: { facilityId: facilityA, patientAId: pair[1], patientBId: pair[0], score: "0.700", reasons: [], detectedById: registrar },
     })).rejects.toThrow();
   });
@@ -66,8 +66,8 @@ describe.skipIf(!url)("master patient index: duplicate review", () => {
     const decided = await svc.decideDuplicateReview(facilityA, review.id, reviewer, { decision: "NOT_DUPLICATE", note: "Different people with the same name" }, { actorMayReviewOwnFlags: false });
     expect(decided).toMatchObject({ status: "NOT_DUPLICATE", decidedById: reviewer, survivorPatientId: null });
     await expect(svc.decideDuplicateReview(facilityA, review.id, reviewer, { decision: "NOT_DUPLICATE" }, { actorMayReviewOwnFlags: false })).rejects.toMatchObject({ status: 409 });
-    await expect(prisma.patient_duplicate_reviews.update({ where: { id: review.id }, data: { status: "PENDING", decidedById: null, decidedAt: null } })).rejects.toThrow();
-    await expect(prisma.patient_duplicate_reviews.delete({ where: { id: review.id } })).rejects.toThrow();
+    await expect(prisma.patientDuplicateReview.update({ where: { id: review.id }, data: { status: "PENDING", decidedById: null, decidedAt: null } })).rejects.toThrow();
+    await expect(prisma.patientDuplicateReview.delete({ where: { id: review.id } })).rejects.toThrow();
   });
 
   it("confirms a duplicate only with a surviving record from the pair and a reason", async () => {
@@ -95,7 +95,7 @@ describe.skipIf(!url)("master patient index: duplicate review", () => {
   it("treats another facility's review as not found, and leaves it undecided", async () => {
     const { review } = await flagged();
     await expect(svc.decideDuplicateReview(facilityB, review.id, reviewer, { decision: "NOT_DUPLICATE" }, { actorMayReviewOwnFlags: false })).rejects.toMatchObject({ status: 404 });
-    expect((await prisma.patient_duplicate_reviews.findUniqueOrThrow({ where: { id: review.id } })).status).toBe("PENDING");
+    expect((await prisma.patientDuplicateReview.findUniqueOrThrow({ where: { id: review.id } })).status).toBe("PENDING");
   });
 
   it("never alters either patient's record", async () => {

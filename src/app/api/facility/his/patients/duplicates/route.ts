@@ -12,7 +12,7 @@ const who = { id: true, caseNumber: true, firstName: true, lastName: true, gende
 export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "REGISTER_PATIENTS", req);
   const { status } = parseQuery(req, querySchema);
-  const reviews = await prisma.patient_duplicate_reviews.findMany({
+  const reviews = await prisma.patientDuplicateReview.findMany({
     where: { facilityId: access.facility.id, status },
     orderBy: { detectedAt: "desc" },
     take: 200,
