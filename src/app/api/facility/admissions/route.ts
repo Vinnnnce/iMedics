@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseQuery } from "@/lib/api";
 import { requireFacilityAccess } from "@/lib/facility-auth";
 import { requireFacilityKind } from "@/lib/modules/access-matrix";
-import { badRequest, conflict } from "@/lib/errors";
+import { badRequest, conflict, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
+import { admissionDepartmentFilter, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const listSchema = z.object({
   status: z.enum(["ACTIVE", "DISCHARGED", "TRANSFERRED", "CANCELLED"]).optional(),
@@ -17,9 +18,10 @@ export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireFacilityAccess(user, "REGISTER_PATIENTS", req);
   await requireFacilityKind(access, ["HOSPITAL"]);
   const { status, limit } = parseQuery(req, listSchema);
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, access.departmentIds ?? null);
 
   const admissions = await prisma.admission.findMany({
-    where: { facilityId: access.facility.id, ...(status ? { status } : {}) },
+    where: { facilityId: access.facility.id, ...admissionDepartmentFilter(departmentWards), ...(status ? { status } : {}) },
     orderBy: [{ admissionDate: "desc" }],
     take: limit,
     select: {
@@ -60,6 +62,17 @@ export const POST = withAuth(null, async (req, { user }) => {
   const access = await requireFacilityAccess(user, "REGISTER_PATIENTS", req);
   await requireFacilityKind(access, ["HOSPITAL"]);
   const data = await parseBody(req, createSchema);
+  const departmentIds = access.departmentIds ?? null;
+  let currentWardId: string | null = null;
+  if (departmentIds !== null) {
+    if (!data.ward) throw badRequest("A ward in your assigned department is required");
+    const ward = await prisma.ward.findFirst({
+      where: { facilityId: access.facility.id, name: data.ward, departmentId: { in: departmentIds } },
+      select: { id: true },
+    });
+    if (!ward) throw notFound("Ward not found");
+    currentWardId = ward.id;
+  }
 
   const patient = await prisma.patient.findFirst({
     where: { id: data.patientId, deletedAt: null },
@@ -98,6 +111,7 @@ export const POST = withAuth(null, async (req, { user }) => {
       patientId: data.patientId,
       facilityId: access.facility.id,
       caseId: careCaseId,
+      currentWardId,
       admittingDoctorId: data.admittingDoctorId ?? null,
       ward: data.ward ?? null,
       bed: data.bed ?? null,

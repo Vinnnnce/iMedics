@@ -5,6 +5,7 @@ import { badRequest } from "@/lib/errors";
 import { requireFacilityAccess } from "@/lib/facility-auth";
 import { createBreakGlassAccess, closeBreakGlassAccess, getStaffMembership } from "@/lib/staff-access";
 import { auth } from "@clerk/nextjs/server";
+import { enforceMfaPolicy } from "@/lib/security/mfa-policy";
 
 const createSchema = z.object({
   patientId: z.string().uuid(),
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
   if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const access = await requireFacilityAccess(user, null, req);
+  await enforceMfaPolicy(user, req);
   const membership = await getStaffMembership(user, access.facility.id);
 
   const parsed = createSchema.safeParse(await req.json());
@@ -42,6 +44,7 @@ export async function DELETE(req: NextRequest) {
   if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const access = await requireFacilityAccess(user, null, req);
+  await enforceMfaPolicy(user, req);
   const membership = await getStaffMembership(user, access.facility.id);
 
   const grantId = new URL(req.url).searchParams.get("id");

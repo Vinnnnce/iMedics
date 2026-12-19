@@ -22,6 +22,7 @@ import type { FacilityPermission } from "@/lib/facility-staff";
 import { resolveFacilityKind, type FacilityKindValue } from "@/lib/modules/access-matrix";
 import { DEFAULT_CALENDAR, type CalendarSettings } from "./periods";
 import type { DashboardKey } from "./types";
+import { activeAppointmentDepartmentIds, effectiveDepartmentAccessLevel, effectiveDepartmentScope } from "@/lib/organization/department-scope";
 
 export interface DashboardRule {
   key: DashboardKey;
@@ -92,9 +93,22 @@ export async function buildScope(input: {
     ? await prisma.facilityStaff.findUnique({ where: { id: input.staffId }, select: { accessLevel: true, departmentIds: true, facilityRole: true, facilityId: true } })
     : null;
   if (staff && staff.facilityId !== input.facility.id) throw forbidden("Membership does not belong to this facility");
-  const accessLevel = staff?.accessLevel ?? "FULL";
-  const departmentRestricted = accessLevel === "DEPARTMENT" || (staff?.facilityRole === "DEPARTMENT_HEAD" && (staff.departmentIds?.length ?? 0) > 0);
-  const departmentIds = departmentRestricted ? [...(staff?.departmentIds ?? [])] : null;
+  const accessLevel = staff
+    ? effectiveDepartmentAccessLevel(staff.facilityRole, staff.accessLevel)
+    : "FULL";
+  const appointmentDepartmentIds = staff?.facilityRole === "DEPARTMENT_HEAD" && staff.accessLevel !== "NONE" && staff.accessLevel !== "LIMITED" && input.staffId
+    ? await activeAppointmentDepartmentIds(input.facility.id, input.staffId!)
+    : [];
+  const departmentIds = staff?.facilityRole === "DEPARTMENT_HEAD"
+    ? effectiveDepartmentScope({
+      role: staff.facilityRole,
+      accessLevel,
+      assignedDepartmentIds: staff.departmentIds ?? [],
+      appointmentDepartmentIds,
+    })
+    : accessLevel === "DEPARTMENT"
+      ? [...new Set(staff?.departmentIds ?? [])]
+      : null;
   const patientLevelAccess = !["LIMITED", "DEPARTMENT", "NONE"].includes(accessLevel) && hasPermission(input.permissions, "VIEW_PATIENT_DOCUMENTS");
   return {
     user: input.user,

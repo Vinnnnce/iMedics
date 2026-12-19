@@ -1,21 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { policyAllows, policyRulesSchema, moduleForPath } from "./policy";
+import { policyAllows, policyRulesSchema, moduleForPath, isServiceWorkspacePath, PLATFORM_STATES, SERVICE_TYPES, serviceResourceForAccountType, serviceResourceForFacilityType, CENTRAL_PATIENT_RECORD_MODULES } from "./policy";
 const context = { accountType: "HOSPITAL", role: "PATIENT", facilityRole: "NURSE", country: "NG", facilityType: "HOSPITAL", facilityId: "10000000-0000-4000-8000-000000000001" };
 const rules = (over = {}) => policyRulesSchema.parse(over);
 describe("central policy evaluator", () => {
+  it("defines the five service workspaces and separate governed services", () => {
+    expect(SERVICE_TYPES).toEqual(["INDIVIDUAL_DOCTOR", "HOSPITAL", "LABORATORY", "DIAGNOSTIC_CENTRE", "PHARMACY", "PATIENT_PORTAL", "CENTRAL_PATIENT_RECORD"]);
+  });
+  it("maps registration account types to service resources", () => {
+    expect(serviceResourceForAccountType("doctor")).toBe("INDIVIDUAL_DOCTOR");
+    expect(serviceResourceForAccountType("diagnostic_centre")).toBe("DIAGNOSTIC_CENTRE");
+    expect(serviceResourceForAccountType("patient")).toBe("PATIENT_PORTAL");
+    expect(serviceResourceForAccountType(null)).toBeNull();
+    expect(serviceResourceForFacilityType("HOSPITAL")).toBe("HOSPITAL");
+    expect(serviceResourceForFacilityType("UNKNOWN")).toBeNull();
+    expect(CENTRAL_PATIENT_RECORD_MODULES).toContain("PRESCRIPTIONS");
+  });
+  it("supports the service availability state catalogue", () => {
+    expect(PLATFORM_STATES).toContain("MAINTENANCE");
+    expect(PLATFORM_STATES).toContain("PILOT");
+    expect(PLATFORM_STATES).toContain("INVITATION_ONLY");
+  });
+  it("requires a valid time zone for scheduled policy windows", () => {
+    expect(rules({ timezone: "Africa/Lagos" }).timezone).toBe("Africa/Lagos");
+    expect(() => rules({ timezone: "Not/A_Timezone" })).toThrow();
+  });
+  it("keeps maintenance read-only and invitation-only access explicitly scoped", () => {
+    expect(policyAllows({ mode: "MAINTENANCE", rules: rules() }, context, "VIEW")).toBe(true);
+    expect(policyAllows({ mode: "MAINTENANCE", rules: rules() }, context, "CREATE")).toBe(false);
+    expect(policyAllows({ mode: "INVITATION_ONLY", rules: rules() }, context, "CREATE")).toBe(false);
+    expect(policyAllows({ mode: "INVITATION_ONLY", rules: rules({ roles: ["PATIENT"] }) }, context, "CREATE")).toBe(true);
+  });
   it("fails closed for malformed policies", () => expect(policyAllows({ mode: "RESTRICTED", rules: { countries: [7] } }, context, "VIEW")).toBe(false));
-  it("denies a disabled feature including platform admins", () => {
-    expect(policyAllows({ mode: "DISABLED", rules: rules() }, context, "VIEW")).toBe(false);
-    expect(policyAllows({ mode: "DISABLED", rules: rules() }, { ...context, role: "ADMIN" }, "VIEW")).toBe(false);
+  it("stops new use when disabled while preserving read-only history, including for platform admins", () => {
+    const policy = { mode: "DISABLED", rules: rules() };
+    for (const action of ["CREATE", "EDIT", "SIGN", "APPROVE"]) expect(policyAllows(policy, context, action)).toBe(false);
+    for (const action of ["VIEW", "DOWNLOAD", "PRINT"]) expect(policyAllows(policy, context, action)).toBe(true);
+    expect(policyAllows(policy, { ...context, role: "ADMIN" }, "CREATE")).toBe(false);
   });
   it("scopes a restriction to the chosen tenant without affecting other facilities", () => {
     const policy = { mode: "DISABLED", rules: rules({ facilityIds: [context.facilityId] }) };
-    expect(policyAllows(policy, context, "VIEW")).toBe(false);
-    expect(policyAllows(policy, { ...context, facilityId: "20000000-0000-4000-8000-000000000002" }, "VIEW")).toBe(true);
+    expect(policyAllows(policy, context, "CREATE")).toBe(false);
+    expect(policyAllows(policy, { ...context, facilityId: "20000000-0000-4000-8000-000000000002" }, "CREATE")).toBe(true);
   });
   it("targets account and facility types", () => {
-    expect(policyAllows({ mode: "DISABLED", rules: rules({ accountTypes: ["PATIENT"] }) }, context, "VIEW")).toBe(true);
-    expect(policyAllows({ mode: "DISABLED", rules: rules({ facilityTypes: ["HOSPITAL"] }) }, context, "VIEW")).toBe(false);
+    expect(policyAllows({ mode: "DISABLED", rules: rules({ accountTypes: ["PATIENT"] }) }, context, "CREATE")).toBe(true);
+    expect(policyAllows({ mode: "DISABLED", rules: rules({ facilityTypes: ["HOSPITAL"] }) }, context, "CREATE")).toBe(false);
   });
   it.each(["CREATE", "EDIT", "SIGN", "APPROVE"])("read only blocks %s", (action) => expect(policyAllows({ mode: "READ_ONLY", rules: rules() }, context, action)).toBe(false));
   it.each(["VIEW", "DOWNLOAD", "PRINT"])("read only permits %s", (action) => expect(policyAllows({ mode: "READ_ONLY", rules: rules() }, context, action)).toBe(true));
@@ -24,11 +53,12 @@ describe("central policy evaluator", () => {
     expect(policyAllows(p, context, "VIEW")).toBe(true);
     for (const action of ["SIGN", "DOWNLOAD", "PRINT"]) expect(policyAllows(p, context, action)).toBe(false);
   });
-  it("uses effective and expiry dates with an exclusive end", () => {
-    const p = { mode: "RESTRICTED", rules: rules({ startsAt: "2026-01-01T00:00:00Z", endsAt: "2026-02-01T00:00:00Z" }) };
-    expect(policyAllows(p, context, "VIEW", new Date("2025-12-31"))).toBe(false);
-    expect(policyAllows(p, context, "VIEW", new Date("2026-01-01"))).toBe(true);
-    expect(policyAllows(p, context, "VIEW", new Date("2026-02-01"))).toBe(false);
+  it("activates scheduled restrictions only within the effective window", () => {
+    const p = { mode: "RESTRICTED", rules: rules({ startsAt: "2026-01-01T00:00:00Z", endsAt: "2026-02-01T00:00:00Z", deniedActions: ["VIEW"] }) };
+    expect(policyAllows(p, context, "VIEW", new Date("2025-12-31"))).toBe(true);
+    expect(policyAllows(p, context, "VIEW", new Date("2026-01-01"))).toBe(false);
+    expect(policyAllows(p, context, "VIEW", new Date("2026-02-01"))).toBe(true);
+    expect(policyAllows(p, context, "VIEW", new Date("2026-01-15"))).toBe(false);
   });
   it("does not manufacture a subscription entitlement", () => expect(policyAllows({ mode: "RESTRICTED", rules: rules({ subscriptionPlans: [context.facilityId] }) }, context, "VIEW")).toBe(false));
   it("allows specifically authorized facility roles but denies other roles", () => {
@@ -48,4 +78,11 @@ describe("central policy evaluator", () => {
     ["/lab/organization?facilityId=x", "DEPARTMENTS"],
     ["/api/admin/control", null],
   ])("maps %s to its centrally controlled module", (path, module) => expect(moduleForPath(path)).toBe(module));
+  it.each([
+    ["/api/facility/his/admissions", true],
+    ["/doctor/schedule", true],
+    ["/api/patient/reminders", true],
+    ["/super-admin/modules", false],
+    ["/api/admin/control", false],
+  ])("recognizes service workspace path %s", (path, expected) => expect(isServiceWorkspacePath(path)).toBe(expected));
 });

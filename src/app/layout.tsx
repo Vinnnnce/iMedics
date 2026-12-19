@@ -13,9 +13,9 @@ import { getNavMe } from "@/lib/me";
 import { CookiePreferences } from "@/components/legal/cookie-preferences";
 import { PolicyConsentNotice } from "@/components/legal/policy-consent-notice";
 import { headers } from "next/headers";
-import { moduleForPath } from "@/lib/platform/policy";
+import { isServiceWorkspacePath, moduleForPath } from "@/lib/platform/policy";
 import { getCurrentUser } from "@/lib/auth";
-import { assertPlatformPolicy } from "@/lib/platform/access";
+import { assertPlatformPolicy, assertServicePolicy } from "@/lib/platform/access";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const inter = Inter({
@@ -40,12 +40,16 @@ export const viewport: Viewport = { colorScheme: "light" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const me = await getNavMe();
-  const requestedModule = moduleForPath((await headers()).get("x-medic-page-path") ?? "");
+  const pagePath = (await headers()).get("x-medic-page-path") ?? "";
+  const requestedModule = moduleForPath(pagePath);
   let restricted = false;
-  if (requestedModule) {
+  if (requestedModule || isServiceWorkspacePath(pagePath)) {
     const user = await getCurrentUser();
     if (user) {
-      try { await assertPlatformPolicy(user, "FEATURE", requestedModule, "VIEW", me?.facility?.id); }
+      try {
+        await assertServicePolicy(user, "VIEW", me?.facility?.id);
+        if (requestedModule) await assertPlatformPolicy(user, "FEATURE", requestedModule, "VIEW", me?.facility?.id);
+      }
       catch (error) {
         if (!(error instanceof Error) || !("status" in error) || error.status !== 403) throw error;
         restricted = true;

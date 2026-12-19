@@ -48,6 +48,13 @@ describe("facility role permissions", () => {
     expect(roleHasPermission("ACCOUNTANT", "MANAGE_SERVICES")).toBe(false);
   });
 
+  it("limits patient data request handling to records administrators", () => {
+    expect(roleHasPermission("FACILITY_MANAGER", "MANAGE_PATIENT_DATA_REQUESTS")).toBe(true);
+    expect(roleHasPermission("MEDICAL_RECORDS_OFFICER", "MANAGE_PATIENT_DATA_REQUESTS")).toBe(true);
+    expect(roleHasPermission("DOCTOR", "MANAGE_PATIENT_DATA_REQUESTS")).toBe(false);
+    expect(roleHasPermission("RECEPTIONIST", "MANAGE_PATIENT_DATA_REQUESTS")).toBe(false);
+  });
+
   it("generates unique, URL-safe invite tokens", () => {
     const a = generateInviteToken();
     const b = generateInviteToken();

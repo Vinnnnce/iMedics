@@ -7,6 +7,7 @@ import { requireFacilityKind } from "@/lib/modules/access-matrix";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { canTransition, detectConflicts, loadOverlapCandidates, safetyBlockers, OPERATION_STATUS_LABEL } from "@/lib/theatre/scheduling";
+import { assertDepartmentInScope } from "@/lib/organization/department-scope";
 
 const patchSchema = z.object({
   status: z.enum(["SCHEDULED", "CONFIRMED", "PATIENT_PREP", "IN_THEATRE", "IN_PROGRESS", "COMPLETED", "POSTOP_RECOVERY", "CANCELLED", "POSTPONED"]).optional(),
@@ -31,9 +32,9 @@ const patchSchema = z.object({
   overrideReason: z.string().trim().min(5).max(500).optional(),
 });
 
-async function requireOperation(id: string, facilityId: string) {
+async function requireOperation(id: string, facilityId: string, departmentIds: string[] | null) {
   const operation = await prisma.operation.findFirst({
-    where: { id, facilityId },
+    where: { id, facilityId, ...(departmentIds !== null ? { departmentId: { in: departmentIds } } : {}) },
     include: { team: true },
   });
   if (!operation) throw notFound("Operation not found");
@@ -46,7 +47,11 @@ export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) 
   await requireFacilityKind(access, ["HOSPITAL"]);
   const id = parseId((await params).id);
   const operation = await prisma.operation.findFirst({
-    where: { id, facilityId: access.facility.id },
+    where: {
+      id,
+      facilityId: access.facility.id,
+      ...(access.departmentIds !== null ? { departmentId: { in: access.departmentIds } } : {}),
+    },
     include: {
       patient: { select: { id: true, caseNumber: true, firstName: true, lastName: true, gender: true, dateOfBirth: true, bloodGroup: true, genotype: true } },
       admission: { select: { id: true, ward: true, bed: true, status: true, currentWard: { select: { name: true } }, currentBed: { select: { label: true } } } },
@@ -65,7 +70,7 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   await requireFacilityKind(access, ["HOSPITAL"]);
   const id = parseId((await params).id);
   const data = await parseBody(req, patchSchema);
-  const operation = await requireOperation(id, access.facility.id);
+  const operation = await requireOperation(id, access.facility.id, access.departmentIds);
 
   const now = new Date();
   const update: Record<string, unknown> = {};
@@ -80,8 +85,9 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
     if (["COMPLETED", "CANCELLED"].includes(operation.status)) throw conflict("A finished operation cannot be rescheduled");
     const theatreId = data.theatreId === undefined ? operation.theatreId : data.theatreId;
     if (theatreId) {
-      const theatre = await prisma.operationTheatre.findFirst({ where: { id: theatreId, facilityId: access.facility.id, active: true }, select: { id: true } });
+      const theatre = await prisma.operationTheatre.findFirst({ where: { id: theatreId, facilityId: access.facility.id, active: true }, select: { id: true, departmentId: true } });
       if (!theatre) throw badRequest("That theatre is not available at your facility");
+      assertDepartmentInScope(access.departmentIds, theatre.departmentId);
     }
     const candidates = await loadOverlapCandidates(access.facility.id, nextStart, nextEnd);
     const conflicts = detectConflicts({

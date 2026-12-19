@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { requirePageRole } from "@/lib/guards";
 import { requireSectionPage } from "@/lib/superadmin/access";
-import { MODULES } from "@/lib/platform/policy";
+import { MODULES, SERVICE_TYPES, SERVICE_WORKFLOWS } from "@/lib/platform/policy";
 import { latestPolicies } from "@/lib/superadmin/policy-view";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +25,17 @@ export default async function ModuleControlPage() {
         <Link href="/admin/control" className="inline-flex items-center gap-1 rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background">Open master control <ArrowRight className="size-3.5" /></Link>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {SERVICE_TYPES.map((service) => (
+          <div key={service} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">{human(service)}</span>
+              <Badge variant={modeFor(service) === "ENABLED" ? "default" : modeFor(service) === "DISABLED" ? "destructive" : "secondary"}>{human(modeFor(service))}</Badge>
+            </div>
+            {service in SERVICE_WORKFLOWS && (
+              <p className="text-xs text-muted-foreground">{SERVICE_WORKFLOWS[service as keyof typeof SERVICE_WORKFLOWS].join(", ")}</p>
+            )}
+          </div>
+        ))}
         {MODULES.map((m) => (
           <div key={m} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border bg-card p-3">
             <span className="flex min-w-0 items-center gap-2 text-sm font-medium"><Blocks className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{human(m)}</span></span>

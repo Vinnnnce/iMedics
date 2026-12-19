@@ -7,6 +7,11 @@ import { Prisma } from "@prisma/client";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { checkAssignment } from "@/lib/his/staffing";
+import {
+  admissionDepartmentFilter,
+  assertWardInDepartmentScope,
+  wardsInDepartmentScope,
+} from "@/lib/organization/department-scope";
 
 const schema = z.object({
   shiftId: z.string().uuid(),
@@ -20,15 +25,22 @@ const schema = z.object({
 export const POST = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "MANAGE_ENCOUNTERS", req, ["HOSPITAL"]);
   const body = await parseBody(req, schema);
+  const departmentIds = access.departmentIds ?? null;
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, departmentIds);
+  const admissionScope = admissionDepartmentFilter(departmentWards);
   const [shift, admission] = await Promise.all([
     prisma.nurseShift.findFirst({
       where: { id: body.shiftId, facilityId: access.facility.id },
       include: { staff: { select: { id: true, status: true, facilityRole: true, credentials: { select: { type: true, verificationStatus: true, expiryDate: true } } } } },
     }),
-    prisma.admission.findFirst({ where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE" }, select: { id: true, currentBedId: true, currentWardId: true } }),
+    prisma.admission.findFirst({
+      where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE", ...admissionScope },
+      select: { id: true, currentBedId: true, currentWardId: true },
+    }),
   ]);
   if (!shift) throw notFound("Shift not found");
   if (!admission) throw notFound("Active admission not found");
+  await assertWardInDepartmentScope(access.facility.id, departmentIds, shift.wardId);
 
   const [existing, policy] = await Promise.all([
     prisma.nurseAssignment.findMany({ where: { shiftId: shift.id, status: "ACTIVE" }, select: { admissionId: true, acuity: true } }),

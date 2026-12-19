@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { badRequest, forbidden, notFound } from "@/lib/errors";
 import type { User } from "@prisma/client";
+import { activeAppointmentDepartmentIds, effectiveDepartmentAccessLevel, effectiveDepartmentScope } from "@/lib/organization/department-scope";
 
 /**
  * Patient-level access control for facility staff.
@@ -104,6 +105,7 @@ export async function getStaffMembership(
     select: {
       id: true,
       accessLevel: true,
+      facilityRole: true,
       departmentIds: true,
       accessStartsAt: true,
       accessExpiresAt: true,
@@ -119,12 +121,21 @@ export async function getStaffMembership(
   const accessLevel = isStaffAccessLevel(membership.accessLevel)
     ? membership.accessLevel
     : "NONE";
+  const appointmentDepartmentIds = membership.facilityRole === "DEPARTMENT_HEAD" && accessLevel !== "NONE" && accessLevel !== "LIMITED"
+    ? await activeAppointmentDepartmentIds(facilityId, membership.id, now)
+    : [];
+  const departmentIds = effectiveDepartmentScope({
+    role: membership.facilityRole,
+    accessLevel,
+    assignedDepartmentIds: membership.departmentIds ?? [],
+    appointmentDepartmentIds,
+  });
 
   return {
     staffId: membership.id,
     facilityId,
-    accessLevel,
-    departmentIds: membership.departmentIds ?? [],
+    accessLevel: effectiveDepartmentAccessLevel(membership.facilityRole, accessLevel),
+    departmentIds: departmentIds ?? [],
   };
 }
 

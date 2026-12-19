@@ -13,6 +13,8 @@ vi.mock("@/lib/his/audit", () => ({ auditHis: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    admission: { findMany: vi.fn(), findFirst: vi.fn() },
+    ward: { findMany: vi.fn(), findFirst: vi.fn() },
     patient: { findMany: vi.fn() },
     nursingObservation: { findMany: vi.fn(), create: vi.fn() },
     nursingTask: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
@@ -127,6 +129,35 @@ describe("care tasks", () => {
     expect(res.status).toBe(200);
     const where = vi.mocked(prisma.nursingTask.findMany).mock.calls[0]![0]!.where;
     expect(where).toMatchObject({ facilityId: "hospital-a" });
+  });
+
+  it("limits the ward worklist to patients currently admitted in assigned departments", async () => {
+    vi.mocked(requireHisAccess).mockResolvedValue({
+      facility: { id: "hospital-a" },
+      user: { id: "nurse-1", role: "NURSE" },
+      permissions: ["VIEW_PATIENT_DOCUMENTS"],
+      departmentIds: ["department-a"],
+    } as never);
+    vi.mocked(prisma.ward.findMany).mockResolvedValue([{ id: "ward-a", name: "Medical Ward" }] as never);
+    vi.mocked(prisma.admission.findMany).mockResolvedValue([{ patientId: PATIENT }] as never);
+    vi.mocked(prisma.nursingTask.findMany).mockResolvedValue([] as never);
+
+    const res = await listTasks(new NextRequest("http://localhost:3000/api/facility/his/nursing/tasks"), { user: { id: "nurse-1", role: "NURSE" }, params: Promise.resolve({}) } as never);
+
+    expect(res.status).toBe(200);
+    expect(prisma.admission.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        facilityId: "hospital-a",
+        status: "ACTIVE",
+        OR: [
+          { currentWardId: { in: ["ward-a"] } },
+          { currentWardId: null, ward: { in: ["Medical Ward"] } },
+        ],
+      }),
+    }));
+    expect(prisma.nursingTask.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ patientId: { in: [PATIENT] } }),
+    }));
   });
 });
 

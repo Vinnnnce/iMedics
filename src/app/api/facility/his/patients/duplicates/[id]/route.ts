@@ -10,8 +10,9 @@ const bodySchema = z.discriminatedUnion("decision", [
   z.object({ decision: z.literal("CONFIRMED_DUPLICATE"), survivorPatientId: z.string().uuid(), note: z.string().trim().min(10).max(500) }),
 ]);
 
-// POST /api/facility/his/patients/duplicates/[id] — decide one reviewed pair. Decisions are final.
-// This records the decision only; it never merges or edits either patient's clinical records.
+// POST /api/facility/his/patients/duplicates/[id] — decide one reviewed pair.
+// Confirmed duplicates reassign core clinical relations to the surviving patient,
+// soft-delete the duplicate, and retain the review as immutable provenance.
 export const POST = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const access = await requireHisAccess(user, "REGISTER_PATIENTS", req);
   const id = parseId((await params).id);

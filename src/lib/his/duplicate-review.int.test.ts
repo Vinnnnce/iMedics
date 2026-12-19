@@ -4,8 +4,8 @@ import type { PrismaClient } from "@prisma/client";
 
 /**
  * Governed duplicate review against real PostgreSQL: pairs are unique and ordered, decisions are final
- * and attributable (database-enforced), facilities cannot decide each other's reviews, and nothing in a
- * decision touches either patient's records.
+ * and attributable (database-enforced), facilities cannot decide each other's reviews, and confirmed
+ * duplicates reassign core clinical relations to the surviving record while retaining provenance.
  *
  * Skipped unless HIS_TEST_DATABASE_URL points at a migrated, disposable database.
  */
@@ -98,10 +98,14 @@ describe.skipIf(!url)("master patient index: duplicate review", () => {
     expect((await prisma.patientDuplicateReview.findUniqueOrThrow({ where: { id: review.id } })).status).toBe("PENDING");
   });
 
-  it("never alters either patient's record", async () => {
+  it("merges a confirmed duplicate and soft-deletes only the duplicate record", async () => {
     const { review, pair } = await flagged();
     const before = JSON.stringify(await prisma.patient.findMany({ where: { id: { in: [...pair] } }, orderBy: { id: "asc" } }));
     await svc.decideDuplicateReview(facilityA, review.id, reviewer, { decision: "CONFIRMED_DUPLICATE", survivorPatientId: pair[1], note: "Confirmed against national ID" }, { actorMayReviewOwnFlags: false });
-    expect(JSON.stringify(await prisma.patient.findMany({ where: { id: { in: [...pair] } }, orderBy: { id: "asc" } }))).toBe(before);
+    const after = await prisma.patient.findMany({ where: { id: { in: [...pair] } }, orderBy: { id: "asc" } });
+    expect(after.length).toBe(2);
+    expect(after.find((p) => p.id === pair[0])?.deletedAt).not.toBeNull();
+    expect(after.find((p) => p.id === pair[1])?.mergedIntoPatientId).toBeNull();
+    expect(JSON.stringify(after)).not.toBe(before);
   });
 });

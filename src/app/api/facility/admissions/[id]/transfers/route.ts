@@ -7,6 +7,7 @@ import { requireFacilityKind } from "@/lib/modules/access-matrix";
 import { assertAdmissionTransfer } from "@/lib/modules/workflows";
 import { badRequest, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
+import { admissionDepartmentFilter, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const transferSchema = z
   .object({
@@ -27,9 +28,11 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   await requireFacilityKind(access, ["HOSPITAL"]);
   const id = parseId((await params).id);
   const data = await parseBody(req, transferSchema);
+  const departmentIds = access.departmentIds ?? null;
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, departmentIds);
 
   const admission = await prisma.admission.findFirst({
-    where: { id, facilityId: access.facility.id },
+    where: { id, facilityId: access.facility.id, ...admissionDepartmentFilter(departmentWards) },
     select: { id: true, status: true, ward: true },
   });
   if (!admission) throw notFound("Admission not found");
@@ -37,6 +40,13 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   // Internal ward transfer: the episode stays ACTIVE, history is preserved.
   if (data.toWard) {
     assertAdmissionTransfer(admission.status, data.reason ?? "Ward transfer");
+    const targetWard = departmentIds !== null
+      ? await prisma.ward.findFirst({
+        where: { facilityId: access.facility.id, name: data.toWard, departmentId: { in: departmentIds } },
+        select: { id: true },
+      })
+      : null;
+    if (departmentIds !== null && !targetWard) throw notFound("Ward not found");
     const transfer = await prisma.$transaction(async (tx) => {
       const t = await tx.wardTransfer.create({
         data: {
@@ -49,7 +59,10 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
         },
         select: { id: true },
       });
-      await tx.admission.update({ where: { id }, data: { ward: data.toWard } });
+      await tx.admission.update({
+        where: { id },
+        data: { ward: data.toWard, ...(targetWard ? { currentWardId: targetWard.id } : {}) },
+      });
       return t;
     });
 

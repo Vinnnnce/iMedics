@@ -5,6 +5,7 @@ import { withAuth, parseBody, parseId } from "@/lib/api";
 import { badRequest, conflict, notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { assertDepartmentInScope } from "@/lib/organization/department-scope";
 
 const patchSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -31,7 +32,9 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   const id = parseId((await params).id);
   const ward = await prisma.ward.findFirst({ where: { id, facilityId: access.facility.id } });
   if (!ward) throw notFound("Ward not found");
+  assertDepartmentInScope(access.departmentIds ?? null, ward.departmentId);
   const body = await parseBody(req, patchSchema);
+  if (body.departmentId !== undefined) assertDepartmentInScope(access.departmentIds ?? null, body.departmentId);
   if (body.status && body.status !== "ACTIVE") {
     if (!body.statusReason) throw badRequest("A reason is required to close a ward or mark it for maintenance");
     const occupied = await prisma.bed.count({ where: { wardId: id, status: { in: ["OCCUPIED", "RESERVED"] } } });
@@ -79,6 +82,7 @@ export const DELETE = withAuth<{ id: string }>(null, async (req, { user, params 
     include: { beds: { where: { status: { in: ["OCCUPIED", "RESERVED"] } }, select: { id: true } } },
   });
   if (!ward) throw notFound("Ward not found");
+  assertDepartmentInScope(access.departmentIds ?? null, ward.departmentId);
   if (ward.beds.length > 0) {
     throw conflict("Cannot delete a ward with occupied or reserved beds");
   }
@@ -99,8 +103,9 @@ const bedSchema = z.object({
 export const POST = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const access = await requireHisAccess(user, "MANAGE_ENCOUNTERS", req, ["HOSPITAL"]);
   const id = parseId((await params).id);
-  const ward = await prisma.ward.findFirst({ where: { id, facilityId: access.facility.id }, select: { id: true, name: true } });
+  const ward = await prisma.ward.findFirst({ where: { id, facilityId: access.facility.id }, select: { id: true, name: true, departmentId: true } });
   if (!ward) throw notFound("Ward not found");
+  assertDepartmentInScope(access.departmentIds ?? null, ward.departmentId);
   const body = await parseBody(req, bedSchema);
   if (new Set(body.labels).size !== body.labels.length) throw badRequest("Bed labels must be unique");
 

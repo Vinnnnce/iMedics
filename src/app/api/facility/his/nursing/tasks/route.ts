@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
+import { notFound } from "@/lib/errors";
 import { assertPatientLinked, requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { admissionDepartmentFilter, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const createSchema = z.object({
   patientId: z.string().uuid(),
@@ -24,9 +26,22 @@ export const GET = withAuth(null, async (req, { user }) => {
   const status = params.get("status") ?? undefined;
   const mine = params.get("mine") === "1";
   if (patientId) await assertPatientLinked(access.facility.id, patientId);
+  const departmentIds = access.departmentIds ?? null;
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, departmentIds);
+  const departmentPatientIds = departmentWards === null
+    ? null
+    : [...new Set((await prisma.admission.findMany({
+      where: {
+        facilityId: access.facility.id,
+        status: "ACTIVE",
+        ...admissionDepartmentFilter(departmentWards),
+      },
+      select: { patientId: true },
+    })).map((admission) => admission.patientId))];
   const tasks = await prisma.nursingTask.findMany({
     where: {
       facilityId: access.facility.id,
+      ...(departmentPatientIds !== null ? { patientId: { in: departmentPatientIds } } : {}),
       ...(patientId ? { patientId } : {}),
       ...(status ? { status } : {}),
       ...(mine ? { assignedToId: user.id } : {}),
@@ -52,6 +67,20 @@ export const POST = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "RECORD_NURSING", req, ["HOSPITAL"]);
   const body = await parseBody(req, createSchema);
   await assertPatientLinked(access.facility.id, body.patientId);
+  const departmentIds = access.departmentIds ?? null;
+  if (body.admissionId && departmentIds !== null) {
+    const departmentWards = await wardsInDepartmentScope(access.facility.id, departmentIds);
+    const admission = await prisma.admission.findFirst({
+      where: {
+        id: body.admissionId,
+        facilityId: access.facility.id,
+        patientId: body.patientId,
+        ...admissionDepartmentFilter(departmentWards),
+      },
+      select: { id: true },
+    });
+    if (!admission) throw notFound("Admission not found");
+  }
   const dueAt = body.dueAt ? new Date(body.dueAt) : null;
   if (dueAt && Number.isNaN(dueAt.getTime())) {
     return NextResponse.json({ error: "The due date is not valid" }, { status: 400 });

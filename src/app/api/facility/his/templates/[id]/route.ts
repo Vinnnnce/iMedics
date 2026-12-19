@@ -7,6 +7,7 @@ import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { catalogueEntry } from "@/lib/his/catalogue";
 import { carryLocks, lockedViolations, parseDefinition } from "@/lib/his/template-schema";
+import { assertDepartmentNamesInScope } from "@/lib/organization/department-scope";
 
 const saveSchema = z.object({
   name: z.string().trim().min(2).max(200).optional(),
@@ -37,6 +38,7 @@ async function loadTemplate(facilityId: string, id: string) {
 export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const access = await requireHisAccess(user, "MANAGE_DOCUMENT_TEMPLATES", req);
   const template = await loadTemplate(access.facility.id, parseId((await params).id));
+  await assertDepartmentNamesInScope(access.facility.id, access.departmentIds, template.departments);
   return NextResponse.json({ template, source: template.sourceCode ? catalogueEntry(template.sourceCode) ?? null : null });
 });
 
@@ -46,6 +48,7 @@ export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) 
 export const PUT = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const access = await requireHisAccess(user, "MANAGE_DOCUMENT_TEMPLATES", req);
   const template = await loadTemplate(access.facility.id, parseId((await params).id));
+  await assertDepartmentNamesInScope(access.facility.id, access.departmentIds, template.departments);
   const body = await parseBody(req, saveSchema);
   const draft = template.versions[0];
   if (!draft || draft.status !== "DRAFT") throw conflict("Only a draft version can be edited — create a new version first");

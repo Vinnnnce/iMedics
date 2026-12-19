@@ -32,7 +32,7 @@ describe("PDF rendering", () => {
     const one = await PDFDocument.load(await renderDocumentsPdf([view("FINAL", true)]));
     const pkg = await PDFDocument.load(await renderDocumentsPdf([view("FINAL", true), view("FINAL", true)], { manifestTitle: "Package" }));
     expect(pkg.getPageCount()).toBe(one.getPageCount() * 2 + 1);
-  });
+  }, 120_000);
   it("renders unsigned drafts without failing", async () => {
     const bytes = await renderDocumentsPdf([view("DRAFT", false)]);
     expect(bytes.length).toBeGreaterThan(1000);

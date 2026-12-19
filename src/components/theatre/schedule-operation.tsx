@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { api, inputClass, textareaClass } from "@/components/his/use-api";
 
 interface Options {
+  departmentScoped: boolean;
   theatres: { id: string; name: string; status: string; departmentId: string | null }[];
   departments: { id: string; name: string; parentId: string | null }[];
   staff: { id: string; fullName: string; facilityRole: string; specialty: string | null; professionalTitle: string | null; surgical: boolean }[];
@@ -67,7 +68,8 @@ export function ScheduleOperation() {
   }, [open, options]);
 
   const selectedPatient = options?.patients.find((p) => p.patientId === patientId);
-  const parentDepartments = options?.departments.filter((d) => !d.parentId) ?? [];
+  const departmentIds = new Set(options?.departments.map((d) => d.id) ?? []);
+  const parentDepartments = options?.departments.filter((d) => !d.parentId || !departmentIds.has(d.parentId)) ?? [];
   const subdepartments = options?.departments.filter((d) => d.parentId === departmentId) ?? [];
 
   const payload = () => {
@@ -110,6 +112,7 @@ export function ScheduleOperation() {
       const res = await api<{ conflicts: Conflict[]; requiresOverride: boolean }>("/api/facility/operations/conflicts", {
         body: {
           theatreId: theatreId || null,
+          departmentId: departmentId || null,
           scheduledStart: new Date(form.scheduledStart).toISOString(),
           expectedMinutes: Number(form.expectedMinutes),
           staffIds: Object.values(team).filter(Boolean),
@@ -176,7 +179,7 @@ export function ScheduleOperation() {
         <label className="text-xs">Operation name<input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
         <label className="text-xs">Urgency<select className={inputClass} value={form.urgency} onChange={(e) => set("urgency", e.target.value)}><option>ELECTIVE</option><option>EMERGENCY</option></select></label>
         <label className="text-xs">Classification<select className={inputClass} value={form.classification} onChange={(e) => set("classification", e.target.value)}><option>MINOR</option><option>INTERMEDIATE</option><option>MAJOR</option><option>MAJOR_PLUS</option></select></label>
-        <label className="text-xs">Department<select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setSubdepartmentId(""); }}><option value="">Unassigned</option>{parentDepartments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+        <label className="text-xs">Department<select className={inputClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setSubdepartmentId(""); }}>{!options?.departmentScoped && <option value="">Unassigned</option>}{parentDepartments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label className="text-xs">Subdepartment<select className={inputClass} value={subdepartmentId} onChange={(e) => setSubdepartmentId(e.target.value)} disabled={!subdepartments.length}><option value="">None</option>{subdepartments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label className="text-xs">Theatre<select className={inputClass} value={theatreId} onChange={(e) => setTheatreId(e.target.value)}><option value="">Assign later</option>{options?.theatres.map((t) => <option key={t.id} value={t.id} disabled={t.status === "MAINTENANCE"}>{t.name}{t.status !== "AVAILABLE" ? ` (${t.status.toLowerCase()})` : ""}</option>)}</select></label>
         <label className="text-xs">Date and start time<input type="datetime-local" className={inputClass} value={form.scheduledStart} onChange={(e) => set("scheduledStart", e.target.value)} /></label>

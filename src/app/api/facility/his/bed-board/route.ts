@@ -3,6 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/api";
 import { requireHisAccess } from "@/lib/his/access";
 import { averageLengthOfStayDays, occupancy } from "@/lib/his/beds";
+import {
+  admissionDepartmentFilter,
+  assertDepartmentInScope,
+  assertWardInDepartmentScope,
+} from "@/lib/organization/department-scope";
 
 // GET /api/facility/his/bed-board?departmentId=&wardId=&status=&acuity=
 // Live ward map: wards, beds, current occupant, and occupancy / length-of-stay / turnover. Scoped to the caller's hospital.
@@ -12,10 +17,17 @@ export const GET = withAuth(null, async (req, { user }) => {
   const departmentId = url.searchParams.get("departmentId") ?? undefined;
   const wardId = url.searchParams.get("wardId") ?? undefined;
   const status = url.searchParams.get("status") ?? undefined;
+  const departmentIds = access.departmentIds ?? null;
+  assertDepartmentInScope(departmentIds, departmentId);
+  await assertWardInDepartmentScope(access.facility.id, departmentIds, wardId);
   const since = new Date(Date.now() - 30 * 86_400_000);
 
   const wards = await prisma.ward.findMany({
-    where: { facilityId: access.facility.id, ...(departmentId ? { departmentId } : {}), ...(wardId ? { id: wardId } : {}) },
+    where: {
+      facilityId: access.facility.id,
+      ...(departmentId ? { departmentId } : departmentIds !== null ? { departmentId: { in: departmentIds } } : {}),
+      ...(wardId ? { id: wardId } : {}),
+    },
     orderBy: { name: "asc" },
     select: {
       id: true, name: true, code: true, departmentId: true, wardType: true, specialty: true, status: true, isolationCapable: true, genderPolicy: true,
@@ -28,11 +40,31 @@ export const GET = withAuth(null, async (req, { user }) => {
       },
     },
   });
+  const wardIds = wards.map((ward) => ward.id);
+  const bedIds = wards.flatMap((ward) => ward.beds.map((bed) => bed.id));
+  const admissionScope = admissionDepartmentFilter(departmentIds === null ? null : wards);
   const [stays, turnovers, delayed] = await Promise.all([
-    prisma.admission.findMany({ where: { facilityId: access.facility.id, admissionDate: { gte: since } }, select: { admissionDate: true, dischargedAt: true } }),
-    prisma.bedEvent.count({ where: { facilityId: access.facility.id, action: "MARK_CLEANED", createdAt: { gte: since } } }),
+    prisma.admission.findMany({
+      where: { facilityId: access.facility.id, ...admissionScope, admissionDate: { gte: since } },
+      select: { admissionDate: true, dischargedAt: true },
+    }),
+    prisma.bedEvent.count({
+      where: {
+        facilityId: access.facility.id,
+        action: "MARK_CLEANED",
+        createdAt: { gte: since },
+        ...(departmentIds !== null ? { bedId: { in: bedIds } } : {}),
+      },
+    }),
     // Delayed discharge proxy: beds still CLEANING for more than 4 hours.
-    prisma.bed.count({ where: { facilityId: access.facility.id, status: "CLEANING", updatedAt: { lt: new Date(Date.now() - 4 * 3_600_000) } } }),
+    prisma.bed.count({
+      where: {
+        facilityId: access.facility.id,
+        status: "CLEANING",
+        updatedAt: { lt: new Date(Date.now() - 4 * 3_600_000) },
+        ...(departmentIds !== null ? { wardId: { in: wardIds } } : {}),
+      },
+    }),
   ]);
 
   const board = wards.map((ward) => {

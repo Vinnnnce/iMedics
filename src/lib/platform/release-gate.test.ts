@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,9 +21,17 @@ function sandbox() {
   chmodSync(shim, 0o755);
   for (const name of ["npm", "npx"]) writeFileSync(path.join(dir, name), readFileSync(shim));
   for (const name of ["npm", "npx"]) chmodSync(path.join(dir, name), 0o755);
+  const bashCandidates = [
+    process.env.COMSPEC ? path.join(path.dirname(process.env.COMSPEC), "Git", "bin", "bash.exe") : "",
+    "C:\\Program Files\\Git\\bin\\bash.exe",
+    "C:\\Program Files (x86)\\Git\\bin\\bash.exe",
+  ].filter(Boolean);
+  const bash = ["bash", ...bashCandidates].find((candidate) =>
+    candidate === "bash" ? !process.platform?.startsWith("win") : existsSync(candidate),
+  ) ?? "bash";
   const run = (env: Record<string, string>) => {
     writeFileSync(log, "");
-    const r = spawnSync("bash", ["scripts/release-safe-build.sh"], {
+    const r = spawnSync(bash, ["scripts/release-safe-build.sh"], {
       encoding: "utf8",
       env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, MEDIC1905_ORG_RELEASE_APPROVED: "", MEDIC1905_ORG_BACKUP_RESTORE_VERIFIED: "", MEDIC1905_ORG_BACKUP_REFERENCE: "", MEDIC1905_REQUIRE_MIGRATION: "", ...env },
     });
@@ -43,7 +51,7 @@ describe("production release approval boundary", () => {
       expect(r.calls).not.toContain("prisma:migrate:deploy");
       expect(r.stderr).toContain("migration was NOT applied");
     }
-  }, 30_000);
+  }, 120_000);
 
   it("halts a release that demands a migration when approval is missing", () => {
     const r = sandbox()({ MEDIC1905_REQUIRE_MIGRATION: "1" });

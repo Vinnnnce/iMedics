@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AccountType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
-import { badRequest, conflict } from "@/lib/errors";
+import { badRequest, conflict, forbidden } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { generateCaseNumber } from "@/lib/case-number";
 import { POLICY_RELEASE, policyCanBeAccepted } from "@/lib/legal/release";
@@ -14,6 +14,7 @@ import {
   publicProfileImageUrl,
   verifyFinalProfileImage,
 } from "@/lib/profile-images";
+import { policyAllows, serviceResourceForAccountType } from "@/lib/platform/policy";
 
 const TERMS_VERSION = POLICY_RELEASE.version;
 
@@ -112,6 +113,22 @@ export const POST = withAuth(
 
     const accountType = ACCOUNT_TYPES[data.accountType];
     const isPatient = accountType === "PATIENT";
+    const serviceResource = serviceResourceForAccountType(data.accountType);
+    if (!serviceResource) throw badRequest("Unsupported account type");
+    const servicePolicies = await prisma.platformPolicy?.findMany?.({
+      where: { kind: "FEATURE", resource: { in: [serviceResource, "*"] } },
+      orderBy: { revision: "desc" },
+      distinct: ["key"],
+    }) ?? [];
+    const registrationContext = {
+      accountType,
+      role: user.role,
+      country: data.country,
+      facilityType: accountType === "PATIENT" || accountType === "DOCTOR" ? null : accountType,
+    };
+    if (servicePolicies.some((policy) => !policyAllows(policy, registrationContext, "CREATE"))) {
+      throw forbidden("Registration for this service is currently unavailable");
+    }
     const gender = data.gender.toUpperCase() as "MALE" | "FEMALE" | "OTHER";
     const name = [data.firstName, data.lastName].join(" ");
 

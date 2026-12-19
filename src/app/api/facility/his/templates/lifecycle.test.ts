@@ -8,7 +8,7 @@ vi.mock("@/lib/his/access", () => ({ requireHisAccess: vi.fn(), hasPermission: (
 vi.mock("@/lib/his/audit", () => ({ auditHis: vi.fn() }));
 vi.mock("@/lib/prisma", () => {
   const model = () => ({ findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), create: vi.fn() });
-  return { prisma: { clinicalDocumentTemplate: model(), clinicalDocumentTemplateVersion: model(), hospitalSettings: model(), auditLog: model(), $transaction: vi.fn() } };
+  return { prisma: { clinicalDocumentTemplate: model(), clinicalDocumentTemplateVersion: model(), hospitalSettings: model(), facilityDepartment: { findMany: vi.fn() }, auditLog: model(), $transaction: vi.fn() } };
 });
 
 import { requireUser } from "@/lib/auth";
@@ -24,15 +24,16 @@ const def = parseDefinition({ sections: [{ id: "s", title: "S", fields: [{ id: "
 const at = new Date("2026-01-01T00:00:00Z");
 const request = (body: unknown, method = "POST") => new NextRequest(`https://care.example/api/facility/his/templates/${ID}/actions`, { method, body: JSON.stringify(body) });
 const ctx = { params: Promise.resolve({ id: ID }) };
-const template = (status = "DRAFT", editor = USER) => ({
+const template = (status = "DRAFT", editor = USER, departments: string[] = []) => ({
   id: ID, facilityId: "facility-a", updatedAt: at, sourceCode: null, retiredAt: null,
+  departments,
   versions: [{ id: "version", version: 2, status, updatedAt: at, definition: def, editedById: editor }],
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireUser).mockResolvedValue({ id: USER, role: "LAB_SCIENTIST", status: "ACTIVE", onboardingComplete: true, deletedAt: null } as never);
-  vi.mocked(requireHisAccess).mockResolvedValue({ facility: { id: "facility-a" }, permissions: ["MANAGE_DOCUMENT_TEMPLATES", "APPROVE_DOCUMENTS"] } as never);
+  vi.mocked(requireHisAccess).mockResolvedValue({ facility: { id: "facility-a" }, permissions: ["MANAGE_DOCUMENT_TEMPLATES", "APPROVE_DOCUMENTS"], departmentIds: null } as never);
   vi.mocked(prisma.clinicalDocumentTemplate.findFirst).mockResolvedValue(template() as never);
   vi.mocked(prisma.clinicalDocumentTemplate.updateMany).mockResolvedValue({ count: 1 });
   vi.mocked(prisma.clinicalDocumentTemplateVersion.updateMany).mockResolvedValue({ count: 1 });
@@ -65,6 +66,18 @@ describe("hospital template isolation and lifecycle", () => {
     vi.mocked(prisma.clinicalDocumentTemplate.findFirst).mockResolvedValue(template("IN_REVIEW", "another-editor") as never);
     expect((await POST(request({ action: "approve" }), ctx)).status).toBe(200);
     expect(prisma.clinicalDocumentTemplateVersion.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "APPROVED", approvedById: USER }) }));
+  });
+  it("does not allow a department head to act on a facility-wide or out-of-scope template", async () => {
+    vi.mocked(requireHisAccess).mockResolvedValue({
+      facility: { id: "facility-a" },
+      permissions: ["APPROVE_DOCUMENTS"],
+      departmentIds: ["department-a"],
+    } as never);
+    vi.mocked(prisma.facilityDepartment.findMany).mockResolvedValue([{ name: "Cardiology" }] as never);
+    vi.mocked(prisma.clinicalDocumentTemplate.findFirst).mockResolvedValue(template("IN_REVIEW", "other-editor", ["General Medicine"]) as never);
+
+    expect((await POST(request({ action: "approve" }), ctx)).status).toBe(404);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
   it("publishes only this template's approved version and retires its previous published version", async () => {
     vi.mocked(prisma.clinicalDocumentTemplate.findFirst).mockResolvedValue(template("APPROVED") as never);

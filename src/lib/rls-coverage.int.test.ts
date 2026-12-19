@@ -76,7 +76,7 @@ describe.skipIf(!url)("row-level security coverage", () => {
   });
 
   it("clinical records, orders, billing, dispensing and consent tables are all isolated", () => {
-    for (const t of ["encounters", "clinical_documents", "facility_invoices", "facility_ledger_entries", "prescription_fulfilments", "prescription_dispenses", "patient_duplicate_reviews", "icu_observations", "nurse_shifts", "pharmacy_stock_batches"]) {
+    for (const t of ["encounters", "clinical_documents", "facility_invoices", "facility_ledger_entries", "prescription_fulfilments", "prescription_dispenses", "patient_duplicate_reviews", "patient_data_requests", "patient_consent_records", "icu_observations", "nurse_shifts", "pharmacy_stock_batches"]) {
       const r = rows.find((x) => x.table === t);
       expect(r, t).toBeDefined();
       expect(r!.rls && r!.forced && r!.policy, t).toBe(true);

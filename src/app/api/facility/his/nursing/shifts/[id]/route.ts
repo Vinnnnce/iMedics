@@ -6,6 +6,7 @@ import { badRequest, conflict, notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { canMoveShift, SHIFT_STATUSES, type ShiftStatus } from "@/lib/his/staffing";
+import { assertWardInDepartmentScope } from "@/lib/organization/department-scope";
 
 const schema = z.object({
   status: z.enum(SHIFT_STATUSES).optional(),
@@ -23,8 +24,12 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   const body = await parseBody(req, schema);
   const shift = await prisma.nurseShift.findFirst({ where: { id, facilityId: access.facility.id } });
   if (!shift) throw notFound("Shift not found");
+  const departmentIds = access.departmentIds ?? null;
+  await assertWardInDepartmentScope(access.facility.id, departmentIds, shift.wardId);
   if (body.status && !canMoveShift(shift.status as ShiftStatus, body.status)) throw conflict(`A ${shift.status.toLowerCase()} shift cannot become ${body.status.toLowerCase()}`);
   if (body.status && ["CANCELLED", "LEAVE", "TEMP_REASSIGNED"].includes(body.status) && !body.reason) throw badRequest("A reason is required");
+  if (departmentIds !== null && body.wardId !== undefined && !body.wardId) throw badRequest("A ward in your assigned department is required");
+  if (body.wardId) await assertWardInDepartmentScope(access.facility.id, departmentIds, body.wardId);
   if (body.wardId && !await prisma.ward.findFirst({ where: { id: body.wardId, facilityId: access.facility.id }, select: { id: true } })) throw notFound("Ward not found");
 
   const updated = await prisma.$transaction(async (tx) => {

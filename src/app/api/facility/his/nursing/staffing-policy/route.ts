@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { assertWardInDepartmentScope, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const schema = z.object({
   wardId: z.string().uuid(),
@@ -18,7 +19,15 @@ const schema = z.object({
 export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "RECORD_NURSING", req, ["HOSPITAL"]);
   const wardId = new URL(req.url).searchParams.get("wardId");
-  const policies = await prisma.staffingPolicy.findMany({ where: { facilityId: access.facility.id, ...(wardId ? { wardId } : {}) } });
+  const departmentIds = access.departmentIds ?? null;
+  const wards = await wardsInDepartmentScope(access.facility.id, departmentIds);
+  if (wardId) await assertWardInDepartmentScope(access.facility.id, departmentIds, wardId);
+  const policies = await prisma.staffingPolicy.findMany({
+    where: {
+      facilityId: access.facility.id,
+      ...(wardId ? { wardId } : wards ? { wardId: { in: wards.map((ward) => ward.id) } } : {}),
+    },
+  });
   return NextResponse.json({ policies });
 });
 
@@ -26,6 +35,7 @@ export const GET = withAuth(null, async (req, { user }) => {
 export const PUT = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "MANAGE_STAFF", req, ["HOSPITAL"]);
   const body = await parseBody(req, schema);
+  await assertWardInDepartmentScope(access.facility.id, access.departmentIds ?? null, body.wardId);
   if (!await prisma.ward.findFirst({ where: { id: body.wardId, facilityId: access.facility.id }, select: { id: true } })) throw notFound("Ward not found");
   const data = {
     maxPatientsPerNurse: body.maxPatientsPerNurse, minNursesPerShift: body.minNursesPerShift,

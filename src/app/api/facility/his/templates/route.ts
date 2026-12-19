@@ -8,6 +8,7 @@ import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { CATALOGUE_GROUPS, catalogue, catalogueEntry, groupAllowedForKind } from "@/lib/his/catalogue";
 import { carryLocks, lockedViolations, parseDefinition } from "@/lib/his/template-schema";
+import { departmentNamesWithinScope } from "@/lib/organization/department-scope";
 
 const GROUP_CODES = ["CUSTOM", ...CATALOGUE_GROUPS.map((g) => g.code)] as [string, ...string[]];
 
@@ -37,12 +38,21 @@ export const GET = withAuth(null, async (req, { user }) => {
   const templates = await prisma.clinicalDocumentTemplate.findMany({
     where: { facilityId: access.facility.id },
     orderBy: [{ groupCode: "asc" }, { name: "asc" }],
-    select: { id: true, code: true, groupCode: true, name: true, sourceCode: true, publishedVersion: true, retiredAt: true, updatedAt: true, versions: { orderBy: { version: "desc" }, take: 1, select: { version: true, status: true } } },
+    select: { id: true, code: true, groupCode: true, name: true, departments: true, sourceCode: true, publishedVersion: true, retiredAt: true, updatedAt: true, versions: { orderBy: { version: "desc" }, take: 1, select: { version: true, status: true } } },
   });
+  const allowedDepartments = access.departmentIds === null
+    ? null
+    : await prisma.facilityDepartment.findMany({
+      where: { facilityId: access.facility.id, id: { in: access.departmentIds }, active: true, archivedAt: null },
+      select: { name: true },
+    });
+  const visibleTemplates = allowedDepartments
+    ? templates.filter((template) => departmentNamesWithinScope(template.departments, allowedDepartments.map((department) => department.name)))
+    : templates;
   const groups = CATALOGUE_GROUPS.filter((g) => groupAllowedForKind(g.code, access.kind)).map((g) => g.code);
   return NextResponse.json({
     catalogue: catalogue().filter((e) => groups.includes(e.groupCode)).map((e) => ({ code: e.code, groupCode: e.groupCode, name: e.name })),
-    templates,
+    templates: visibleTemplates,
   });
 });
 
@@ -50,6 +60,7 @@ export const GET = withAuth(null, async (req, { user }) => {
 // New templates always start as DRAFT version 1 and must go through review/approval before publication.
 export const POST = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "MANAGE_DOCUMENT_TEMPLATES", req);
+  if (access.departmentIds !== null) throw forbidden("Department-scoped staff cannot create facility-wide templates");
   const body = await parseBody(req, createSchema);
   const facilityId = access.facility.id;
 

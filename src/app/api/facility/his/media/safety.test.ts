@@ -10,10 +10,15 @@ vi.mock("@/lib/his/access", () => ({
 }));
 vi.mock("@/lib/his/audit", () => ({ auditHis: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn() }));
+vi.mock("@/lib/staff-access", () => ({
+  getStaffMembership: vi.fn(async () => ({ staffId: "staff", facilityId: "hospital-a", accessLevel: "FULL", departmentIds: [] })),
+  assertStaffCanReachPatient: vi.fn(async () => ({ allowed: true, reason: "FACILITY_CARE_RELATIONSHIP" })),
+}));
 vi.mock("@/lib/storage", () => ({ deleteObject: vi.fn(), presignDownload: vi.fn(), presignView: vi.fn(), DOWNLOAD_URL_TTL_SECONDS: 60 }));
 vi.mock("@/lib/his/media-storage", () => ({ finalizeMedia: vi.fn() }));
+vi.mock("@/lib/patient-consent", () => ({ assertActiveConsent: vi.fn(async () => undefined) }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { medicalMedia: { findFirst: vi.fn(), updateMany: vi.fn(), create: vi.fn() }, hospitalSettings: { findUnique: vi.fn() }, patient: { findFirst: vi.fn() }, auditLog: { create: vi.fn() }, $transaction: vi.fn() },
+  prisma: { medicalMedia: { findFirst: vi.fn(), updateMany: vi.fn(), create: vi.fn() }, facilityDepartment: { findMany: vi.fn() }, hospitalSettings: { findUnique: vi.fn() }, patient: { findFirst: vi.fn() }, auditLog: { create: vi.fn() }, $transaction: vi.fn() },
 }));
 
 import { requireRole, requireUser } from "@/lib/auth";
@@ -30,7 +35,7 @@ const PATIENT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const at = new Date("2026-01-01T00:00:00Z");
 const ctx = { params: Promise.resolve({ id: ID }) };
 const request = (body?: unknown, method = "PATCH") => new NextRequest(`https://care.example/api/facility/his/media/${ID}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
-const access = (permissions: string[]) => vi.mocked(requireHisAccess).mockResolvedValue({ facility: { id: "hospital-a" }, permissions } as never);
+const access = (permissions: string[]) => vi.mocked(requireHisAccess).mockResolvedValue({ facility: { id: "hospital-a" }, permissions, departmentIds: null } as never);
 const file = (extra = {}) => ({
   id: ID, facilityId: "hospital-a", patientId: PATIENT, sensitivity: "STANDARD", deletedAt: null,
   releasedToPatientAt: null, reportStatus: "VERIFIED", scanStatus: "CLEAN", updatedAt: at, ...extra,
@@ -85,6 +90,18 @@ describe("diagnostic media verification and release", () => {
     vi.mocked(prisma.medicalMedia.findFirst).mockResolvedValue(file({ scanStatus: "INFECTED" }) as never);
     expect((await GET(request(undefined, "GET"), ctx)).status).toBe(403);
     expect((await PATCH(request({ action: "release" }), ctx)).status).toBe(403);
+  });
+  it("does not let department-scoped staff release media from another department", async () => {
+    vi.mocked(requireHisAccess).mockResolvedValue({
+      facility: { id: "hospital-a" },
+      permissions: ["RELEASE_DOCUMENTS"],
+      departmentIds: ["department-a"],
+    } as never);
+    vi.mocked(prisma.facilityDepartment.findMany).mockResolvedValue([{ name: "Cardiology" }] as never);
+    vi.mocked(prisma.medicalMedia.findFirst).mockResolvedValue(file({ department: "Neurology" }) as never);
+
+    expect((await PATCH(request({ action: "release" }), ctx)).status).toBe(404);
+    expect(prisma.medicalMedia.updateMany).not.toHaveBeenCalled();
   });
   it("returns not found for another hospital's media", async () => {
     vi.mocked(prisma.medicalMedia.findFirst).mockResolvedValue(null);

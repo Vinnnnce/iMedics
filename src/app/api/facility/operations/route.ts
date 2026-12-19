@@ -7,6 +7,8 @@ import { requireFacilityKind } from "@/lib/modules/access-matrix";
 import { badRequest, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { detectConflicts, loadOverlapCandidates, operationReference, safetyBlockers } from "@/lib/theatre/scheduling";
+import { assertDepartmentInScope } from "@/lib/organization/department-scope";
+import { assertActiveConsent } from "@/lib/patient-consent";
 
 const TEAM_ROLES = [
   "LEAD_SURGEON", "ASSISTANT_SURGEON", "ANAESTHESIOLOGIST", "ANAESTHESIA_ASSISTANT",
@@ -90,7 +92,12 @@ export const GET = withAuth(null, async (req, { user }) => {
   const where: Record<string, unknown> = { facilityId: access.facility.id };
   if (q.status) where.status = q.status;
   if (q.theatreId) where.theatreId = q.theatreId;
-  if (q.departmentId) where.departmentId = q.departmentId;
+  if (q.departmentId) {
+    assertDepartmentInScope(access.departmentIds, q.departmentId);
+    where.departmentId = q.departmentId;
+  } else if (access.departmentIds !== null) {
+    where.departmentId = { in: access.departmentIds };
+  }
   if (q.urgency) where.urgency = q.urgency;
   if (q.patientId) where.patientId = q.patientId;
   if (q.surgeonStaffId) where.team = { some: { staffId: q.surgeonStaffId, role: "LEAD_SURGEON" } };
@@ -117,12 +124,21 @@ export const POST = withAuth(null, async (req, { user }) => {
   await requireFacilityKind(access, ["HOSPITAL"]);
   const data = await parseBody(req, createSchema);
   const facilityId = access.facility.id;
+  assertDepartmentInScope(access.departmentIds, data.departmentId);
 
   const patient = await prisma.patient.findFirst({
     where: { id: data.patientId, deletedAt: null },
     select: { id: true, bloodGroup: true },
   });
   if (!patient) throw notFound("Patient not found");
+  if (data.consentStatus === "OBTAINED") {
+    await assertActiveConsent({
+      patientId: data.patientId,
+      facilityId,
+      action: "SURGICAL_PROCEDURE",
+      resourceType: "Operation",
+    });
+  }
 
   if (data.admissionId) {
     const admission = await prisma.admission.findFirst({
@@ -133,19 +149,28 @@ export const POST = withAuth(null, async (req, { user }) => {
   }
 
   if (data.theatreId) {
-    const theatre = await prisma.operationTheatre.findFirst({ where: { id: data.theatreId, facilityId, active: true }, select: { id: true } });
+    const theatre = await prisma.operationTheatre.findFirst({ where: { id: data.theatreId, facilityId, active: true }, select: { id: true, departmentId: true } });
     if (!theatre) throw badRequest("That theatre is not available at your facility");
+    assertDepartmentInScope(access.departmentIds, theatre.departmentId);
   }
   for (const deptId of [data.departmentId, data.subdepartmentId]) {
     if (!deptId) continue;
-    const dept = await prisma.facilityDepartment.findFirst({ where: { id: deptId, facilityId, active: true }, select: { id: true } });
+    const dept = await prisma.facilityDepartment.findFirst({ where: { id: deptId, facilityId, active: true }, select: { id: true, parentId: true } });
     if (!dept) throw badRequest("That department is not available at your facility");
+    if (deptId === data.subdepartmentId && dept.parentId !== data.departmentId) {
+      throw badRequest("The selected subdepartment does not belong to the selected department");
+    }
   }
 
   const staffIds = [...new Set(data.team.map((t) => t.staffId))];
   if (staffIds.length) {
     const staff = await prisma.facilityStaff.findMany({
-      where: { id: { in: staffIds }, facilityId, status: { in: ["ACTIVE", "INVITED"] } },
+      where: {
+        id: { in: staffIds },
+        facilityId,
+        status: { in: ["ACTIVE", "INVITED"] },
+        ...(access.departmentIds !== null ? { departmentId: { in: access.departmentIds } } : {}),
+      },
       select: { id: true },
     });
     if (staff.length !== staffIds.length) throw badRequest("Every theatre team member must be an active staff member of your facility");

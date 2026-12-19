@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { requireFacilityAccess } from "@/lib/facility-auth";
 import { requireFacilityKind } from "@/lib/modules/access-matrix";
-import { badRequest, conflict } from "@/lib/errors";
+import { badRequest, conflict, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
+import { assertDepartmentInScope } from "@/lib/organization/department-scope";
 
 const upsertSchema = z.object({
   id: z.string().uuid().optional(),
@@ -24,10 +25,16 @@ export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireFacilityAccess(user, "VIEW_OPERATIONS", req);
   await requireFacilityKind(access, ["HOSPITAL"]);
   const theatres = await prisma.operationTheatre.findMany({
-    where: { facilityId: access.facility.id },
+    where: {
+      facilityId: access.facility.id,
+      ...(access.departmentIds !== null ? { departmentId: { in: access.departmentIds } } : {}),
+    },
     orderBy: [{ active: "desc" }, { name: "asc" }],
     include: {
-      _count: { select: { operations: { where: { status: { in: ["SCHEDULED", "CONFIRMED", "PATIENT_PREP", "IN_THEATRE", "IN_PROGRESS"] } } } } },
+      _count: { select: { operations: { where: {
+        status: { in: ["SCHEDULED", "CONFIRMED", "PATIENT_PREP", "IN_THEATRE", "IN_PROGRESS"] },
+        ...(access.departmentIds !== null ? { departmentId: { in: access.departmentIds } } : {}),
+      } } } },
     },
   });
   return NextResponse.json({ theatres });
@@ -39,10 +46,18 @@ export const POST = withAuth(null, async (req, { user }) => {
   await requireFacilityKind(access, ["HOSPITAL"]);
   const data = await parseBody(req, upsertSchema);
   const facilityId = access.facility.id;
+  assertDepartmentInScope(access.departmentIds, data.departmentId);
 
   if (data.departmentId) {
-    const dept = await prisma.facilityDepartment.findFirst({ where: { id: data.departmentId, facilityId }, select: { id: true } });
+    const dept = await prisma.facilityDepartment.findFirst({ where: { id: data.departmentId, facilityId, active: true, archivedAt: null }, select: { id: true } });
     if (!dept) throw badRequest("That department is not part of your facility");
+  }
+  if (data.id && access.departmentIds !== null) {
+    const existing = await prisma.operationTheatre.findFirst({
+      where: { id: data.id, facilityId, departmentId: { in: access.departmentIds } },
+      select: { id: true },
+    });
+    if (!existing) throw notFound("Theatre not found");
   }
   const duplicate = await prisma.operationTheatre.findFirst({
     where: { facilityId, name: data.name, ...(data.id ? { id: { not: data.id } } : {}) },

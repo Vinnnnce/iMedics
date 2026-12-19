@@ -63,7 +63,7 @@ export const POST = withAuth(null, async (req, { user }) => {
     const position = await tx.organizationPosition.findFirst({ where: { id: body.positionId, facilityId, active: true } });
     if (!staff || !position) throw notFound("Active staff member or position not found");
     const overlapping = await tx.staffAppointment.findFirst({ where: {
-      facilityId, positionId: body.positionId, kind: body.kind,
+      facilityId, positionId: body.positionId,
       ...(body.endsAt ? { effectiveAt: { lt: body.endsAt } } : {}),
       OR: [{ endsAt: null }, { endsAt: { gt: body.effectiveAt } }],
     } });

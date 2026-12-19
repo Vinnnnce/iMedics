@@ -19,10 +19,13 @@ export const GET = withAuth(null, async (req, { user }) => {
   const q = parseQuery(req, querySchema);
   const to = q.to ?? new Date();
   const from = q.from ?? new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const departmentFilter = access.departmentIds === null
+    ? {}
+    : { departmentId: { in: access.departmentIds } };
 
   const [operations, theatres, departments] = await Promise.all([
     prisma.operation.findMany({
-      where: { facilityId: access.facility.id, scheduledStart: { gte: from, lte: to } },
+      where: { facilityId: access.facility.id, scheduledStart: { gte: from, lte: to }, ...departmentFilter },
       select: {
         id: true, status: true, urgency: true, departmentId: true, theatreId: true,
         expectedMinutes: true, actualStart: true, actualEnd: true,
@@ -30,8 +33,11 @@ export const GET = withAuth(null, async (req, { user }) => {
         team: { select: { role: true, staff: { select: { id: true, fullName: true } } } },
       },
     }),
-    prisma.operationTheatre.findMany({ where: { facilityId: access.facility.id, active: true }, select: { id: true, name: true } }),
-    prisma.facilityDepartment.findMany({ where: { facilityId: access.facility.id }, select: { id: true, name: true } }),
+    prisma.operationTheatre.findMany({ where: { facilityId: access.facility.id, active: true, ...departmentFilter }, select: { id: true, name: true } }),
+    prisma.facilityDepartment.findMany({
+      where: { facilityId: access.facility.id, ...(access.departmentIds !== null ? { id: { in: access.departmentIds } } : {}) },
+      select: { id: true, name: true },
+    }),
   ]);
 
   const deptName = new Map(departments.map((d) => [d.id, d.name]));

@@ -5,6 +5,7 @@ import { forbidden, notFound } from "./errors";
 import { permissionsForRole, FACILITY_PERMISSIONS, type FacilityPermission } from "./facility-staff";
 import { assertClinicalPrivilege, filterClinicalPrivileges, REGULATED_PERMISSIONS } from "./organization/privileges";
 import { assertRequestPatientScope } from "./organization/patient-scope";
+import { activeAppointmentDepartmentIds, effectiveDepartmentAccessLevel, effectiveDepartmentScope } from "./organization/department-scope";
 import type { StaffAccessLevel } from "./staff-access";
 import { assertPlatformPolicy, enforceRequestPolicy } from "./platform/access";
 import { setFacilityContext } from "./rls-context";
@@ -51,6 +52,8 @@ export interface FacilityAccess {
   staffId: string;
   facilityRole: FacilityStaffRole;
   permissions: readonly FacilityPermission[];
+  /** null = facility-wide; otherwise department scope derived from access level or active appointment. */
+  departmentIds: string[] | null;
 }
 
 interface MembershipRow {
@@ -142,10 +145,22 @@ export async function requireFacilityAccess(
   if (permission && !effective.includes(permission)) {
     throw forbidden("Your role does not allow this action");
   }
+  const appointmentDepartmentIds = membership.facilityRole === "DEPARTMENT_HEAD" && membership.accessLevel !== "NONE" && membership.accessLevel !== "LIMITED"
+    ? await activeAppointmentDepartmentIds(facility.id, membership.id)
+    : [];
+  const departmentIds = membership.facilityRole === "DEPARTMENT_HEAD" || membership.accessLevel === "DEPARTMENT"
+    ? effectiveDepartmentScope({
+      role: membership.facilityRole,
+      accessLevel: membership.accessLevel ?? "STANDARD",
+      assignedDepartmentIds: membership.departmentIds ?? [],
+      appointmentDepartmentIds,
+    })
+    : null;
+  const accessLevel = effectiveDepartmentAccessLevel(membership.facilityRole, membership.accessLevel ?? "STANDARD");
   if (permission) await assertClinicalPrivilege(membership.id, permission);
   if (req) {
-    await assertRequestPatientScope({ staffId: membership.id, facilityId: facility.id, accessLevel: (membership.accessLevel ?? "STANDARD") as StaffAccessLevel, departmentIds: membership.departmentIds ?? [] }, req);
-    await enforceRequestPolicy(user, req, facility.id);
+    await assertRequestPatientScope({ staffId: membership.id, facilityId: facility.id, accessLevel: accessLevel as StaffAccessLevel, departmentIds: departmentIds ?? [] }, req);
+    await enforceRequestPolicy(user, req, facility.id, facility.kind ?? undefined);
     const { moduleForPath } = await import("./platform/policy");
     const featureModule = moduleForPath(new URL(req.url).pathname);
     if (featureModule) await assertPlatformPolicy(user, "FEATURE", featureModule, req.method === "GET" ? "VIEW" : "EDIT", facility.id);
@@ -164,6 +179,7 @@ export async function requireFacilityAccess(
     staffId: membership.id,
     facilityRole: membership.facilityRole,
     permissions: await filterClinicalPrivileges(membership.id, effective),
+    departmentIds,
   };
 }
 

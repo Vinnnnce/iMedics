@@ -7,15 +7,17 @@ import { requireFacilityKind } from "@/lib/modules/access-matrix";
 import { admissionIsEditable, ADMISSION_STATUS_LABEL } from "@/lib/modules/workflows";
 import { badRequest, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
+import { admissionDepartmentFilter, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 // GET /api/facility/admissions/[id] — admission detail (hospital staff only).
 export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const access = await requireFacilityAccess(user, "REGISTER_PATIENTS", req);
   await requireFacilityKind(access, ["HOSPITAL"]);
   const id = parseId((await params).id);
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, access.departmentIds ?? null);
 
   const admission = await prisma.admission.findFirst({
-    where: { id, facilityId: access.facility.id },
+    where: { id, facilityId: access.facility.id, ...admissionDepartmentFilter(departmentWards) },
     select: {
       id: true, status: true, ward: true, bed: true, admissionDate: true, reason: true,
       initialAssessment: true, workingDiagnosis: true, diagnosisCode: true, diagnosisName: true,
@@ -56,20 +58,30 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   await requireFacilityKind(access, ["HOSPITAL"]);
   const id = parseId((await params).id);
   const data = await parseBody(req, patchSchema);
+  const departmentIds = access.departmentIds ?? null;
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, access.departmentIds ?? null);
 
   const admission = await prisma.admission.findFirst({
-    where: { id, facilityId: access.facility.id },
+    where: { id, facilityId: access.facility.id, ...admissionDepartmentFilter(departmentWards) },
     select: { id: true, status: true },
   });
   if (!admission) throw notFound("Admission not found");
   if (!admissionIsEditable(admission.status)) {
     throw badRequest(`A ${ADMISSION_STATUS_LABEL[admission.status].toLowerCase()} admission can no longer be edited`);
   }
+  const targetWard = data.ward && departmentIds !== null
+    ? await prisma.ward.findFirst({
+      where: { facilityId: access.facility.id, name: data.ward, departmentId: { in: departmentIds } },
+      select: { id: true },
+    })
+    : null;
+  if (data.ward && departmentIds !== null && !targetWard) throw notFound("Ward not found");
 
   const updated = await prisma.admission.update({
     where: { id },
     data: {
       ...(data.ward !== undefined ? { ward: data.ward } : {}),
+      ...(targetWard ? { currentWardId: targetWard.id } : {}),
       ...(data.bed !== undefined ? { bed: data.bed } : {}),
       ...(data.initialAssessment !== undefined ? { initialAssessment: data.initialAssessment } : {}),
       ...(data.workingDiagnosis !== undefined ? { workingDiagnosis: data.workingDiagnosis } : {}),

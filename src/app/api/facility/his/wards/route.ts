@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { assertDepartmentInScope } from "@/lib/organization/department-scope";
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -29,8 +30,12 @@ const GENDER_POLICY_LABEL: Record<string, string> = {
 // GET /api/facility/his/wards — wards with live bed occupancy.
 export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "MANAGE_ENCOUNTERS", req, ["HOSPITAL"]);
+  const departmentIds = access.departmentIds ?? null;
   const wards = await prisma.ward.findMany({
-    where: { facilityId: access.facility.id },
+    where: {
+      facilityId: access.facility.id,
+      ...(departmentIds !== null ? { departmentId: { in: departmentIds } } : {}),
+    },
     orderBy: { name: "asc" },
     include: {
       beds: { select: { id: true, status: true, label: true } },
@@ -64,6 +69,7 @@ export const GET = withAuth(null, async (req, { user }) => {
 export const POST = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "MANAGE_ENCOUNTERS", req, ["HOSPITAL"]);
   const body = await parseBody(req, createSchema);
+  assertDepartmentInScope(access.departmentIds ?? null, body.departmentId);
 
   if (body.responsibleStaffId) {
     const lead = await prisma.facilityStaff.findFirst({ where: { id: body.responsibleStaffId, facilityId: access.facility.id, status: "ACTIVE" }, select: { id: true } });

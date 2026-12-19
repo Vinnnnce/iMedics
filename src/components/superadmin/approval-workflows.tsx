@@ -13,6 +13,12 @@ type Request = { id: string; actionKey: string; payload: unknown; reason: string
 type ApprovalsData = { workflows: Workflow[]; requests: Request[]; actionable: { id: string; canDecide: boolean }[] };
 
 const inputClass = "min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-sm";
+function requestSummary(request: Request) {
+  if (request.actionKey !== "CHANGE_PLATFORM_POLICY" || !request.payload || typeof request.payload !== "object" || Array.isArray(request.payload)) return null;
+  const payload = request.payload as Record<string, unknown>;
+  if (typeof payload.resource !== "string" || typeof payload.mode !== "string" || typeof payload.key !== "string") return null;
+  return `Policy ${payload.key}: ${payload.resource} will be ${payload.mode.toLowerCase().replaceAll("_", " ")}.`;
+}
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   const id = useId();
   return <div className="grid min-w-0 gap-2 text-sm font-medium"><label htmlFor={id}>{label}</label>{children}</div>;
@@ -76,6 +82,7 @@ export function ApprovalWorkflows() {
               <h3 className="font-semibold">{r.workflow.name}</h3>
               <p className="mt-1 text-sm text-muted-foreground">Requested by {r.requester.name} ({r.requester.email}) · {new Date(r.createdAt).toLocaleString()}</p>
               <p className="mt-2 text-sm">{r.reason}</p>
+              {requestSummary(r) && <p className="mt-2 rounded-lg bg-muted p-3 text-sm">{requestSummary(r)}</p>}
               {r.decisions.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{r.decisions.map((d) => `${d.decider.name} ${d.decision.toLowerCase()}d`).join(" · ")}{r.workflow.secondApproverRoleKey && r.decisions.length === 1 ? " · second approval still required" : ""}</p>}
             </div>
             <Badge variant={statusTone[r.status] ?? "secondary"}>{r.status.toLowerCase()}</Badge>

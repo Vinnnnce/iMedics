@@ -7,6 +7,9 @@ import { hasPermission, requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { formatByKey } from "@/lib/his/media-formats";
 import { DOWNLOAD_URL_TTL_SECONDS, presignDownload, presignView } from "@/lib/storage";
+import { assertStaffCanReachPatient, getStaffMembership } from "@/lib/staff-access";
+import { assertDepartmentNamesInScope } from "@/lib/organization/department-scope";
+import { assertActiveConsent } from "@/lib/patient-consent";
 
 const getSchema = z.object({ mode: z.enum(["view", "download"]).default("view") });
 const patchSchema = z.discriminatedUnion("action", [
@@ -22,6 +25,8 @@ export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) 
   const { mode } = parseQuery(req, getSchema);
   const media = await prisma.medicalMedia.findFirst({ where: { id: parseId((await params).id), facilityId: access.facility.id, deletedAt: null } });
   if (!media) throw notFound("File not found");
+  await assertStaffCanReachPatient(await getStaffMembership(user, access.facility.id), media.patientId);
+  await assertDepartmentNamesInScope(access.facility.id, access.departmentIds, [media.department ?? ""]);
   if (media.scanStatus !== "CLEAN") throw forbidden("File content is quarantined until a CLEAN malware scan completes");
   if (media.sensitivity === "SPECIALLY_PROTECTED" && !hasPermission(access, "REVIEW_DOCUMENTS")) throw forbidden("This record is specially protected");
   const preview = formatByKey(media.formatKey)?.preview ?? "none";
@@ -38,6 +43,8 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   const body = await parseBody(req, patchSchema);
   const media = await prisma.medicalMedia.findFirst({ where: { id, facilityId: access.facility.id, deletedAt: null } });
   if (!media) throw notFound("File not found");
+  await assertStaffCanReachPatient(await getStaffMembership(user, access.facility.id), media.patientId);
+  await assertDepartmentNamesInScope(access.facility.id, access.departmentIds, [media.department ?? ""]);
   if (media.sensitivity === "SPECIALLY_PROTECTED" && !hasPermission(access, "REVIEW_DOCUMENTS")) throw forbidden("This record is specially protected");
   const need = (p: Parameters<typeof hasPermission>[1]) => { if (!hasPermission(access, p)) throw forbidden("Your role does not allow this action"); };
   const update = async (data: Parameters<typeof prisma.medicalMedia.updateMany>[0]["data"]) => {
@@ -64,6 +71,15 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
     if (media.scanStatus !== "CLEAN") throw forbidden("Patient release requires a completed CLEAN malware scan");
     if (media.reportStatus !== "VERIFIED" && media.reportStatus !== "AMENDED") throw badRequest("Only verified results can be released to the patient");
     if (media.sensitivity === "SPECIALLY_PROTECTED" && body.confirmProtected !== true) throw badRequest("Confirm release of a specially protected record complies with policy");
+    if (media.sensitivity === "SPECIALLY_PROTECTED") {
+      await assertActiveConsent({
+        patientId: media.patientId,
+        facilityId: access.facility.id,
+        action: "MEDIA_RELEASE",
+        resourceType: "MedicalMedia",
+        resourceId: media.id,
+      });
+    }
     await update({ releasedToPatientAt: new Date() });
   } else if (body.action === "revoke") {
     need("RELEASE_DOCUMENTS");

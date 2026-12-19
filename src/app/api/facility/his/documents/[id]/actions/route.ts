@@ -12,6 +12,8 @@ import { canPerform, contentHash, missingSignatures, signingRequirement, statusA
 import { assertDocumentReadable } from "@/lib/his/visibility";
 import { validateAttachments } from "@/lib/his/attachments";
 import type { DocumentContent } from "@/lib/his/template-schema";
+import { assertDepartmentNamesInScope } from "@/lib/organization/department-scope";
+import { assertActiveConsent } from "@/lib/patient-consent";
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("submit") }),
@@ -39,6 +41,7 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   const body = await parseBody(req, schema);
   const doc = await loadFacilityDocument(access.facility.id, parseId((await params).id), user);
   assertDocumentReadable(doc, user.id, hasPermission(access, "REVIEW_DOCUMENTS"));
+  await assertDepartmentNamesInScope(access.facility.id, access.departmentIds, [doc.department ?? ""]);
   const def = parseDefinition(doc.templateVersion.definition);
   const action = body.action as DocumentAction;
   if (!canPerform(action, doc.status)) throw conflict(`Cannot ${action} a document in status ${doc.status}`);
@@ -177,6 +180,15 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
       if (doc.releasedToPatientAt) throw conflict("Already released");
       if (doc.sensitivity === "SPECIALLY_PROTECTED" && body.confirmProtected !== true) {
         throw badRequest("This is a specially protected record — confirm release complies with your hospital's policy");
+      }
+      if (doc.sensitivity === "SPECIALLY_PROTECTED") {
+        await assertActiveConsent({
+          patientId: doc.patientId,
+          facilityId: access.facility.id,
+          action: "RECORD_RELEASE",
+          resourceType: "ClinicalDocument",
+          resourceId: doc.id,
+        });
       }
       await guarded(async (tx) => {
         await tx.clinicalDocument.update({ where: { id: doc.id }, data: { releasedToPatientAt: now, releasedById: user.id } });

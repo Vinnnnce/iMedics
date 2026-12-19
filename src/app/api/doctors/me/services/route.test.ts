@@ -25,6 +25,13 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/access", () => ({ getVerifiedDoctorProfile: mocks.doctor }));
 vi.mock("@/lib/icd10/service", () => ({ resolveDiagnoses: mocks.resolveDiagnoses }));
 vi.mock("@/lib/audit", () => ({ writeAudit: mocks.audit }));
+vi.mock("@/lib/platform/access", () => ({
+  enforceRequestPolicy: vi.fn(),
+  assertPlatformPolicy: vi.fn(),
+}));
+vi.mock("@/lib/security/mfa-policy", () => ({
+  enforceMfaPolicy: vi.fn(),
+}));
 
 import { POST, GET } from "@/app/api/doctors/me/services/route";
 

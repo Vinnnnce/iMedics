@@ -170,6 +170,9 @@ model User {
   nursingCarePlansAuthored                                    NursingCarePlan[]             @relation("NursingCarePlanAuthor")
   documentsUploaded                                           PatientDocument[]             @relation("PatientDocumentUploaded")
   patient                                                     Patient?
+  patientConsentRecordsCreated                                PatientConsentRecord[]        @relation("PatientConsentCreatedBy")
+  patientDataRequestsCreated                                  PatientDataRequest[]          @relation("PatientDataRequestRequester")
+  patientDataRequestsResolved                                 PatientDataRequest[]          @relation("PatientDataRequestResolver")
   paymentsReceived                                            Payment[]                     @relation("PaymentPayee")
   paymentsMade                                                Payment[]                     @relation("PaymentPayer")
   pharmacyOrdersCreated                                       PharmacyPurchaseOrder[]       @relation("PharmacyOrderCreatedBy")
@@ -408,6 +411,8 @@ model LabStaffProfile {
   facility_investigations   facility_investigations[]
   referrals                 FacilityReferral[]
   reviews                   FacilityReview[]
+  patientConsentRecords     PatientConsentRecord[]       @relation("PatientConsentFacility")
+  patientDataRequests       PatientDataRequest[]
   services                  FacilityService[]
   staffMembers              FacilityStaff[]
   subscription              FacilitySubscription?
@@ -549,6 +554,10 @@ model Patient {
   createdAt               DateTime                   @default(now()) @map("created_at")
   updatedAt               DateTime                   @updatedAt @map("updated_at")
   deletedAt               DateTime?                  @map("deleted_at")
+  mergedIntoPatientId     String?                    @map("merged_into_patient_id") @db.Uuid
+  mergedAt                DateTime?                  @map("merged_at")
+  mergeReason             String?                    @map("merge_reason") @db.VarChar(500)
+  mergeReviewId           String?                    @unique @map("merge_review_id") @db.Uuid
   organDonorStatus        Boolean?                   @map("organ_donor_status")
   preferredName           String?                    @map("preferred_name")
   /// Set for temporary records created in the emergency department before
@@ -612,6 +621,10 @@ model Patient {
   prescriptionFulfilments PrescriptionFulfilment[]
   duplicateReviewsAsA     PatientDuplicateReview[]   @relation("DuplicateReviewPatientA")
   duplicateReviewsAsB     PatientDuplicateReview[]   @relation("DuplicateReviewPatientB")
+  consentRecords          PatientConsentRecord[]    @relation("PatientConsentPatient")
+  dataRequests            PatientDataRequest[]
+  mergedInto              Patient?                   @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id], onDelete: SetNull)
+  mergedRecords           Patient[]                  @relation("PatientMerge")
 
   @@index([lastName, firstName])
   @@index([deletedAt])
@@ -2122,6 +2135,63 @@ model DocumentShare {
   @@map("document_shares")
 }
 
+model PatientConsentRecord {
+  id               String                        @id @default(uuid()) @db.Uuid
+  patientId        String                        @map("patient_id") @db.Uuid
+  facilityId       String                        @map("facility_id") @db.Uuid
+  createdById      String                        @map("created_by_id") @db.Uuid
+  action           PatientConsentAction
+  status           PatientConsentStatus          @default(GRANTED)
+  legalBasis       PatientDataRequestLegalBasis
+  resourceType     String                        @map("resource_type") @db.VarChar(80)
+  resourceId       String?                       @map("resource_id") @db.Uuid
+  scope            Json                          @default("{}")
+  version          String                        @db.VarChar(100)
+  source           String                        @db.VarChar(40)
+  capturedAt       DateTime                      @default(now()) @map("captured_at")
+  expiresAt        DateTime?                     @map("expires_at")
+  withdrawnAt      DateTime?                     @map("withdrawn_at")
+  withdrawalReason String?                       @map("withdrawal_reason") @db.VarChar(1000)
+  createdAt        DateTime                      @default(now()) @map("created_at")
+  updatedAt        DateTime                      @updatedAt @map("updated_at")
+  createdBy        User                          @relation("PatientConsentCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  facility         LabStaffProfile               @relation("PatientConsentFacility", fields: [facilityId], references: [id], onDelete: Restrict)
+  patient          Patient                       @relation("PatientConsentPatient", fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, action, status, capturedAt])
+  @@index([facilityId, action, status])
+  @@index([resourceType, resourceId])
+  @@map("patient_consent_records")
+}
+
+model PatientDataRequest {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  patientId          String                       @map("patient_id") @db.Uuid
+  facilityId         String                       @map("facility_id") @db.Uuid
+  requesterId        String                       @map("requester_id") @db.Uuid
+  clinicalDocumentId String?                      @map("clinical_document_id") @db.Uuid
+  type               PatientDataRequestType
+  legalBasis         PatientDataRequestLegalBasis @default(PATIENT_AUTHORIZATION)
+  consentCapturedAt  DateTime?                    @map("consent_captured_at")
+  consentVersion     String?                      @map("consent_version") @db.VarChar(100)
+  status             PatientDataRequestStatus     @default(PENDING)
+  details            String                       @db.VarChar(4000)
+  response           String?                      @db.VarChar(4000)
+  resolvedById       String?                      @map("resolved_by_id") @db.Uuid
+  resolvedAt         DateTime?                    @map("resolved_at")
+  createdAt          DateTime                     @default(now()) @map("created_at")
+  updatedAt          DateTime                     @updatedAt @map("updated_at")
+  clinicalDocument   ClinicalDocument?            @relation(fields: [clinicalDocumentId], references: [id], onDelete: SetNull)
+  facility           LabStaffProfile              @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  patient            Patient                      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  requester          User                         @relation("PatientDataRequestRequester", fields: [requesterId], references: [id], onDelete: NoAction)
+  resolvedBy         User?                        @relation("PatientDataRequestResolver", fields: [resolvedById], references: [id], onDelete: NoAction)
+
+  @@index([patientId, createdAt])
+  @@index([facilityId, status, createdAt])
+  @@map("patient_data_requests")
+}
+
 model MedicationReminder {
   id                 String            @id @default(uuid()) @db.Uuid
   patientId          String            @map("patient_id") @db.Uuid
@@ -2603,6 +2673,9 @@ model HospitalSettings {
   triageCategories            String[]                   @default([]) @map("triage_categories")
   /// Minutes without a workflow update before an encounter is flagged overdue.
   overdueMinutes              Int                        @default(60) @map("overdue_minutes")
+  /// Critical-result escalation window and additional notified user IDs.
+  criticalEscalationMinutes   Int                        @default(30) @map("critical_escalation_minutes")
+  criticalEscalationUserIds   String[]                   @default([]) @map("critical_escalation_user_ids") @db.Uuid
   /// Analytics reporting calendar: first day of the reporting week (0 = Sunday … 6 = Saturday).
   weekStartsOn                Int                        @default(1) @map("week_starts_on")
   /// Analytics reporting calendar: month (1–12) in which the financial year starts.
@@ -2779,6 +2852,7 @@ model ClinicalDocument {
   /// Soft-delete timestamp; null means the document is live.
   deletedAt           DateTime?                       @map("deleted_at")
   events              ClinicalDocumentEvent[]
+  patientDataRequests PatientDataRequest[]
   admission           Admission?                      @relation("ClinicalDocumentAdmission", fields: [admissionId], references: [id])
   author              User                            @relation("ClinicalDocumentAuthor", fields: [authorId], references: [id])
   encounter           Encounter?                      @relation(fields: [encounterId], references: [id])
@@ -6740,6 +6814,50 @@ enum DocumentSource {
   PATIENT_SUPPLIED
   CLINICIAN_ADDED
   FACILITY_ISSUED
+}
+
+enum PatientDataRequestType {
+  ACCESS
+  CORRECTION
+  DISCLOSURE
+}
+
+enum PatientDataRequestStatus {
+  PENDING
+  IN_REVIEW
+  FULFILLED
+  DENIED
+  CANCELLED
+}
+
+enum PatientConsentAction {
+  TREATMENT
+  SURGICAL_PROCEDURE
+  DIAGNOSTIC_PROCEDURE
+  DATA_DISCLOSURE
+  RECORD_RELEASE
+  MEDIA_RELEASE
+  RESEARCH
+  EMERGENCY_CARE
+  REPRESENTATIVE_AUTHORIZATION
+}
+
+enum PatientConsentStatus {
+  GRANTED
+  DENIED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum PatientDataRequestLegalBasis {
+  PATIENT_AUTHORIZATION
+  CONSENT
+  CONTRACT
+  LEGAL_OBLIGATION
+  PUBLIC_TASK
+  VITAL_INTEREST
+  LEGITIMATE_INTEREST
+  EMERGENCY_CARE
 }
 
 // ---------------------------------------------------------------------------

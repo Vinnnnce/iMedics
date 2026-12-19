@@ -5,7 +5,16 @@ vi.mock("@/lib/prisma", () => ({ prisma: { platformSetting: { findUnique }, faci
 vi.mock("@clerk/nextjs/server", () => ({ auth }));
 
 import type { User } from "@prisma/client";
-import { DEFAULT_MFA_POLICY, enforceMfaPolicy, hasVerifiedSecondFactor, mfaRequired, parseMfaPolicy, resetMfaPolicyCache } from "./mfa-policy";
+import {
+  DEFAULT_MFA_POLICY,
+  enforceMfaPolicy,
+  hasFreshSecondFactor,
+  hasVerifiedSecondFactor,
+  mfaRequired,
+  parseMfaPolicy,
+  resetMfaPolicyCache,
+  requiresSensitiveMfa,
+} from "./mfa-policy";
 
 const user = { id: "u1", role: "DOCTOR" } as User;
 
@@ -26,6 +35,22 @@ describe("MFA policy", () => {
     expect(hasVerifiedSecondFactor([3, -1])).toBe(false);
     expect(hasVerifiedSecondFactor([3])).toBe(false);
     expect(hasVerifiedSecondFactor(undefined)).toBe(false);
+  });
+
+  it("recognises a fresh second factor within the privileged-action window", () => {
+    expect(hasFreshSecondFactor([5, 3])).toBe(true);
+    expect(hasFreshSecondFactor([16, 3])).toBe(false);
+    expect(hasFreshSecondFactor([5, 11])).toBe(false);
+  });
+
+  it("classifies privileged and sensitive mutations", async () => {
+    await expect(requiresSensitiveMfa(new Request("https://care.example/api/admin/settings", { method: "GET" }))).resolves.toBe(false);
+    await expect(requiresSensitiveMfa(new Request("https://care.example/api/admin/settings", { method: "POST" }))).resolves.toBe(true);
+    await expect(requiresSensitiveMfa(new Request("https://care.example/api/facility/break-glass", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ patientId: "patient-a", justification: "Emergency clinical access" }),
+    }))).resolves.toBe(true);
   });
 
   it("requires MFA by account role or by facility role", () => {
@@ -55,6 +80,18 @@ describe("MFA policy", () => {
     findMany.mockResolvedValue([{ facilityRole: "OWNER" }]);
     auth.mockResolvedValue({ sessionClaims: { fva: [2, -1] } });
     await expect(enforceMfaPolicy(user)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("requires a fresh second factor for sensitive mutations even when no role policy is configured", async () => {
+    findUnique.mockResolvedValue(null);
+    findMany.mockResolvedValue([]);
+    auth.mockResolvedValue({ sessionClaims: { fva: [2, 20] } });
+    const req = new Request("https://care.example/api/facility/his/documents/document-a/actions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "sign" }),
+    });
+    await expect(enforceMfaPolicy(user, req)).rejects.toMatchObject({ status: 403 });
   });
 
   it("does not block when the policy setting cannot be read", async () => {

@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { requireAdminPermission } from "@/lib/superadmin/access";
 import { controlAudit } from "@/lib/organization/security";
 import { forbidden } from "@/lib/errors";
+import { MFA_POLICY_KEY, parseMfaPolicy } from "@/lib/security/mfa-policy";
 
 /**
  * Global platform settings (branding, defaults, retention, limits). Values are
@@ -33,6 +34,18 @@ export const POST = withAuth(["ADMIN"], async (req, { user }) => {
   const access = await requireAdminPermission(user, "SETTINGS", "CONFIGURE");
   if ((PROTECTED_KEYS as readonly string[]).includes(body.key) && !access.superAdmin) {
     throw forbidden("Security and privacy settings can only be changed by the Super Admin.");
+  }
+  if (body.key === MFA_POLICY_KEY) {
+    const parsed = parseMfaPolicy(body.value);
+    if (parsed.requiredRoles.length === 0 && parsed.requiredFacilityRoles.length === 0 &&
+      body.value !== null && typeof body.value === "object" &&
+      !Array.isArray(body.value) &&
+      ("requiredRoles" in body.value || "requiredFacilityRoles" in body.value)) {
+      const raw = body.value as { requiredRoles?: unknown; requiredFacilityRoles?: unknown };
+      if (!Array.isArray(raw.requiredRoles) || !Array.isArray(raw.requiredFacilityRoles)) {
+        throw forbidden("MFA policy must contain requiredRoles and requiredFacilityRoles arrays.");
+      }
+    }
   }
   return NextResponse.json({ result: await prisma.$transaction(async (tx) => {
     const before = await tx.platformSetting.findUnique({ where: { key: body.key } });

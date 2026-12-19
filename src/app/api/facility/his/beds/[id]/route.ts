@@ -6,6 +6,11 @@ import { badRequest, conflict, notFound } from "@/lib/errors";
 import { ageYears, isBedRace, nextBedState, placementViolations, REASON_REQUIRED, type BedAction, type BedState } from "@/lib/his/beds";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import {
+  admissionDepartmentFilter,
+  assertWardInDepartmentScope,
+  wardsInDepartmentScope,
+} from "@/lib/organization/department-scope";
 
 /**
  * PATCH /api/facility/his/beds/[id] — bed lifecycle transitions.
@@ -31,12 +36,16 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   const access = await requireHisAccess(user, "MANAGE_ENCOUNTERS", req, ["HOSPITAL"]);
   const id = parseId((await params).id);
   const body = await parseBody(req, schema);
+  const departmentIds = access.departmentIds ?? null;
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, departmentIds);
 
   const bed = await prisma.bed.findFirst({
     where: { id, facilityId: access.facility.id },
     include: { currentAdmission: { select: { id: true, status: true, patientId: true } } },
   });
   if (!bed) throw notFound("Bed not found");
+  await assertWardInDepartmentScope(access.facility.id, departmentIds, bed.wardId);
+  const admissionScope = admissionDepartmentFilter(departmentWards);
 
   const now = new Date();
 
@@ -65,7 +74,7 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
       if (!body.admissionId) throw badRequest("admissionId is required to reserve a bed");
       if (bed.status !== "AVAILABLE") throw conflict(`Bed is ${bed.status}, not AVAILABLE`);
       const admission = await prisma.admission.findFirst({
-        where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE" },
+        where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE", ...admissionScope },
         select: { id: true },
       });
       if (!admission) throw notFound("Active admission not found");
@@ -81,7 +90,7 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
     case "OCCUPY": {
       if (!body.admissionId) throw badRequest("admissionId is required to occupy a bed");
       const admission = await prisma.admission.findFirst({
-        where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE" },
+        where: { id: body.admissionId, facilityId: access.facility.id, status: "ACTIVE", ...admissionScope },
         select: { id: true, currentBedId: true, currentWardId: true, patient: { select: { gender: true, dateOfBirth: true } } },
       });
       if (!admission) throw notFound("Active admission not found");

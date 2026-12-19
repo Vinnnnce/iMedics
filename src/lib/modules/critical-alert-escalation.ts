@@ -52,6 +52,12 @@ interface PendingAlert {
   orderingFacilityId: string | null;
   notifiedUserId: string | null;
   labResult: { uploadedById: string | null } | null;
+  orderingFacility: {
+    hospitalSettings: {
+      criticalEscalationMinutes: number;
+      criticalEscalationUserIds: string[];
+    } | null;
+  } | null;
 }
 
 /** Collect the user ids that must be notified when escalating to `level`. */
@@ -62,6 +68,9 @@ function recipientsForLevel(alert: PendingAlert, level: number): string[] {
   // when the alert was created without one — the user it was addressed to.
   if (alert.orderingFacilityId) ids.add(`facility:${alert.orderingFacilityId}`);
   else if (alert.notifiedUserId) ids.add(alert.notifiedUserId);
+  for (const userId of alert.orderingFacility?.hospitalSettings?.criticalEscalationUserIds ?? []) {
+    ids.add(userId);
+  }
 
   // From level 2, also notify the performing facility (the laboratory).
   if (level >= 2 && alert.labResult?.uploadedById) ids.add(alert.labResult.uploadedById);
@@ -89,13 +98,10 @@ async function resolveRecipientId(recipient: string): Promise<string | null> {
  */
 export async function escalateCriticalResultAlerts(now = new Date()): Promise<EscalationSummary> {
   const windowMinutes = escalationWindowMinutes();
-  const cutoff = new Date(now.getTime() - windowMinutes * 60_000);
-
   const pending = await prisma.criticalResultAlert.findMany({
     where: {
       status: { in: ["SENT", "ESCALATED"] },
       acknowledgedAt: null,
-      createdAt: { lte: cutoff },
     },
     orderBy: { createdAt: "asc" },
     select: {
@@ -107,6 +113,16 @@ export async function escalateCriticalResultAlerts(now = new Date()): Promise<Es
       orderingFacilityId: true,
       notifiedUserId: true,
       labResult: { select: { uploadedById: true } },
+      orderingFacility: {
+        select: {
+          hospitalSettings: {
+            select: {
+              criticalEscalationMinutes: true,
+              criticalEscalationUserIds: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -118,7 +134,11 @@ export async function escalateCriticalResultAlerts(now = new Date()): Promise<Es
 
   for (const alert of pending) {
     const ageMinutes = (now.getTime() - alert.createdAt.getTime()) / 60_000;
-    const dueLevel = escalationLevelFor(ageMinutes, windowMinutes);
+    const facilityWindow = alert.orderingFacility?.hospitalSettings?.criticalEscalationMinutes;
+    const dueLevel = escalationLevelFor(
+      ageMinutes,
+      Number.isFinite(facilityWindow) && facilityWindow && facilityWindow > 0 ? facilityWindow : windowMinutes,
+    );
     if (dueLevel <= alert.escalationLevel) continue;
 
     // Notify the audience of every level the alert passed through, so a

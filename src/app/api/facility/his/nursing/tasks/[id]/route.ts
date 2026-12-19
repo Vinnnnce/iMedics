@@ -6,6 +6,7 @@ import { conflict, notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { validateTaskTransition } from "@/lib/his/nursing";
+import { admissionDepartmentFilter, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const patchSchema = z.object({
   status: z.enum(["DUE", "IN_PROGRESS", "COMPLETED", "DEFERRED", "ESCALATED"]),
@@ -20,6 +21,19 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   const body = await parseBody(req, patchSchema);
   const task = await prisma.nursingTask.findFirst({ where: { id, facilityId: access.facility.id } });
   if (!task) throw notFound("Care task not found");
+  const departmentIds = access.departmentIds ?? null;
+  if (departmentIds !== null) {
+    const departmentWards = await wardsInDepartmentScope(access.facility.id, departmentIds);
+    const admission = await prisma.admission.findFirst({
+      where: {
+        facilityId: access.facility.id,
+        ...(task.admissionId ? { id: task.admissionId } : { patientId: task.patientId, status: "ACTIVE" }),
+        ...admissionDepartmentFilter(departmentWards),
+      },
+      select: { id: true },
+    });
+    if (!admission) throw notFound("Care task not found");
+  }
 
   const status = validateTaskTransition(task.status, body.status);
   if (status === "COMPLETED" && !body.assignedToId && task.assignedToId && task.assignedToId !== user.id) {

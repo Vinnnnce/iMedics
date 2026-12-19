@@ -20,6 +20,9 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     facilityStaff: { findMany: vi.fn() },
+    staffAppointment: { findMany: vi.fn() },
+    facilityDepartment: { findMany: vi.fn() },
+    ward: { findMany: vi.fn(), findFirst: vi.fn() },
     labStaffProfile: { findUnique: vi.fn(), findFirst: vi.fn() },
     patient: { findFirst: vi.fn() },
     admission: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
@@ -71,6 +74,43 @@ describe("admissions route — organization gating", () => {
     mockFacility(HOSPITAL_ID, "HOSPITAL");
     const res = await invokeGet();
     expect(res.status).toBe(200);
+  });
+
+  it("limits a department head's admission list to active appointment wards", async () => {
+    mockFacility(HOSPITAL_ID, "HOSPITAL");
+    vi.mocked(prisma.facilityStaff.findMany).mockResolvedValue([{
+      id: "staff-1",
+      userId: USER_ID,
+      facilityRole: "DEPARTMENT_HEAD",
+      accessLevel: "CUSTOM",
+      permissionOverrides: { add: ["REGISTER_PATIENTS"] },
+      departmentIds: ["stale-department"],
+      status: "ACTIVE",
+      accessStartsAt: null,
+      accessExpiresAt: null,
+      facility: { id: HOSPITAL_ID, verificationStatus: "VERIFIED" },
+    }] as never);
+    vi.mocked(prisma.staffAppointment.findMany).mockResolvedValue([
+      { position: { departmentId: "department-a" } },
+    ] as never);
+    vi.mocked(prisma.facilityDepartment.findMany).mockResolvedValue([
+      { id: "department-a", parentId: null },
+    ] as never);
+    vi.mocked(prisma.ward.findMany).mockResolvedValue([
+      { id: "ward-a", name: "Medical Ward" },
+    ] as never);
+
+    const res = await invokeGet();
+    expect(res.status).toBe(200);
+    expect(prisma.admission.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        facilityId: HOSPITAL_ID,
+        OR: [
+          { currentWardId: { in: ["ward-a"] } },
+          { currentWardId: null, ward: { in: ["Medical Ward"] } },
+        ],
+      }),
+    }));
   });
 
   it("refuses a laboratory access to hospital admissions (acceptance scenario 3)", async () => {

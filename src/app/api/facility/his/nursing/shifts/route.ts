@@ -6,6 +6,7 @@ import { badRequest, conflict, notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
 import { credentialProblem, SHIFT_KINDS } from "@/lib/his/staffing";
+import { assertWardInDepartmentScope, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const createSchema = z.object({
   staffId: z.string().uuid(),
@@ -26,10 +27,15 @@ export const GET = withAuth(null, async (req, { user }) => {
   const from = q.get("from") ? new Date(q.get("from")!) : new Date(Date.now() - 86_400_000);
   const to = q.get("to") ? new Date(q.get("to")!) : new Date(Date.now() + 7 * 86_400_000);
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) throw badRequest("Invalid date range");
+  const departmentIds = access.departmentIds ?? null;
+  const wards = await wardsInDepartmentScope(access.facility.id, departmentIds);
+  const wardId = q.get("wardId");
+  if (wardId) await assertWardInDepartmentScope(access.facility.id, departmentIds, wardId);
   const shifts = await prisma.nurseShift.findMany({
     where: {
       facilityId: access.facility.id, startsAt: { lt: to }, endsAt: { gt: from },
-      ...(q.get("wardId") ? { wardId: q.get("wardId")! } : {}), ...(q.get("staffId") ? { staffId: q.get("staffId")! } : {}),
+      ...(wardId ? { wardId } : wards ? { wardId: { in: wards.map((ward) => ward.id) } } : {}),
+      ...(q.get("staffId") ? { staffId: q.get("staffId")! } : {}),
     },
     orderBy: { startsAt: "asc" }, take: 500,
     include: { staff: { select: { id: true, fullName: true, professionalTitle: true } }, ward: { select: { id: true, name: true } } },
@@ -41,6 +47,9 @@ export const GET = withAuth(null, async (req, { user }) => {
 export const POST = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "MANAGE_STAFF", req, ["HOSPITAL"]);
   const body = await parseBody(req, createSchema);
+  const departmentIds = access.departmentIds ?? null;
+  if (departmentIds !== null && !body.wardId) throw badRequest("A ward in your assigned department is required");
+  await assertWardInDepartmentScope(access.facility.id, departmentIds, body.wardId);
   const staff = await prisma.facilityStaff.findFirst({
     where: { id: body.staffId, facilityId: access.facility.id },
     select: { id: true, status: true, facilityRole: true, credentials: { select: { type: true, verificationStatus: true, expiryDate: true } } },

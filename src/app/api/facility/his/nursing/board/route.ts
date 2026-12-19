@@ -4,6 +4,7 @@ import { withAuth } from "@/lib/api";
 import { badRequest, notFound } from "@/lib/errors";
 import { requireHisAccess } from "@/lib/his/access";
 import { daysUntil, staffingBoard } from "@/lib/his/staffing";
+import { assertWardInDepartmentScope } from "@/lib/organization/department-scope";
 
 // GET /api/facility/his/nursing/board?wardId= — live nursing assignment board for one ward: census, acuity, nurse loads,
 // unassigned patients, staffing gaps against the hospital's approved policy, overdue tasks, and credential expiry.
@@ -11,6 +12,7 @@ export const GET = withAuth(null, async (req, { user }) => {
   const access = await requireHisAccess(user, "RECORD_NURSING", req, ["HOSPITAL"]);
   const wardId = new URL(req.url).searchParams.get("wardId");
   if (!wardId) throw badRequest("wardId is required");
+  await assertWardInDepartmentScope(access.facility.id, access.departmentIds ?? null, wardId);
   const ward = await prisma.ward.findFirst({ where: { id: wardId, facilityId: access.facility.id }, select: { id: true, name: true } });
   if (!ward) throw notFound("Ward not found");
   const now = new Date();

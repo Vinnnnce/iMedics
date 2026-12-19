@@ -8,6 +8,7 @@ import { buildDocumentView, documentInclude } from "@/lib/his/documents";
 import { renderDocumentsPdf } from "@/lib/his/pdf";
 import { loadSignatureImageBytes } from "@/lib/letterhead-signature";
 import { assertDocumentReadable } from "@/lib/his/visibility";
+import { assertActiveConsent } from "@/lib/patient-consent";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,12 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   const patientId = parseId((await params).id);
   await assertPatientLinked(access.facility.id, patientId);
   const body = await parseBody(req, schema);
+  await assertActiveConsent({
+    patientId,
+    facilityId: access.facility.id,
+    action: "RECORD_RELEASE",
+    resourceType: "PatientRecordPackage",
+  });
   const docs = await prisma.clinicalDocument.findMany({
     where: { id: { in: body.documentIds }, facilityId: access.facility.id, patientId, status: { in: ["FINAL", "AMENDED"] } },
     include: documentInclude,

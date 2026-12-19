@@ -5,6 +5,7 @@ import { withAuth, parseBody, parseId } from "@/lib/api";
 import { conflict, forbidden, notFound } from "@/lib/errors";
 import { hasPermission, requireHisAccess } from "@/lib/his/access";
 import { auditHis } from "@/lib/his/audit";
+import { assertDepartmentNamesInScope } from "@/lib/organization/department-scope";
 
 const schema = z.object({
   action: z.enum(["submit", "approve", "reject", "publish", "retire", "new-version"]),
@@ -24,6 +25,7 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
     include: { versions: { orderBy: { version: "desc" } } },
   });
   if (!template) throw notFound("Template not found");
+  await assertDepartmentNamesInScope(access.facility.id, access.departmentIds, template.departments);
   const latest = template.versions[0];
   if (!latest) throw conflict("This template has no version");
   const need = (p: Parameters<typeof hasPermission>[1]) => {

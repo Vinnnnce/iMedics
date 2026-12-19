@@ -7,6 +7,7 @@ import { requireFacilityKind } from "@/lib/modules/access-matrix";
 import { admissionIsEditable } from "@/lib/modules/workflows";
 import { badRequest, notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
+import { admissionDepartmentFilter, wardsInDepartmentScope } from "@/lib/organization/department-scope";
 
 const vitalsSchema = z
   .object({
@@ -37,9 +38,10 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   await requireFacilityKind(access, ["HOSPITAL"]);
   const id = parseId((await params).id);
   const data = await parseBody(req, noteSchema);
+  const departmentWards = await wardsInDepartmentScope(access.facility.id, access.departmentIds ?? null);
 
   const admission = await prisma.admission.findFirst({
-    where: { id, facilityId: access.facility.id },
+    where: { id, facilityId: access.facility.id, ...admissionDepartmentFilter(departmentWards) },
     select: { id: true, status: true, patientId: true },
   });
   if (!admission) throw notFound("Admission not found");

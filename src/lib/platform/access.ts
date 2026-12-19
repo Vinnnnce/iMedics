@@ -2,7 +2,15 @@ import type { User } from "@prisma/client";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { forbidden, badRequest } from "@/lib/errors";
-import { moduleForPath, policyAllows, type PolicyContext } from "./policy";
+import {
+  CENTRAL_PATIENT_RECORD_MODULES,
+  isServiceWorkspacePath,
+  moduleForPath,
+  policyAllows,
+  serviceResourceForAccountType,
+  serviceResourceForFacilityType,
+  type PolicyContext,
+} from "./policy";
 
 export function freshMfa(fva: unknown): boolean {
   return Array.isArray(fva) && typeof fva[0] === "number" && typeof fva[1] === "number"
@@ -31,8 +39,13 @@ export async function policyContext(user: User, facilityId?: string): Promise<Po
 }
 
 export async function assertPlatformPolicy(user: User, kind: string, resource: string, action: string, facilityId?: string) {
+  await assertPlatformPolicies(user, kind, [resource], action, facilityId);
+}
+
+async function assertPlatformPolicies(user: User, kind: string, resources: string[], action: string, facilityId?: string) {
+  if (!resources.length) return;
   const policies = await prisma.platformPolicy.findMany({
-    where: { kind, resource: { in: [resource, "*"] } }, orderBy: { revision: "desc" },
+    where: { kind, resource: { in: [...new Set([...resources, "*"])] } }, orderBy: { revision: "desc" },
     distinct: ["key"],
   });
   if (!policies.length) return;
@@ -40,20 +53,64 @@ export async function assertPlatformPolicy(user: User, kind: string, resource: s
   if (policies.some((p) => !policyAllows(p, context, action))) throw forbidden("Access restricted by platform policy. Check your role, subscription or availability dates.");
 }
 
-export async function enforceRequestPolicy(user: User, req: Request, selectedFacilityId?: string) {
+export async function assertServicePolicy(user: User, action: string, facilityId?: string) {
+  let resource = serviceResourceForAccountType(user.accountType);
+  if (facilityId) {
+    const facility = await prisma.labStaffProfile.findUnique({ where: { id: facilityId }, select: { kind: true } });
+    resource = serviceResourceForFacilityType(facility?.kind);
+  }
+  if (resource) await assertPlatformPolicy(user, "FEATURE", resource, action, facilityId);
+}
+
+export function policyActionForRequest(path: string, method: string, bodyAction?: string, downloadRequested = false) {
+  const normalizedPath = path.toLowerCase();
+  const normalizedBodyAction = bodyAction?.toLowerCase();
+  if (/\/(pdf|download|export|files?)(\/|$)/.test(normalizedPath) || downloadRequested) return "DOWNLOAD";
+  if (/\/print(\/|$)/.test(normalizedPath)) return "PRINT";
+  if (normalizedBodyAction === "sign" || /\/sign(\/|$)/.test(normalizedPath)) return "SIGN";
+  if (["approve", "finalize", "review", "release", "verify"].includes(normalizedBodyAction ?? "")
+    || /\/(approve|finalize|review|release|verify)(\/|$)/.test(normalizedPath)) return "APPROVE";
+  return method === "GET" ? "VIEW" : method === "POST" ? "CREATE" : "EDIT";
+}
+
+export async function enforceRequestPolicy(user: User, req: Request, selectedFacilityId?: string, selectedFacilityType?: string) {
   const path = new URL(req.url).pathname;
   // Policy administration must remain reachable so restrictions can be reversed.
   if (path.startsWith("/api/admin/")) return;
   const featureModule = moduleForPath(path);
-  if (!featureModule) return;
   const facilityId = selectedFacilityId ?? new URL(req.url).searchParams.get("facilityId") ?? req.headers.get("x-facility-id") ?? undefined;
-  const action = /\/(pdf|download|export|files?)(\/|$)/.test(path) || new URL(req.url).searchParams.get("download") === "1" || (path.includes("/workspace/documents") && new URL(req.url).searchParams.has("id")) || (path.startsWith("/api/patient/media/") && req.method === "GET") ? "DOWNLOAD" : /\/print(\/|$)/.test(path) ? "PRINT" : req.method === "GET" ? "VIEW" : req.method === "POST" ? "CREATE" : "EDIT";
-  await assertPlatformPolicy(user, "FEATURE", featureModule, action, facilityId);
+  if (!featureModule && !isServiceWorkspacePath(path)) return;
+  const requestBody = req.method === "POST" || req.method === "PATCH"
+    ? await req.clone().json().catch(() => null) as { action?: string } | null
+    : null;
+  const action = policyActionForRequest(
+    path,
+    req.method,
+    requestBody?.action,
+    new URL(req.url).searchParams.get("download") === "1"
+      || (path.includes("/workspace/documents") && new URL(req.url).searchParams.has("id"))
+      || (path.startsWith("/api/patient/media/") && req.method === "GET"),
+  );
+  let facilityType = selectedFacilityType;
+  if (facilityId && !facilityType) {
+    const facility = await prisma.labStaffProfile.findUnique({ where: { id: facilityId }, select: { kind: true } });
+    facilityType = facility?.kind ?? undefined;
+  }
+  const serviceResource = facilityType
+    ? serviceResourceForFacilityType(facilityType)
+    : serviceResourceForAccountType(user.accountType);
+  const resources = [
+    ...(serviceResource ? [serviceResource] : []),
+    ...(featureModule ? [featureModule] : []),
+    ...(featureModule && CENTRAL_PATIENT_RECORD_MODULES.includes(featureModule as typeof CENTRAL_PATIENT_RECORD_MODULES[number]) ? ["CENTRAL_PATIENT_RECORD"] : []),
+  ];
+  await assertPlatformPolicies(user, "FEATURE", resources, action, facilityId);
+  if (!featureModule) return;
   if (featureModule === "CLINICAL_DOCUMENTS" || featureModule === "DOCUMENT_TEMPLATES" || path.startsWith("/api/files/") || path.startsWith("/api/patient/media/")) {
     let documentAction = action;
     let resource = "*";
     if (req.method === "POST" || req.method === "PATCH") {
-      const body = await req.clone().json().catch(() => null) as { action?: string; templateId?: string } | null;
+      const body = requestBody as { action?: string; templateId?: string } | null;
       if (body?.action === "sign") documentAction = "SIGN";
       if (["approve", "finalize", "review"].includes(body?.action ?? "")) documentAction = "APPROVE";
       if (body?.templateId && /^[0-9a-f-]{36}$/i.test(body.templateId)) {
