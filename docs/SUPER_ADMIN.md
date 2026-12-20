@@ -7,7 +7,10 @@ The Super Admin Dashboard (`/super-admin`) is the central command centre for the
 Console access is granted by exactly two paths, both requiring `user.role = ADMIN` and `status = ACTIVE`:
 
 1. **SuperAdminGrant** — the platform owner path. Carries the full permission catalog, and every non-VIEW action additionally requires fresh multi-factor authentication (the Clerk `fva` session claim).
+
 2. **Active AdminMembership** — a membership in an admin department, with zero or more `AdminRoleAssignment` records providing the actual permissions.
+
+Administrator requests subject to the platform MFA policy require a recent first factor (15 minutes) and second factor (10 minutes). Enabling MFA in the Clerk dashboard or configuring the setup task does not by itself verify a user's current session. Each administrator must enroll a second factor in **Account security** and use **Verify identity** in the administration area when verification expires, then retry the action. The button uses Clerk session reverification and does not relax the server-side MFA check. If Clerk cannot verify a second factor, sign out and back in with MFA and check the Clerk instance's available factors.
 
 **Bootstrap:** a fresh deployment has no grants and no memberships, and every grant-creating action already requires Super Admin access — so the first grant is bootstrapped automatically. When a user listed in the `ADMIN_EMAILS` environment variable (the same Clerk-verified list that bootstraps the global ADMIN role) first reaches the console, an audited `SUPER_ADMIN_GRANT_BOOTSTRAPPED` grant is created for them exactly once. An existing grant — active or revoked — is never recreated, so revoking the owner's grant always sticks; re-granting afterwards is a deliberate Super Admin action.
 

@@ -94,6 +94,17 @@ describe("MFA policy", () => {
     await expect(enforceMfaPolicy(user, req)).rejects.toMatchObject({ status: 403 });
   });
 
+  it("enforces fresh MFA for administrators even on reads with no configured role policy", async () => {
+    findUnique.mockResolvedValue(null);
+    const admin = { ...user, role: "ADMIN" } as User;
+    auth.mockResolvedValue({ sessionClaims: { fva: [1, -1] } });
+    await expect(enforceMfaPolicy(admin)).rejects.toMatchObject({ status: 403 });
+    auth.mockResolvedValue({ sessionClaims: { fva: [16, 1] } });
+    await expect(enforceMfaPolicy(admin)).rejects.toMatchObject({ status: 403 });
+    auth.mockResolvedValue({ sessionClaims: { fva: [15, 10] } });
+    await expect(enforceMfaPolicy(admin)).resolves.toBeUndefined();
+  });
+
   it("does not block when the policy setting cannot be read", async () => {
     findUnique.mockRejectedValue(new Error("db down"));
     await expect(enforceMfaPolicy(user)).resolves.toBeUndefined();

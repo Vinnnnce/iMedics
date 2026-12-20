@@ -8,6 +8,8 @@ const isPublicRoute = createRouteMatcher([
   "/auth/signup(.*)",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  // Clerk sessions remain pending until this task is completed.
+  "/session-tasks/setup-mfa",
   "/legal/(.*)",
   // Marketing and support pages must be readable before sign-in.
   "/about(.*)",

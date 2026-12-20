@@ -110,6 +110,8 @@ export async function enforceMfaPolicy(user: User, req?: Request): Promise<void>
 
   const session = await auth();
   if (!hasFreshSecondFactor(session?.sessionClaims?.fva)) {
-    throw forbidden("Multi-factor authentication is required for your role. Turn on a second factor in your account security settings, then sign in again.");
+    throw forbidden(user.role === "ADMIN"
+      ? "Fresh multi-factor authentication is required. Use Verify identity in the administration area, then retry. If necessary, enable a second factor in your account security settings."
+      : "Fresh multi-factor authentication is required. Enable a second factor in your account security settings, then sign in again and retry.");
   }
 }

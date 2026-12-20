@@ -1,6 +1,7 @@
 import { AdminNav } from "@/components/admin/admin-nav";
 import { requirePageRole } from "@/lib/guards";
 import { countPendingVerifications } from "@/lib/admin/overview";
+import { AdminMfaVerification } from "@/components/admin/admin-mfa-verification";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requirePageRole("ADMIN");
@@ -10,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <AdminNav pending={pending} />
       </aside>
-      <div className="min-w-0 space-y-6">{children}</div>
+      <div className="min-w-0 space-y-6"><AdminMfaVerification />{children}</div>
     </div>
   );
 }
