@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PublicEntryLink as Link } from "@/components/shared/public-entry-link";
 import { ChevronDown, Mail, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/home/site-header";
+import { DownloadAppSection } from "@/components/pwa/download-app-section";
 import { IMEDICS_CONTACT, IMEDICS_SITE_FOOTER } from "@/lib/home/imedics-home-content";
 
 /**
@@ -85,6 +86,8 @@ export function SiteFooter() {
             })}
           </div>
         </div>
+
+        <DownloadAppSection />
 
         <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} Medic1905. All rights reserved.</p>
