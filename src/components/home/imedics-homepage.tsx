@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { PublicEntryLink as Link } from "@/components/shared/public-entry-link";
 import {
-  ArrowRight, ArrowUpRight, Building2, Calendar, ChevronDown, FlaskConical,
+  Activity, ArrowRight, ArrowUpRight, Building2, Calendar, ChevronDown, FlaskConical,
   HeartPulse, Mail, Mic, Newspaper, Pill,
   Star, type LucideIcon,
 } from "lucide-react";
@@ -552,6 +552,76 @@ export function ImedicsHomepage({
               />
             );
           })}
+        </section>
+
+        {/* Facility solutions — product announcements, not active portals */}
+        <section
+          id="coming-soon"
+          aria-labelledby="coming-soon-heading"
+          className="mx-auto w-full max-w-7xl px-4 pt-16 lg:px-8"
+        >
+          <div className="rounded-3xl border border-border bg-muted/40 p-6 md:p-8">
+            <div className="max-w-3xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Coming soon
+              </p>
+              <h2
+                id="coming-soon-heading"
+                className="mt-3 text-2xl font-bold tracking-tight md:text-3xl"
+              >
+                Facility solutions in development
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
+                Telemedicine is available today. Dedicated workspaces for hospitals,
+                laboratories, diagnostic centres and pharmacies are being built next.
+              </p>
+            </div>
+
+            <ul role="list" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {
+                  name: "Hospital",
+                  text: "Connected hospital operations, admissions, departments, wards, clinical workflows and care coordination.",
+                  icon: Building2,
+                },
+                {
+                  name: "Laboratory",
+                  text: "Digital test orders, specimen workflows, laboratory processing, quality management and secure result delivery.",
+                  icon: FlaskConical,
+                },
+                {
+                  name: "Diagnostic Centre",
+                  text: "Examination scheduling, modality workflows, medical imaging, reporting and secure study access.",
+                  icon: Activity,
+                },
+                {
+                  name: "Pharmacy",
+                  text: "Prescription workflows, pharmacist verification, dispensing, inventory and medication supply management.",
+                  icon: Pill,
+                },
+              ].map(({ name, text, icon: Icon }) => (
+                <li
+                  key={name}
+                  data-testid={`coming-soon-${name.toLowerCase().replaceAll(" ", "-")}`}
+                  className="flex h-full flex-col rounded-2xl border border-border bg-card p-5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-semibold">{name}</h3>
+                    <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Coming soon
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         {/* News and podcasts */}

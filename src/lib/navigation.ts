@@ -1,13 +1,24 @@
 import {
-  Activity,
   BarChart3, BedDouble, Bell, Briefcase, Building2, Calendar, CalendarClock, ClipboardList, CreditCard, FileText,
   FlaskConical, FolderOpen, Home, IdCard, LayoutDashboard, MessageSquare, Pill, Receipt, Search, Settings, Store,
-  Shield, Siren, Sparkles, Star, Stethoscope, Syringe, Tags, UserCog, Upload, User, Users, Wallet, Globe, type LucideIcon,
+  Shield, Sparkles, Stethoscope, Tags, UserCog, User, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@prisma/client";
 import { ROLE_POLICY } from "./roles";
 
 export interface NavItem { href: string; label: string; icon: LucideIcon }
+
+/** Mobile quick links, chosen per facility kind so no workspace inherits another's queue. */
+function facilityQuickLinks(kind?: "HOSPITAL" | "LABORATORY" | "DIAGNOSTIC_CENTRE" | "PHARMACY" | null): readonly NavItem[] {
+  const home = { href: "/lab/dashboard", label: "Home", icon: LayoutDashboard };
+  switch (kind) {
+    case "HOSPITAL": return [home, { href: "/lab/admissions", label: "Admissions", icon: BedDouble }, { href: "/lab/clinical-documents", label: "Clinical", icon: FileText }, { href: "/lab/icu", label: "ICU", icon: Bell }];
+    case "LABORATORY": return [home, { href: "/lab/orders", label: "Orders", icon: ClipboardList }, { href: "/lab/specimens", label: "Specimens", icon: FlaskConical }, { href: "/lab/results-reports/critical", label: "Critical", icon: Bell }];
+    case "DIAGNOSTIC_CENTRE": return [home, { href: "/lab/bookings", label: "Schedule", icon: Calendar }, { href: "/lab/examinations", label: "Worklists", icon: ClipboardList }, { href: "/lab/imaging", label: "Imaging", icon: FileText }];
+    case "PHARMACY": return [home, { href: "/lab/pharmacy", label: "Prescriptions", icon: Pill }, { href: "/lab/pharmacy/dispensing", label: "Dispensing", icon: ClipboardList }, { href: "/lab/inventory-insights", label: "Stock", icon: Store }];
+    default: return [home, { href: "/lab/staff-management", label: "Staff", icon: Users }, { href: "/lab/organization", label: "Settings", icon: UserCog }];
+  }
+}
 const profile: NavItem = { href: "/profile", label: "Profile", icon: User };
 const settings: NavItem = { href: "/settings", label: "Settings", icon: Settings };
 
@@ -70,55 +81,14 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/payments", label: "Payments & Earnings", icon: Wallet },
     settings,
   ],
+  // Facility accounts receive their workspace menu from `facility-navigation.ts`,
+  // selected by facility kind (hospital, laboratory, diagnostic centre or
+  // pharmacy). This entry is only a fallback when the kind is unknown, so it
+  // stays deliberately small and shared.
   LAB_SCIENTIST: [
     { href: "/lab/dashboard", label: "Home", icon: LayoutDashboard },
-    // Hospital / laboratory / diagnostic modules — each page enforces the
-    // facility kind server-side and redirects organizations that do not
-    // belong to that module.
-    { href: "/lab/his", label: "Hospital System", icon: Building2 },
-    { href: "/lab/clinical-documents", label: "Medical Documents", icon: FileText },
-    { href: "/lab/encounters", label: "Encounters & Queues", icon: Activity },
-    { href: "/lab/media", label: "Diagnostic Media", icon: Upload },
-    { href: "/lab/insurance", label: "Payer Classification", icon: Wallet },
-    { href: "/lab/billing", label: "Billing", icon: Receipt },
-    { href: "/lab/pharmacy/dispensing", label: "Dispensing", icon: Pill },
-    { href: "/lab/access-review", label: "Access review", icon: Shield },
-    { href: "/lab/admissions", label: "Admissions", icon: BedDouble },
-    { href: "/lab/census", label: "Patient Register", icon: BedDouble },
-    { href: "/lab/theatre", label: "Operating Theatre", icon: Activity },
-    { href: "/lab/form-builder", label: "Form Builder", icon: FileText },
-    { href: "/lab/orders", label: "Lab Orders", icon: ClipboardList },
-    { href: "/lab/specimens", label: "Specimens", icon: FlaskConical },
-    { href: "/lab/examinations", label: "Examinations", icon: FileText },
-    { href: "/lab/results-reports", label: "Results & Reports", icon: ClipboardList },
-    { href: "/lab/investigations", label: "Investigations", icon: Stethoscope },
-    { href: "/lab/critical-alerts", label: "Critical Alerts", icon: Bell },
-    { href: "/lab/bookings", label: "Appointments", icon: Calendar },
-    { href: "/lab/upload", label: "Upload Results", icon: Upload },
-    { href: "/lab/case-reports", label: "Case Reports", icon: FolderOpen },
-    { href: "/lab/reviews", label: "Reviews", icon: Star },
-    { href: "/lab/emergency", label: "Emergency", icon: Siren },
-    { href: "/lab/wards", label: "Wards & Beds", icon: BedDouble },
-    { href: "/lab/nursing", label: "Nursing", icon: Syringe },
-    { href: "/lab/nursing-board", label: "Nursing Board", icon: Syringe },
-    { href: "/lab/icu", label: "ICU Command", icon: Siren },
-    { href: "/lab/hospital-structure", label: "Hospital Structure", icon: FolderOpen },
-    { href: "/lab/imaging", label: "Imaging Viewer", icon: Stethoscope },
-    { href: "/lab/partners", label: "Partner Providers", icon: Users },
-    { href: "/lab/inventory-insights", label: "Inventory Insights", icon: Pill },
-    { href: "/lab/pharmacy", label: "Pharmacy", icon: Pill },
-    { href: "/lab/lab-equipment", label: "Equipment & QC", icon: FlaskConical },
-    { href: "/lab/registration", label: "Registration", icon: ClipboardList },
-    { href: "/lab/referrals", label: "Referrals", icon: FolderOpen },
-    { href: "/lab/services", label: "Service Catalogue", icon: Tags },
-    { href: "/lab/users", label: "Patient Lookup", icon: Users },
-    { href: "/lab/document-templates", label: "Document Templates", icon: FileText },
-    { href: "/lab/letterheads", label: "Letterheads", icon: FileText },
-    { href: "/lab/staff-management", label: "Staff", icon: Users },
-    { href: "/lab/organization", label: "Organization", icon: UserCog },
-    { href: "/lab/website", label: "Public Website", icon: Globe },
-    { href: "/lab/subscription", label: "Subscription", icon: Wallet },
-    { href: "/payments", label: "Payments & Earnings", icon: Wallet },
+    { href: "/lab/staff-management", label: "Staff & access", icon: Users },
+    { href: "/lab/organization", label: "Facility settings", icon: UserCog },
     settings,
     profile,
   ],
@@ -133,7 +103,10 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
 export function getRoleNavigation(role: Role | null | undefined): readonly NavItem[] {
   return role ? ROLE_NAVIGATION[role] : [];
 }
-export function getBottomNavigation(role: Role | null | undefined): readonly NavItem[] {
+export function getBottomNavigation(
+  role: Role | null | undefined,
+  facilityKind?: "HOSPITAL" | "LABORATORY" | "DIAGNOSTIC_CENTRE" | "PHARMACY" | null,
+): readonly NavItem[] {
   if (!role) return [];
   const home = { href: ROLE_POLICY[role].dashboard, label: "Home", icon: Home };
   switch (role) {
@@ -144,7 +117,7 @@ export function getBottomNavigation(role: Role | null | undefined): readonly Nav
       { href: "/patient/orders", label: "Order", icon: ClipboardList },
     ];
     case "DOCTOR": return [home, { href: "/doctor/patients", label: "Patients", icon: Users }, { href: "/doctor/consultations", label: "Notes", icon: ClipboardList }, { href: "/doctor/chat", label: "Messages", icon: MessageSquare }];
-    case "LAB_SCIENTIST": return [home, { href: "/lab/orders", label: "Orders", icon: ClipboardList }, { href: "/lab/bookings", label: "Bookings", icon: Calendar }, { href: "/lab/services", label: "Services", icon: Tags }];
+    case "LAB_SCIENTIST": return facilityQuickLinks(facilityKind);
     case "ADMIN": return [home, { href: "/admin", label: "Admin", icon: Shield }, { href: "/workspace", label: "Ops", icon: ClipboardList }, profile];
   }
 }

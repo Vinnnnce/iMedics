@@ -10,6 +10,7 @@ import {
 vi.mock("@/components/theme-provider", () => ({ useTheme: () => ({ theme: "light", toggleTheme: () => undefined }) }));
 
 import { SiteHeader } from "@/components/home/site-header";
+import { ImedicsHomepage } from "@/components/home/imedics-homepage";
 import { SiteFooter } from "@/components/home/site-footer";
 import { EcosystemSection, FinalCta, Hero, PlatformShowcase, TrustSection } from "@/components/home/home-sections";
 
@@ -52,9 +53,9 @@ describe("redesigned homepage rendering", () => {
 
   it("renders the hero, final CTA and a footer with every column", () => {
     const hero = renderToString(<Hero />);
-    expect(hero).toContain("Connected Healthcare. Smarter Decisions. Better Outcomes.");
-    expect(hero).toContain("Get Started");
-    expect(hero).toContain("Explore Medic1905");
+    expect(hero).toContain("See a doctor online, wherever you are.");
+    expect(hero).toContain("Book a consultation");
+    expect(hero).toContain("How it works");
     const cta = renderToString(<FinalCta />);
     expect(cta).toContain("Create account");
     const footer = renderToString(<SiteFooter />);
@@ -64,5 +65,20 @@ describe("redesigned homepage rendering", () => {
 
   it("never invents social links when none are configured", () => {
     expect(renderToString(<SiteFooter />)).not.toContain('aria-label="Social media"');
+  });
+});
+
+describe("telemedicine-first homepage", () => {
+  it("leads with telemedicine and lists four facility solutions as coming soon", () => {
+    const html = renderToString(
+      <ImedicsHomepage topDoctors={[]} topFacilities={[]} />,
+    );
+    expect(html).toContain("See a doctor online, wherever you are.");
+    expect(html).toContain("Book a consultation");
+    expect(html).toContain("Facility solutions in development");
+    for (const name of ["Hospital", "Laboratory", "Diagnostic Centre", "Pharmacy"]) {
+      expect(html).toContain(`data-testid="coming-soon-${name.toLowerCase().replaceAll(" ", "-")}"`);
+    }
+    expect(html.match(/Coming soon/g)?.length).toBeGreaterThanOrEqual(4);
   });
 });

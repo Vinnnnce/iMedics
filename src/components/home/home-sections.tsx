@@ -49,14 +49,14 @@ export interface HeroContent {
 }
 
 const HERO_DEFAULTS: HeroContent = {
-  eyebrow: "",
-  heading: "Connected Healthcare. Smarter Decisions. Better Outcomes.",
+  eyebrow: "Telemedicine",
+  heading: "See a doctor online, wherever you are.",
   subheading:
-    "Medic1905 connects patients, doctors, hospitals, laboratories, diagnostic centres and pharmacies through one intelligent healthcare ecosystem.",
-  primaryLabel: "Get Started",
-  primaryHref: "/auth/signup",
-  secondaryLabel: "Explore Medic1905",
-  secondaryHref: "#ecosystem",
+    "Medic1905 connects you with verified healthcare professionals through secure video and chat consultations, follow-up care and prescriptions where supported — no travel required.",
+  primaryLabel: "Book a consultation",
+  primaryHref: "/doctors",
+  secondaryLabel: "How it works",
+  secondaryHref: "#how-it-works",
   imageUrl: "/home/hero-consultation.jpg",
   imageAlt: "A doctor speaking with a patient during a video consultation",
 };

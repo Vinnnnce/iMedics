@@ -75,7 +75,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
 
   const blocked = me ? me.status === "SUSPENDED" || me.status === "BANNED" : false;
   const items = me && !blocked ? visibleNavigation(me.role, me.facility?.kind) : [];
-  const bottom = me && !blocked ? getBottomNavigation(me.role) : [];
+  const bottom = me && !blocked ? getBottomNavigation(me.role, me.facility?.kind) : [];
   const sidebarRole = me?.role === "PATIENT" || me?.role === "DOCTOR" || me?.role === "LAB_SCIENTIST";
   const sidebarSlot = me?.role === "PATIENT" ? "SIDEBAR_PATIENT" : me?.role === "DOCTOR" ? "SIDEBAR_DOCTOR" : "SIDEBAR_FACILITY";
   const prefetchFor = (href: string) => (me || isPublicPageHref(href) ? undefined : false);

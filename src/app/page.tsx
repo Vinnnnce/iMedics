@@ -7,16 +7,16 @@ import { getHomepageData } from "@/lib/home/home-data";
 import { getPublicSection } from "@/lib/cms/store";
 
 export const metadata: Metadata = {
-  title: "Medic1905 — Connected Healthcare. Smarter Decisions. Better Outcomes.",
+  title: "Medic1905 — Online doctor consultations and telemedicine",
   description:
-    "Medic1905 connects patients, doctors, hospitals, laboratories, diagnostic centres and pharmacies through one intelligent healthcare ecosystem.",
+    "Book secure video and chat consultations with verified doctors on Medic1905, with follow-up care and prescriptions where supported.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Medic1905",
-    title: "Medic1905 — Connected Healthcare",
+    title: "Medic1905 — Telemedicine and online consultations",
     description:
-      "One intelligent healthcare ecosystem for patients, doctors, hospitals, laboratories, diagnostic centres and pharmacies.",
+      "Secure online consultations with verified healthcare professionals, follow-up care and access to your released medical information.",
     images: [{ url: "/home/hero-consultation.jpg", alt: "A doctor speaking with a patient during a video consultation" }],
   },
 };
