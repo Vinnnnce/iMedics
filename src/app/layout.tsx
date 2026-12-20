@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
   return (
-    <ClerkProvider>
+    <ClerkProvider taskUrls={{ 'setup-mfa': '/session-tasks/setup-mfa' }}>
       {/* suppressHydrationWarning: the cleanup script below may remove a legacy class from <html>. */}
       <html lang="en" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
         <body className="min-h-full flex flex-col bg-background text-foreground">
