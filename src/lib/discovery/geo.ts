@@ -66,3 +66,28 @@ export function parseRadius(value?: string | null): number | null {
   const parsed = Number(value);
   return (RADIUS_OPTIONS as readonly number[]).includes(parsed) ? parsed : null;
 }
+
+/**
+ * Validate a latitude/longitude pair typed into a profile form. Both values are
+ * optional, but a provider must supply both or neither so distance search never
+ * runs on half a location.
+ */
+export function coordinatePairError(latitude: string, longitude: string): string | null {
+  const lat = latitude.trim();
+  const lng = longitude.trim();
+  if (!lat && !lng) return null;
+  if (!lat || !lng) return "Enter both latitude and longitude, or leave both blank.";
+  const latitudeValue = Number(lat);
+  const longitudeValue = Number(lng);
+  if (!Number.isFinite(latitudeValue) || !Number.isFinite(longitudeValue)) return "Latitude and longitude must be numbers.";
+  if (!isValidCoordinate(latitudeValue, longitudeValue)) {
+    return "Latitude must be between -90 and 90, and longitude between -180 and 180.";
+  }
+  return null;
+}
+
+/** Convert a form value to the nullable number the API expects. */
+export function toCoordinate(value: string): number | null {
+  const trimmed = value.trim();
+  return trimmed ? Number(trimmed) : null;
+}

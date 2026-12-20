@@ -67,6 +67,13 @@ describe("doctorProfileUpdateSchema", () => {
     expect(doctorProfileUpdateSchema.safeParse({ ...base, linkedinUrl: "https://uk.linkedin.com/in/someone" }).success).toBe(true);
   });
 
+  it("accepts a complete coordinate pair and rejects half of one", () => {
+    expect(doctorProfileUpdateSchema.safeParse({ ...base, latitude: 6.5244, longitude: 3.3792 }).success).toBe(true);
+    expect(doctorProfileUpdateSchema.safeParse({ ...base, latitude: null, longitude: null }).success).toBe(true);
+    expect(doctorProfileUpdateSchema.safeParse({ ...base, latitude: 6.5244, longitude: null }).success).toBe(false);
+    expect(doctorProfileUpdateSchema.safeParse({ ...base, latitude: 120, longitude: 3.3792 }).success).toBe(false);
+  });
+
   it("rejects an unknown consultation mode", () => {
     expect(doctorProfileUpdateSchema.safeParse({ ...base, consultationModes: ["SMS"] }).success).toBe(false);
   });

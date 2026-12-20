@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { getVerifiedFacilityProfile } from "@/lib/access";
 
-const select = { addressLine: true, city: true, state: true, operatingHours: true, about: true } as const;
+const select = { addressLine: true, city: true, state: true, operatingHours: true, about: true, latitude: true, longitude: true } as const;
 const text = (max: number) => z.string().trim().max(max).transform((v) => v || null);
 
 const schema = z.object({
@@ -13,6 +13,11 @@ const schema = z.object({
   state: text(100),
   operatingHours: text(200),
   about: text(1000),
+  latitude: z.number().finite().min(-90).max(90).nullable(),
+  longitude: z.number().finite().min(-180).max(180).nullable(),
+}).refine((value) => (value.latitude == null) === (value.longitude == null), {
+  message: "Provide both latitude and longitude, or neither",
+  path: ["latitude"],
 });
 
 // GET /api/facility/profile — location, opening hours and description shown to patients.

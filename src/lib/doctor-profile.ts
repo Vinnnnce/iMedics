@@ -51,8 +51,15 @@ export const doctorProfileUpdateSchema = z
     professionalMemberships: listOf(DOCTOR_PROFILE_LIMITS.listItems, 200),
     awards: listOf(DOCTOR_PROFILE_LIMITS.listItems, 200),
     hospitalAffiliations: listOf(DOCTOR_PROFILE_LIMITS.listItems, 200),
+    // Optional practice coordinates for distance search; both or neither.
+    latitude: z.number().finite().min(-90).max(90).nullable(),
+    longitude: z.number().finite().min(-180).max(180).nullable(),
   })
-  .partial();
+  .partial()
+  .refine((value) => (value.latitude == null) === (value.longitude == null), {
+    message: "Provide both latitude and longitude, or neither",
+    path: ["latitude"],
+  });
 
 export type DoctorProfileUpdate = z.infer<typeof doctorProfileUpdateSchema>;
 
@@ -77,6 +84,8 @@ export const doctorSelfSelect = {
   professionalMemberships: true,
   awards: true,
   hospitalAffiliations: true,
+  latitude: true,
+  longitude: true,
   identityVerification: true,
   licenseVerification: true,
   qualificationVerification: true,
@@ -112,6 +121,8 @@ export const doctorPublicExtrasSelect = {
   professionalMemberships: true,
   awards: true,
   hospitalAffiliations: true,
+  latitude: true,
+  longitude: true,
   identityVerification: true,
   licenseVerification: true,
   qualificationVerification: true,

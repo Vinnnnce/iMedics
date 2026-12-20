@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api-client";
+import { CoordinateFields } from "@/components/shared/coordinate-fields";
+import { coordinatePairError, toCoordinate } from "@/lib/discovery/geo";
 
 interface Profile {
   addressLine: string | null;
@@ -13,11 +15,21 @@ interface Profile {
   state: string | null;
   operatingHours: string | null;
   about: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 /** Where the facility is and when it is open. Shown to patients before they book. */
 export function FacilityProfileForm({ initial }: { initial: Profile }) {
-  const [v, setV] = useState({ addressLine: initial.addressLine ?? "", city: initial.city ?? "", state: initial.state ?? "", operatingHours: initial.operatingHours ?? "", about: initial.about ?? "" });
+  const [v, setV] = useState({
+    addressLine: initial.addressLine ?? "",
+    city: initial.city ?? "",
+    state: initial.state ?? "",
+    operatingHours: initial.operatingHours ?? "",
+    about: initial.about ?? "",
+    latitude: initial.latitude == null ? "" : String(initial.latitude),
+    longitude: initial.longitude == null ? "" : String(initial.longitude),
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -29,8 +41,21 @@ export function FacilityProfileForm({ initial }: { initial: Profile }) {
     setBusy(true);
     setError("");
     setMessage("");
+    const coordinateError = coordinatePairError(v.latitude, v.longitude);
+    if (coordinateError) {
+      setError(coordinateError);
+      return;
+    }
     try {
-      await apiClient.put("/facility/profile", v);
+      await apiClient.put("/facility/profile", {
+        addressLine: v.addressLine,
+        city: v.city,
+        state: v.state,
+        operatingHours: v.operatingHours,
+        about: v.about,
+        latitude: toCoordinate(v.latitude),
+        longitude: toCoordinate(v.longitude),
+      });
       setMessage("Saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save");
@@ -58,6 +83,13 @@ export function FacilityProfileForm({ initial }: { initial: Profile }) {
             <Label htmlFor="fp-state">State</Label>
             <Input id="fp-state" value={v.state} onChange={set("state")} className="rounded-lg" />
           </div>
+          <CoordinateFields
+            idPrefix="fp"
+            latitude={v.latitude}
+            longitude={v.longitude}
+            onLatitudeChange={(value) => setV((state) => ({ ...state, latitude: value }))}
+            onLongitudeChange={(value) => setV((state) => ({ ...state, longitude: value }))}
+          />
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="fp-hours">Opening hours</Label>
             <Input id="fp-hours" value={v.operatingHours} onChange={set("operatingHours")} placeholder="e.g. Mon–Fri 8am–5pm, Sat 9am–1pm" className="rounded-lg" />

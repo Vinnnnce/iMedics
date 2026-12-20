@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api-client";
+import { CoordinateFields } from "@/components/shared/coordinate-fields";
+import { coordinatePairError, toCoordinate } from "@/lib/discovery/geo";
 
 interface ProfileData {
   professionalTitle: string | null;
@@ -30,6 +32,8 @@ interface ProfileData {
   professionalMemberships: string[];
   awards: string[];
   hospitalAffiliations: string[];
+  latitude: number | null;
+  longitude: number | null;
 }
 
 const MODES = [
@@ -63,6 +67,8 @@ export function ProfessionalProfileForm({ initial }: { initial: ProfileData }) {
   const [memberships, setMemberships] = useState(initial.professionalMemberships.join(", "));
   const [awards, setAwards] = useState(initial.awards.join(", "));
   const [affiliations, setAffiliations] = useState(initial.hospitalAffiliations.join(", "));
+  const [latitude, setLatitude] = useState(initial.latitude == null ? "" : String(initial.latitude));
+  const [longitude, setLongitude] = useState(initial.longitude == null ? "" : String(initial.longitude));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -94,6 +100,11 @@ export function ProfessionalProfileForm({ initial }: { initial: ProfileData }) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    const coordinateError = coordinatePairError(latitude, longitude);
+    if (coordinateError) {
+      setError(coordinateError);
+      return;
+    }
     setSaving(true);
     try {
       await apiClient.put("/doctors/me/profile", {
@@ -115,6 +126,8 @@ export function ProfessionalProfileForm({ initial }: { initial: ProfileData }) {
         professionalMemberships: split(memberships),
         awards: split(awards),
         hospitalAffiliations: split(affiliations),
+        latitude: toCoordinate(latitude),
+        longitude: toCoordinate(longitude),
       });
       toast.success("Profile saved");
       router.refresh();
@@ -169,6 +182,23 @@ export function ProfessionalProfileForm({ initial }: { initial: ProfileData }) {
             </div>
             <span className="text-xs text-muted-foreground">Leave all unchecked to offer the platform&rsquo;s default modes.</span>
           </Label>
+        </CardContent>
+      </Card>
+
+      <Card className="beeline-card">
+        <CardHeader>
+          <CardTitle className="text-lg">Practice location</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CoordinateFields
+              idPrefix="doctor"
+              latitude={latitude}
+              longitude={longitude}
+              onLatitudeChange={setLatitude}
+              onLongitudeChange={setLongitude}
+            />
+          </div>
         </CardContent>
       </Card>
 

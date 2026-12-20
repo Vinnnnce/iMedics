@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundingBox, formatDistance, haversineKm, isValidCoordinate, parseCoordinates, parseRadius } from "./geo";
+import { boundingBox, coordinatePairError, formatDistance, haversineKm, isValidCoordinate, parseCoordinates, parseRadius, toCoordinate } from "./geo";
 
 describe("discovery geography", () => {
   it("validates real coordinates", () => {
@@ -21,6 +21,18 @@ describe("discovery geography", () => {
     const box = boundingBox(0, 0, 10);
     expect(box.minLat).toBeLessThan(0);
     expect(box.maxLat).toBeGreaterThan(0);
+  });
+  it("accepts an empty or complete coordinate pair", () => {
+    expect(coordinatePairError("", "")).toBeNull();
+    expect(coordinatePairError("6.5244", "3.3792")).toBeNull();
+    expect(toCoordinate("6.5244")).toBe(6.5244);
+    expect(toCoordinate(" ")).toBeNull();
+  });
+  it("rejects half a pair, non-numbers and out-of-range values", () => {
+    expect(coordinatePairError("6.5", "")).toContain("both");
+    expect(coordinatePairError("north", "3.4")).toContain("numbers");
+    expect(coordinatePairError("91", "3.4")).toContain("between -90 and 90");
+    expect(coordinatePairError("6.5", "181")).toContain("between -90 and 90");
   });
   it("parses optional radius and coordinates", () => {
     expect(parseRadius(undefined)).toBeNull();

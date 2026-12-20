@@ -39,6 +39,8 @@ export default async function DoctorProfilePage() {
           professionalMemberships: doctor.professionalMemberships,
           awards: doctor.awards,
           hospitalAffiliations: doctor.hospitalAffiliations,
+          latitude: doctor.latitude,
+          longitude: doctor.longitude,
         }}
       />
     </div>
