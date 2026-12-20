@@ -117,6 +117,7 @@ export async function getDoctorProfileView(id: string, viewer: User) {
     where: { id, ...visibleDoctor },
     select: {
       ...publicSelect,
+      consultationLanguages: { select: { languageCode: true, proficiency: true, verified: true } },
       reviews: {
         where: { moderationStatus: "APPROVED" },
         orderBy: { createdAt: "desc" },
@@ -173,9 +174,10 @@ export async function getDoctorProfileView(id: string, viewer: User) {
     }
   }
 
-  const { reviews, ...profile } = doctor;
+  const { reviews, consultationLanguages, ...profile } = doctor;
   return {
     doctor: toPublic(profile),
+    consultationLanguages,
     reviews: reviews.map(({ patient, ...r }) => ({ ...r, author: patient.firstName })),
     portfolio,
     ratingBreakdown,

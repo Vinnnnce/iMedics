@@ -260,85 +260,96 @@ model ProductTour {
 }
 
 model DoctorProfile {
-  id                        String                @id @default(uuid()) @db.Uuid
-  userId                    String                @unique @map("user_id") @db.Uuid
+  id                        String                       @id @default(uuid()) @db.Uuid
+  userId                    String                       @unique @map("user_id") @db.Uuid
   gender                    Gender?
-  licenseNumber             String?               @map("license_number")
-  mdcnRegistrationNumber    String?               @unique @map("mdcn_registration_number")
-  yearOfRegistration        Int?                  @map("year_of_registration")
-  yearsOfExperience         Int?                  @map("years_of_experience")
+  licenseNumber             String?                      @map("license_number")
+  mdcnRegistrationNumber    String?                      @unique @map("mdcn_registration_number")
+  yearOfRegistration        Int?                         @map("year_of_registration")
+  yearsOfExperience         Int?                         @map("years_of_experience")
   specialty                 String?
-  subSpecialty              String?               @map("sub_specialty")
+  subSpecialty              String?                      @map("sub_specialty")
   affiliation               String?
   biography                 String?
   education                 String?
   languages                 String[]
-  areasOfExpertise          String[]              @map("areas_of_expertise")
+  areasOfExpertise          String[]                     @map("areas_of_expertise")
   location                  String?
-  consultationFee           Decimal?              @map("consultation_fee") @db.Decimal(12, 2)
-  currency                  String                @default("NGN")
-  acceptingPatients         Boolean               @default(true) @map("accepting_patients")
-  aiToolsEnabled            Boolean               @default(false) @map("ai_tools_enabled")
-  verificationStatus        VerificationStatus    @default(PENDING) @map("verification_status")
-  verifiedAt                DateTime?             @map("verified_at")
-  verifiedById              String?               @map("verified_by_id") @db.Uuid
-  ratingAvg                 Float                 @default(0) @map("rating_avg")
-  ratingCount               Int                   @default(0) @map("rating_count")
-  likeCount                 Int                   @default(0) @map("like_count")
-  createdAt                 DateTime              @default(now()) @map("created_at")
-  updatedAt                 DateTime              @updatedAt @map("updated_at")
-  followUpFee               Decimal?              @map("follow_up_fee") @db.Decimal(12, 2)
-  followUpWindowDays        Int                   @default(14) @map("follow_up_window_days")
-  dateOfBirth               DateTime?             @map("date_of_birth") @db.Date
-  middleName                String?               @map("middle_name")
-  awards                    String[]              @default([])
-  clinicalInterests         String[]              @default([]) @map("clinical_interests")
-  conditionsTreated         String[]              @default([]) @map("conditions_treated")
-  consultationApproach      String?               @map("consultation_approach")
-  consultationModes         AppointmentMode[]     @default([]) @map("consultation_modes")
-  cvFileId                  String?               @unique @map("cv_file_id") @db.Uuid
-  hospitalAffiliations      String[]              @default([]) @map("hospital_affiliations")
-  identityVerification      VerificationStatus?   @map("identity_verification")
-  identityVerifiedAt        DateTime?             @map("identity_verified_at")
-  licenseExpiry             DateTime?             @map("license_expiry")
-  licensePublic             Boolean               @default(false) @map("license_public")
-  licenseVerification       VerificationStatus?   @map("license_verification")
-  licenseVerifiedAt         DateTime?             @map("license_verified_at")
-  licensingAuthority        String?               @map("licensing_authority")
-  linkedinConsentAt         DateTime?             @map("linkedin_consent_at")
-  linkedinPublic            Boolean               @default(false) @map("linkedin_public")
-  linkedinUrl               String?               @map("linkedin_url")
-  patientCarePhilosophy     String?               @map("patient_care_philosophy")
-  proceduresPerformed       String[]              @default([]) @map("procedures_performed")
-  professionalMemberships   String[]              @default([]) @map("professional_memberships")
-  professionalTitle         String?               @map("professional_title")
-  qualificationVerification VerificationStatus?   @map("qualification_verification")
-  qualificationVerifiedAt   DateTime?             @map("qualification_verified_at")
+  /// Coordinates are optional; discovery falls back to city/state matching.
+  latitude                  Float?
+  longitude                 Float?
+  city                      String?                      @db.VarChar(120)
+  state                     String?                      @db.VarChar(120)
+  country                   String?                      @db.VarChar(2)
+  postalCode                String?                      @map("postal_code") @db.VarChar(20)
+  consultationFee           Decimal?                     @map("consultation_fee") @db.Decimal(12, 2)
+  currency                  String                       @default("NGN")
+  acceptingPatients         Boolean                      @default(true) @map("accepting_patients")
+  aiToolsEnabled            Boolean                      @default(false) @map("ai_tools_enabled")
+  verificationStatus        VerificationStatus           @default(PENDING) @map("verification_status")
+  verifiedAt                DateTime?                    @map("verified_at")
+  verifiedById              String?                      @map("verified_by_id") @db.Uuid
+  ratingAvg                 Float                        @default(0) @map("rating_avg")
+  ratingCount               Int                          @default(0) @map("rating_count")
+  likeCount                 Int                          @default(0) @map("like_count")
+  createdAt                 DateTime                     @default(now()) @map("created_at")
+  updatedAt                 DateTime                     @updatedAt @map("updated_at")
+  followUpFee               Decimal?                     @map("follow_up_fee") @db.Decimal(12, 2)
+  followUpWindowDays        Int                          @default(14) @map("follow_up_window_days")
+  dateOfBirth               DateTime?                    @map("date_of_birth") @db.Date
+  middleName                String?                      @map("middle_name")
+  awards                    String[]                     @default([])
+  clinicalInterests         String[]                     @default([]) @map("clinical_interests")
+  conditionsTreated         String[]                     @default([]) @map("conditions_treated")
+  consultationApproach      String?                      @map("consultation_approach")
+  consultationModes         AppointmentMode[]            @default([]) @map("consultation_modes")
+  cvFileId                  String?                      @unique @map("cv_file_id") @db.Uuid
+  hospitalAffiliations      String[]                     @default([]) @map("hospital_affiliations")
+  identityVerification      VerificationStatus?          @map("identity_verification")
+  identityVerifiedAt        DateTime?                    @map("identity_verified_at")
+  licenseExpiry             DateTime?                    @map("license_expiry")
+  licensePublic             Boolean                      @default(false) @map("license_public")
+  licenseVerification       VerificationStatus?          @map("license_verification")
+  licenseVerifiedAt         DateTime?                    @map("license_verified_at")
+  licensingAuthority        String?                      @map("licensing_authority")
+  linkedinConsentAt         DateTime?                    @map("linkedin_consent_at")
+  linkedinPublic            Boolean                      @default(false) @map("linkedin_public")
+  linkedinUrl               String?                      @map("linkedin_url")
+  patientCarePhilosophy     String?                      @map("patient_care_philosophy")
+  proceduresPerformed       String[]                     @default([]) @map("procedures_performed")
+  professionalMemberships   String[]                     @default([]) @map("professional_memberships")
+  professionalTitle         String?                      @map("professional_title")
+  qualificationVerification VerificationStatus?          @map("qualification_verification")
+  qualificationVerifiedAt   DateTime?                    @map("qualification_verified_at")
   qualifications            String?
-  whenToBookGuidance        String?               @map("when_to_book_guidance")
-  admissionsAdmitted        Admission[]           @relation("AdmissionAdmittingDoctor")
+  whenToBookGuidance        String?                      @map("when_to_book_guidance")
+  admissionsAdmitted        Admission[]                  @relation("AdmissionAdmittingDoctor")
   appointments              Appointment[]
-  careCases                 CareCase[]            @relation("CareCasePrimaryDoctor")
+  careCases                 CareCase[]                   @relation("CareCasePrimaryDoctor")
   clinicalNotes             ClinicalNote[]
   consultations             Consultation[]
   conversations             Conversation[]
-  files                     DoctorFile[]          @relation("DoctorOwnedFiles")
+  files                     DoctorFile[]                 @relation("DoctorOwnedFiles")
   likes                     DoctorLike[]
   portfolioItems            DoctorPortfolioItem[]
-  cvFile                    DoctorFile?           @relation("DoctorCvFile", fields: [cvFileId], references: [id])
-  user                      User                  @relation("DoctorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
-  verifiedBy                User?                 @relation("DoctorVerifiedBy", fields: [verifiedById], references: [id])
+  cvFile                    DoctorFile?                  @relation("DoctorCvFile", fields: [cvFileId], references: [id])
+  user                      User                         @relation("DoctorProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy                User?                        @relation("DoctorVerifiedBy", fields: [verifiedById], references: [id])
   reviews                   DoctorReview[]
   schedule                  DoctorSchedule[]
   services                  DoctorService[]
+  consultationLanguages     DoctorConsultationLanguage[]
   subscription              DoctorSubscription?
-  sentFacilityReferrals     FacilityReferral[]    @relation("ReferralFromDoctor")
+  sentFacilityReferrals     FacilityReferral[]           @relation("ReferralFromDoctor")
   assignments               PatientAssignment[]
   prescriptions             Prescription[]
   subaccount                ProviderSubaccount?
 
   @@index([specialty])
   @@index([verificationStatus])
+  @@index([city, state])
+  @@index([country])
+  @@index([latitude, longitude])
   @@index([verificationStatus, ratingAvg(sort: Desc), ratingCount(sort: Desc)], map: "doctor_profiles_top_rated_idx")
   @@map("doctor_profiles")
 }
@@ -362,6 +373,9 @@ model LabStaffProfile {
   city                      String?
   operatingHours            String?                      @map("operating_hours")
   state                     String?
+  latitude                  Float?
+  longitude                 Float?
+  postalCode                String?                      @map("postal_code") @db.VarChar(20)
   bedCount                  Int?                         @map("bed_count")
   commissionBps             Int?                         @map("commission_bps")
   email                     String?                      @db.VarChar(120)
@@ -471,6 +485,8 @@ model LabStaffProfile {
   prescriptionFulfilments   PrescriptionFulfilment[]
 
   @@index([verificationStatus])
+  @@index([city, state])
+  @@index([latitude, longitude])
   @@index([isPublished, verificationStatus, kind, ratingAvg(sort: Desc)], map: "lab_staff_profiles_top_rated_idx")
   @@index([isPublished])
   @@map("lab_staff_profiles")
@@ -527,104 +543,105 @@ model DoctorLike {
 }
 
 model Patient {
-  id                      String                     @id @default(uuid()) @db.Uuid
-  caseNumber              String                     @unique @map("case_number")
-  userId                  String?                    @unique @map("user_id") @db.Uuid
-  firstName               String                     @map("first_name")
-  lastName                String                     @map("last_name")
-  middleName              String?                    @map("middle_name")
+  id                      String                      @id @default(uuid()) @db.Uuid
+  caseNumber              String                      @unique @map("case_number")
+  userId                  String?                     @unique @map("user_id") @db.Uuid
+  firstName               String                      @map("first_name")
+  lastName                String                      @map("last_name")
+  middleName              String?                     @map("middle_name")
   gender                  Gender
-  dateOfBirth             DateTime                   @map("date_of_birth") @db.Date
+  dateOfBirth             DateTime                    @map("date_of_birth") @db.Date
   height                  Float?
   weight                  Float?
-  bloodGroup              String?                    @map("blood_group")
+  bloodGroup              String?                     @map("blood_group")
   genotype                String?
   occupation              String?
-  addressLine1            String?                    @map("address_line1")
-  addressLine2            String?                    @map("address_line2")
+  addressLine1            String?                     @map("address_line1")
+  addressLine2            String?                     @map("address_line2")
   city                    String?
   state                   String?
-  postalCode              String?                    @map("postal_code")
-  country                 String?                    @default("NG")
-  ecName                  String?                    @map("ec_name")
-  ecRelationship          String?                    @map("ec_relationship")
-  ecPhone                 String?                    @map("ec_phone")
-  ecAddress               String?                    @map("ec_address")
+  postalCode              String?                     @map("postal_code")
+  country                 String?                     @default("NG")
+  ecName                  String?                     @map("ec_name")
+  ecRelationship          String?                     @map("ec_relationship")
+  ecPhone                 String?                     @map("ec_phone")
+  ecAddress               String?                     @map("ec_address")
   insurance               Json?
-  createdAt               DateTime                   @default(now()) @map("created_at")
-  updatedAt               DateTime                   @updatedAt @map("updated_at")
-  deletedAt               DateTime?                  @map("deleted_at")
-  mergedIntoPatientId     String?                    @map("merged_into_patient_id") @db.Uuid
-  mergedAt                DateTime?                  @map("merged_at")
-  mergeReason             String?                    @map("merge_reason") @db.VarChar(500)
-  mergeReviewId           String?                    @unique @map("merge_review_id") @db.Uuid
-  organDonorStatus        Boolean?                   @map("organ_donor_status")
-  preferredName           String?                    @map("preferred_name")
+  createdAt               DateTime                    @default(now()) @map("created_at")
+  updatedAt               DateTime                    @updatedAt @map("updated_at")
+  deletedAt               DateTime?                   @map("deleted_at")
+  mergedIntoPatientId     String?                     @map("merged_into_patient_id") @db.Uuid
+  mergedAt                DateTime?                   @map("merged_at")
+  mergeReason             String?                     @map("merge_reason") @db.VarChar(500)
+  mergeReviewId           String?                     @unique @map("merge_review_id") @db.Uuid
+  organDonorStatus        Boolean?                    @map("organ_donor_status")
+  preferredName           String?                     @map("preferred_name")
   /// Set for temporary records created in the emergency department before
   /// identification; reconciled into a real record via case number + DOB.
-  unidentified            Boolean                    @default(false) @map("unidentified")
+  unidentified            Boolean                     @default(false) @map("unidentified")
   /// Contact details captured during registration (duplicate detection keys).
-  phone                   String?                    @db.VarChar(40)
-  altPhone                String?                    @map("alt_phone") @db.VarChar(40)
-  email                   String?                    @db.VarChar(160)
-  preferredContactMethod  String?                    @map("preferred_contact_method") @db.VarChar(20)
+  phone                   String?                     @db.VarChar(40)
+  altPhone                String?                     @map("alt_phone") @db.VarChar(40)
+  email                   String?                     @db.VarChar(160)
+  preferredContactMethod  String?                     @map("preferred_contact_method") @db.VarChar(20)
   /// Additional demographics captured by the registration workspace.
-  maritalStatus           String?                    @map("marital_status") @db.VarChar(30)
-  nationality             String?                    @db.VarChar(80)
-  preferredLanguage       String?                    @map("preferred_language") @db.VarChar(60)
-  identityNumber          String?                    @map("identity_number") @db.VarChar(60)
-  identityVerified        Boolean                    @default(false) @map("identity_verified")
-  insuranceNumber         String?                    @map("insurance_number") @db.VarChar(80)
+  maritalStatus           String?                     @map("marital_status") @db.VarChar(30)
+  nationality             String?                     @db.VarChar(80)
+  preferredLanguage       String?                     @map("preferred_language") @db.VarChar(60)
+  identityNumber          String?                     @map("identity_number") @db.VarChar(60)
+  identityVerified        Boolean                     @default(false) @map("identity_verified")
+  insuranceNumber         String?                     @map("insurance_number") @db.VarChar(80)
   /// Guardian / authorised representative (required for minors or dependent adults).
-  guardianName            String?                    @map("guardian_name") @db.VarChar(160)
-  guardianRelationship    String?                    @map("guardian_relationship") @db.VarChar(80)
-  guardianPhone           String?                    @map("guardian_phone") @db.VarChar(40)
-  guardianAuthority       String?                    @map("guardian_authority") @db.VarChar(200)
+  guardianName            String?                     @map("guardian_name") @db.VarChar(160)
+  guardianRelationship    String?                     @map("guardian_relationship") @db.VarChar(80)
+  guardianPhone           String?                     @map("guardian_phone") @db.VarChar(40)
+  guardianAuthority       String?                     @map("guardian_authority") @db.VarChar(200)
   admissions              Admission[]
-  operations              Operation[]                @relation("OperationPatient")
+  operations              Operation[]                 @relation("OperationPatient")
   appointments            Appointment[]
-  breakGlassAccesses      BreakGlassAccess[]         @relation("BreakGlassPatient")
+  breakGlassAccesses      BreakGlassAccess[]          @relation("BreakGlassPatient")
   careCases               CareCase[]
-  clinicalDocuments       ClinicalDocument[]         @relation("ClinicalDocumentPatient")
+  clinicalDocuments       ClinicalDocument[]          @relation("ClinicalDocumentPatient")
   clinicalNotes           ClinicalNote[]
   consultations           Consultation[]
-  controlledEvents        ControlledSubstanceEvent[] @relation("ControlledEventPatient")
+  controlledEvents        ControlledSubstanceEvent[]  @relation("ControlledEventPatient")
   conversations           Conversation[]
   criticalAlerts          CriticalResultAlert[]
   likes                   DoctorLike[]
   reviews                 DoctorReview[]
   doseEvents              DoseEvent[]
-  encounters              Encounter[]                @relation("EncounterPatient")
+  encounters              Encounter[]                 @relation("EncounterPatient")
   facilityBookings        FacilityBooking[]
-  facilityReferrals       FacilityReferral[]         @relation("ReferralPatient")
+  facilityReferrals       FacilityReferral[]          @relation("ReferralPatient")
   facilityReviews         FacilityReview[]
   inactivityRule          InactivityRule?
   investigation_orders    investigation_orders[]
   labOrders               LabOrder[]
   labResults              LabResult[]
   medicalHistories        MedicalHistory[]
-  medicalMedia            MedicalMedia[]             @relation("MedicalMediaPatient")
+  medicalMedia            MedicalMedia[]              @relation("MedicalMediaPatient")
   reminders               MedicationReminder[]
-  nursingAssessments      NursingAssessment[]        @relation("NursingAssessmentPatient")
-  carePlans               NursingCarePlan[]          @relation("NursingCarePlanPatient")
+  nursingAssessments      NursingAssessment[]         @relation("NursingAssessmentPatient")
+  carePlans               NursingCarePlan[]           @relation("NursingCarePlanPatient")
   assignments             PatientAssignment[]
   documents               PatientDocument[]
-  user                    User?                      @relation(fields: [userId], references: [id])
-  payerCoverages          PayerCoverage[]            @relation("PayerCoveragePatient")
+  user                    User?                       @relation(fields: [userId], references: [id])
+  payerCoverages          PayerCoverage[]             @relation("PayerCoveragePatient")
   prescriptions           Prescription[]
-  registrationDrafts      RegistrationDraft[]        @relation("RegistrationDraftPatient")
-  staffAccessGrants       StaffPatientAccess[]       @relation("StaffPatientAccessPatient")
+  registrationDrafts      RegistrationDraft[]         @relation("RegistrationDraftPatient")
+  staffAccessGrants       StaffPatientAccess[]        @relation("StaffPatientAccessPatient")
   trustedContacts         TrustedContact[]
-  studies                 DiagnosticStudy[]          @relation("StudyPatient")
+  studies                 DiagnosticStudy[]           @relation("StudyPatient")
   caregiverGrants         CaregiverGrant[]
   facilityInvoices        FacilityInvoice[]
   prescriptionFulfilments PrescriptionFulfilment[]
-  duplicateReviewsAsA     PatientDuplicateReview[]   @relation("DuplicateReviewPatientA")
-  duplicateReviewsAsB     PatientDuplicateReview[]   @relation("DuplicateReviewPatientB")
-  consentRecords          PatientConsentRecord[]    @relation("PatientConsentPatient")
+  duplicateReviewsAsA     PatientDuplicateReview[]    @relation("DuplicateReviewPatientA")
+  duplicateReviewsAsB     PatientDuplicateReview[]    @relation("DuplicateReviewPatientB")
+  consentRecords          PatientConsentRecord[]      @relation("PatientConsentPatient")
+  languagePreferences     PatientLanguagePreference[]
   dataRequests            PatientDataRequest[]
-  mergedInto              Patient?                   @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id], onDelete: SetNull)
-  mergedRecords           Patient[]                  @relation("PatientMerge")
+  mergedInto              Patient?                    @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id], onDelete: SetNull)
+  mergedRecords           Patient[]                   @relation("PatientMerge")
 
   @@index([lastName, firstName])
   @@index([deletedAt])
@@ -2136,27 +2153,27 @@ model DocumentShare {
 }
 
 model PatientConsentRecord {
-  id               String                        @id @default(uuid()) @db.Uuid
-  patientId        String                        @map("patient_id") @db.Uuid
-  facilityId       String                        @map("facility_id") @db.Uuid
-  createdById      String                        @map("created_by_id") @db.Uuid
+  id               String                       @id @default(uuid()) @db.Uuid
+  patientId        String                       @map("patient_id") @db.Uuid
+  facilityId       String                       @map("facility_id") @db.Uuid
+  createdById      String                       @map("created_by_id") @db.Uuid
   action           PatientConsentAction
-  status           PatientConsentStatus          @default(GRANTED)
+  status           PatientConsentStatus         @default(GRANTED)
   legalBasis       PatientDataRequestLegalBasis
-  resourceType     String                        @map("resource_type") @db.VarChar(80)
-  resourceId       String?                       @map("resource_id") @db.Uuid
-  scope            Json                          @default("{}")
-  version          String                        @db.VarChar(100)
-  source           String                        @db.VarChar(40)
-  capturedAt       DateTime                      @default(now()) @map("captured_at")
-  expiresAt        DateTime?                     @map("expires_at")
-  withdrawnAt      DateTime?                     @map("withdrawn_at")
-  withdrawalReason String?                       @map("withdrawal_reason") @db.VarChar(1000)
-  createdAt        DateTime                      @default(now()) @map("created_at")
-  updatedAt        DateTime                      @updatedAt @map("updated_at")
-  createdBy        User                          @relation("PatientConsentCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  facility         LabStaffProfile               @relation("PatientConsentFacility", fields: [facilityId], references: [id], onDelete: Restrict)
-  patient          Patient                       @relation("PatientConsentPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  resourceType     String                       @map("resource_type") @db.VarChar(80)
+  resourceId       String?                      @map("resource_id") @db.Uuid
+  scope            Json                         @default("{}")
+  version          String                       @db.VarChar(100)
+  source           String                       @db.VarChar(40)
+  capturedAt       DateTime                     @default(now()) @map("captured_at")
+  expiresAt        DateTime?                    @map("expires_at")
+  withdrawnAt      DateTime?                    @map("withdrawn_at")
+  withdrawalReason String?                      @map("withdrawal_reason") @db.VarChar(1000)
+  createdAt        DateTime                     @default(now()) @map("created_at")
+  updatedAt        DateTime                     @updatedAt @map("updated_at")
+  createdBy        User                         @relation("PatientConsentCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  facility         LabStaffProfile              @relation("PatientConsentFacility", fields: [facilityId], references: [id], onDelete: Restrict)
+  patient          Patient                      @relation("PatientConsentPatient", fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId, action, status, capturedAt])
   @@index([facilityId, action, status])
@@ -4847,6 +4864,61 @@ model investigation_status_history {
   investigation_order_items investigation_order_items @relation(fields: [item_id], references: [id], onDelete: Cascade)
 
   @@index([item_id, created_at])
+}
+
+/// Configurable catalogue of languages offered for discovery and consultations.
+model SupportedLanguage {
+  code       String   @id @db.VarChar(10)
+  name       String   @db.VarChar(80)
+  nativeName String?  @map("native_name") @db.VarChar(80)
+  active     Boolean  @default(true)
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([active, sortOrder])
+  @@map("supported_languages")
+}
+
+enum LanguageProficiency {
+  NATIVE
+  FLUENT
+  PROFESSIONAL
+  CONVERSATIONAL
+  BASIC
+}
+
+/// Languages a doctor can consult in. Self-declared unless verified.
+model DoctorConsultationLanguage {
+  id           String              @id @default(uuid()) @db.Uuid
+  doctorId     String              @map("doctor_id") @db.Uuid
+  languageCode String              @map("language_code") @db.VarChar(10)
+  proficiency  LanguageProficiency @default(PROFESSIONAL)
+  verified     Boolean             @default(false)
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  doctor       DoctorProfile       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, languageCode])
+  @@index([languageCode])
+  @@map("doctor_consultation_languages")
+}
+
+/// A patient's ordered consultation language preferences.
+model PatientLanguagePreference {
+  id                  String   @id @default(uuid()) @db.Uuid
+  patientId           String   @map("patient_id") @db.Uuid
+  languageCode        String   @map("language_code") @db.VarChar(10)
+  /// 0 = primary, 1 = secondary, higher values = additional preferences.
+  rank                Int      @default(0)
+  requiresInterpreter Boolean  @default(false) @map("requires_interpreter")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  patient             Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, languageCode])
+  @@index([patientId, rank])
+  @@index([languageCode])
+  @@map("patient_language_preferences")
 }
 
 enum FacilityKind {

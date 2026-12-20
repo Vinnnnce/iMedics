@@ -17,7 +17,7 @@ describe("role-aware navigation", () => {
     const primary = [
       ["/patient/consult", "Consultations"],
       ["/patient/my-doctor", "My doctor"],
-      ["/doctors", "Find a doctor"],
+      ["/patient/find-care", "Find care"],
       ["/pharmacies", "Pharmacy"],
       ["/patient/prescriptions", "Prescription"],
       ["/patient/orders", "Order"],
@@ -36,6 +36,8 @@ describe("role-aware navigation", () => {
       ["/payments", "Payments"],
     ]);
     expect(PATIENT_HEALTH_LINKS.map(({ href, label }) => [href, label])).toEqual([
+      ["/patient/find-care", "Find healthcare services"],
+      ["/patient/languages", "My languages"],
       ["/patient/dashboard", "Dashboard"],
       ["/patient/appointments", "Appointments"],
       ["/patient/cases", "Care episodes"],

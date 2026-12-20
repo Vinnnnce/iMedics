@@ -4,10 +4,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DownloadCvButton, PortfolioSection, ShareProfileButton } from "@/components/shared/doctor-profile-extras";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookingPanel } from "@/components/shared/booking-panel";
+import { LanguageAwareBooking } from "@/components/discovery/language-gate";
 import { LikeButton, ReviewForm } from "@/components/shared/doctor-feedback";
 import { ReportProfileButton } from "@/components/shared/report-profile-button";
 import { requirePageRole } from "@/lib/guards";
+import { prisma } from "@/lib/prisma";
+import { matchConsultationLanguage, describeDoctorLanguages } from "@/lib/discovery/languages";
 import { getDoctorProfileView } from "@/lib/data/doctors";
 import { clinicToday } from "@/lib/clinic-time";
 import { formatDate, initials } from "@/lib/format";
@@ -22,8 +24,41 @@ export default async function DoctorProfilePage({ params }: { params: Promise<{ 
 
   const view = await getDoctorProfileView(parsed.data, user);
   if (!view) notFound();
-  const { doctor, reviews, viewer, portfolio, ratingBreakdown } = view;
+  const { doctor, consultationLanguages, reviews, viewer, portfolio, ratingBreakdown } = view;
   const ratedTotal = ratingBreakdown.reduce((sum, r) => sum + r.count, 0);
+
+  // A patient's own language preferences drive the pre-booking language check.
+  // They are read only for the signed-in patient and never shown to providers.
+  const languagePreferences =
+    user.role === "PATIENT"
+      ? await prisma.patientLanguagePreference.findMany({
+          where: { patient: { userId: user.id } },
+          orderBy: { rank: "asc" },
+          select: { languageCode: true, rank: true, requiresInterpreter: true },
+        })
+      : [];
+  const languageCodes = [...new Set([...languagePreferences.map((p) => p.languageCode), ...consultationLanguages.map((l) => l.languageCode)])];
+  const languageNames = new Map(
+    (languageCodes.length > 0
+      ? await prisma.supportedLanguage.findMany({ where: { code: { in: languageCodes } }, select: { code: true, name: true } })
+      : []
+    ).map((l) => [l.code, l.name]),
+  );
+  const patientLanguages = languagePreferences.map((p) => ({
+    code: p.languageCode,
+    name: languageNames.get(p.languageCode),
+    rank: p.rank,
+    requiresInterpreter: p.requiresInterpreter,
+  }));
+  const doctorLanguages = consultationLanguages.map((l) => ({
+    code: l.languageCode,
+    name: languageNames.get(l.languageCode),
+    proficiency: l.proficiency,
+    verified: l.verified,
+  }));
+  const languageMatch = matchConsultationLanguage(patientLanguages, doctorLanguages);
+  const languageMismatch = patientLanguages.length > 0 && !languageMatch.clinicallyAdequate;
+  const primaryLanguage = patientLanguages.find((p) => p.rank === 0) ?? patientLanguages[0] ?? null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
@@ -82,6 +117,27 @@ export default async function DoctorProfilePage({ params }: { params: Promise<{ 
         </Card>
       )}
 
+      <Card className="beeline-card">
+        <CardHeader>
+          <CardTitle className="text-lg">Consultation languages</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {doctorLanguages.length > 0 ? (
+            <ul className="space-y-1">
+              {describeDoctorLanguages(doctorLanguages, doctorLanguages.length).map((line) => (
+                <li key={line} className="text-muted-foreground">{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">This doctor has not published consultation languages yet.</p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Languages are self-declared by the doctor unless marked verified. Interpreter support and translation are
+            not guaranteed; automated translation does not replace qualified medical interpretation.
+          </p>
+        </CardContent>
+      </Card>
+
       {portfolio.length > 0 && (
         <section className="space-y-3" aria-labelledby="portfolio-heading">
           <h2 id="portfolio-heading" className="text-lg font-semibold">Portfolio</h2>
@@ -91,7 +147,15 @@ export default async function DoctorProfilePage({ params }: { params: Promise<{ 
 
       {user.role !== "ADMIN" && <ReportProfileButton targetType="DOCTOR" targetId={doctor.id} />}
 
-      {user.role === "PATIENT" && doctor.acceptingPatients && <BookingPanel doctorId={doctor.id} today={clinicToday()} />}
+      {user.role === "PATIENT" && doctor.acceptingPatients && (
+        <LanguageAwareBooking
+          doctorId={doctor.id}
+          today={clinicToday()}
+          mismatch={languageMismatch}
+          patientLanguage={primaryLanguage?.name ?? null}
+          alternativesHref={`/patient/find-care?type=DOCTOR${primaryLanguage ? `&language=${encodeURIComponent(primaryLanguage.code)}` : ""}`}
+        />
+      )}
       {user.role === "PATIENT" && viewer.canReview && <ReviewForm doctorId={doctor.id} />}
 
       <section className="space-y-3">

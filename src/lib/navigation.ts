@@ -29,6 +29,8 @@ export const PATIENT_ACCOUNT_NAVIGATION: readonly NavItem[] = [
 ];
 
 export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
+  { href: "/patient/find-care", label: "Find healthcare services", icon: Search },
+  { href: "/patient/languages", label: "My languages", icon: MessageSquare },
   { href: "/patient/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/patient/appointments", label: "Appointments", icon: Calendar },
   { href: "/patient/cases", label: "Care episodes", icon: FolderOpen },
@@ -55,7 +57,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
   PATIENT: [
     { href: "/patient/consult", label: "Consultations", icon: MessageSquare },
     { href: "/patient/my-doctor", label: "My doctor", icon: Stethoscope },
-    { href: "/doctors", label: "Find a doctor", icon: Search },
+    { href: "/patient/find-care", label: "Find care", icon: Search },
     { href: "/pharmacies", label: "Pharmacy", icon: Store },
     { href: "/patient/prescriptions", label: "Prescription", icon: Pill },
     { href: "/patient/orders", label: "Order", icon: ClipboardList },
@@ -68,6 +70,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/doctor/lab-requests", label: "Results & Reports", icon: FlaskConical },
     { href: "/doctor/chat", label: "Messages", icon: MessageSquare },
     { href: "/doctor/schedule", label: "Schedule", icon: CalendarClock },
+    { href: "/doctor/languages", label: "Languages", icon: MessageSquare },
     { href: "/doctor/subscription", label: "Subscription", icon: CreditCard },
     { href: "/doctor/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/doctor/performance", label: "My performance", icon: BarChart3 },
