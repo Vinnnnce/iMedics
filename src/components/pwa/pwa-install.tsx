@@ -232,7 +232,7 @@ export function PwaInstallProvider({
           aria-modal="false"
           aria-labelledby="pwa-toast-title"
           data-testid="pwa-install-toast"
-          className="fixed inset-x-4 bottom-20 z-60 rounded-2xl border border-border bg-card p-4 shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96"
+          className="fixed inset-x-4 bottom-20 z-[60] rounded-2xl border border-border bg-card p-4 shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96"
         >
           <div className="flex items-start gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- fixed local PWA icon */}
@@ -282,7 +282,7 @@ export function PwaInstallProvider({
       )}
 
       {guide && (
-        <div className="fixed inset-0 z-70 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-4 sm:items-center">
           <button type="button" aria-label="Close installation guide" onClick={() => setGuide(null)} className="absolute inset-0 cursor-default" tabIndex={-1} />
           <section
             role="dialog"

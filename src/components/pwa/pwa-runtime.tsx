@@ -74,7 +74,7 @@ export function PwaRuntime() {
       role="status"
       aria-live="polite"
       data-testid="pwa-update-banner"
-      className="fixed inset-x-4 top-4 z-70 mx-auto flex max-w-md items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-xl"
+      className="fixed inset-x-4 top-4 z-[70] mx-auto flex max-w-md items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-xl"
     >
       <RefreshCw className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1 text-sm">
