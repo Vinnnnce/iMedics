@@ -23,6 +23,8 @@ export type NotificationEvent =
   | { kind: "FACILITY_RESULT_RELEASED"; bookingId: string }
   | { kind: "FACILITY_STAFF_JOINED"; facilityId: string }
   | { kind: "FACILITY_REFERRAL_RECEIVED"; referralId: string }
+  | { kind: "DOCTOR_REFERRAL_RECEIVED"; referralId: string }
+  | { kind: "DOCTOR_REFERRAL_UPDATED"; referralId: string }
   | { kind: "CREDENTIAL_EXPIRING"; credentialId: string }
   | { kind: "CREDENTIAL_EXPIRED"; credentialId: string }
   | { kind: "RESULTS_AVAILABLE"; analysisId: string }
@@ -145,6 +147,10 @@ export function renderNotification(event: NotificationEvent, role: Role): Render
       return { type: "SYSTEM", title: "Facility team updated", body: "A new staff member joined your facility.", href: "/lab/staff-management", data: { facilityId: event.facilityId } };
     case "FACILITY_REFERRAL_RECEIVED":
       return { type: "APPOINTMENT", title: "New facility referral", body: "A referral is waiting for review.", href: "/lab/referrals", data: { referralId: event.referralId } };
+    case "DOCTOR_REFERRAL_RECEIVED":
+      return { type: "APPOINTMENT", title: "New doctor referral", body: "A colleague has referred a patient to you. Sign in to review it.", href: "/doctor/referrals", data: { referralId: event.referralId } };
+    case "DOCTOR_REFERRAL_UPDATED":
+      return { type: "SYSTEM", title: "Referral updated", body: "There is an update to a referral you sent. Sign in to review it.", href: "/doctor/referrals?direction=outgoing", data: { referralId: event.referralId } };
     case "CREDENTIAL_EXPIRING":
     case "CREDENTIAL_EXPIRED":
       return { type: "SYSTEM", title: event.kind === "CREDENTIAL_EXPIRING" ? "Credential expiring soon" : "Credential expired", body: "A staff credential needs attention. Sign in to review it.", href: "/lab/credentials", data: { credentialId: event.credentialId } };

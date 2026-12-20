@@ -1,7 +1,7 @@
 import {
   BarChart3, BedDouble, Bell, Briefcase, Building2, Calendar, CalendarClock, ClipboardList, CreditCard, FileText,
   FlaskConical, FolderOpen, Home, IdCard, LayoutDashboard, MessageSquare, Pill, Receipt, Search, Settings, Store,
-  Shield, Sparkles, Stethoscope, Tags, UserCog, User, Users, Wallet, type LucideIcon,
+  Share2, Shield, Sparkles, Stethoscope, Tags, UserCog, User, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@prisma/client";
 import { ROLE_POLICY } from "./roles";
@@ -66,6 +66,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/doctor/dashboard", label: "Home", icon: LayoutDashboard },
     { href: "/doctor/booking-requests", label: "Appointments", icon: Calendar },
     { href: "/doctor/consultations", label: "Consultations", icon: ClipboardList },
+    { href: "/doctor/referrals", label: "Referrals", icon: Share2 },
     { href: "/doctor/patients", label: "My Patients", icon: Users },
     { href: "/doctor/lab-requests", label: "Results & Reports", icon: FlaskConical },
     { href: "/doctor/chat", label: "Messages", icon: MessageSquare },
