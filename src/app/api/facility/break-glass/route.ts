@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const access = await requireFacilityAccess(user, null, req);
-  await enforceMfaPolicy(user, req);
+  await enforceMfaPolicy(user);
   const membership = await getStaffMembership(user, access.facility.id);
 
   const parsed = createSchema.safeParse(await req.json());
@@ -44,7 +44,7 @@ export async function DELETE(req: NextRequest) {
   if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const access = await requireFacilityAccess(user, null, req);
-  await enforceMfaPolicy(user, req);
+  await enforceMfaPolicy(user);
   const membership = await getStaffMembership(user, access.facility.id);
 
   const grantId = new URL(req.url).searchParams.get("id");

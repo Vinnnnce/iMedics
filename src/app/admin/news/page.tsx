@@ -2,10 +2,12 @@ import { ContentPublisher } from "@/components/admin/content-publisher";
 import { PageHeader } from "@/components/admin/ui";
 import { prisma } from "@/lib/prisma";
 import { CONTENT_ENABLED } from "@/lib/content";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminNewsPage() {
+  await requirePageRole("ADMIN");
   const [articles, episodes] = await Promise.all([
     prisma.newsArticle.findMany({ orderBy: { updatedAt: "desc" }, take: 200 }),
     prisma.podcastEpisode.findMany({ orderBy: { updatedAt: "desc" }, take: 200 }),

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 type VerificationResult = { verified?: boolean; error?: string };
 
-export function AdminMfaVerification() {
+export function AdminMfaVerification({ returnToAdmin = false }: { returnToAdmin?: boolean }) {
   const { openUserProfile } = useClerk();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -26,8 +26,12 @@ export function AdminMfaVerification() {
         setMessage(result?.error ?? "A fresh second factor could not be verified. Enable MFA in account security, then sign in again and retry.");
         return;
       }
-      setMessage("Identity verified. Retry the action you were performing.");
-      router.refresh();
+      if (returnToAdmin) {
+        router.push("/admin");
+      } else {
+        setMessage("Identity verified. Retry the action you were performing.");
+        router.refresh();
+      }
     } catch {
       setMessage("Verification was cancelled or could not be completed. Please try again.");
     } finally {

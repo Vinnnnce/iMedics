@@ -5,10 +5,12 @@ import { EmptyState, PageHeader, Pagination, TYPE_LABEL, VerificationBadge, ago,
 import { APPLICATION_PAGE_SIZE, applicationFilterSchema, listApplications } from "@/lib/admin/applications";
 import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { cn } from "@/lib/utils";
+import { requirePageRole } from "@/lib/guards";
 
 const TABS = [["PENDING", "Awaiting review"], ["REJECTED", "Changes requested"], ["VERIFIED", "Verified"], ["ALL", "All"]] as const;
 
 export default async function VerificationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePageRole("ADMIN");
   const raw = firstValues(await searchParams);
   const filters = applicationFilterSchema.parse(raw);
   const { rows, total, pageCount, tabCounts } = await listApplications(filters);

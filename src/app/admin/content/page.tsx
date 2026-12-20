@@ -1,10 +1,12 @@
 import { ContentManager } from "@/components/admin/content-manager";
 import { PageHeader } from "@/components/admin/ui";
 import { prisma } from "@/lib/prisma";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminContentPage() {
+  await requirePageRole("ADMIN");
   const [notices, ads] = await Promise.all([
     prisma.notice.findMany({ orderBy: { createdAt: "desc" }, take: 200 }),
     prisma.ad.findMany({ orderBy: [{ placement: "asc" }, { sortOrder: "asc" }, { createdAt: "desc" }], take: 200 }),

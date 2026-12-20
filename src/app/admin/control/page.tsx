@@ -1,2 +1,6 @@
 import { PlatformControl } from "@/components/admin/platform-control";
-export default function PlatformControlPage() { return <PlatformControl />; }
+import { requirePageRole } from "@/lib/guards";
+export default async function PlatformControlPage() {
+  await requirePageRole("ADMIN");
+  return <PlatformControl />;
+}

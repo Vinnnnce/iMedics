@@ -279,6 +279,11 @@ export function SettingsClient({ initial }: { initial: SettingsInitial }) {
                   <span className="block text-xs text-muted-foreground">
                     Managed securely by the authentication provider.
                   </span>
+                  {initial.role !== "ADMIN" && (
+                    <span className="block text-xs text-muted-foreground">
+                      Two-factor authentication is optional and recommended for added account security.
+                    </span>
+                  )}
                 </p>
                 <Button
                   variant="outline"

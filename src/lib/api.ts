@@ -45,7 +45,7 @@ export function withAuth<P = Record<string, never>>(
       throw forbidden("Complete registration and verification before continuing");
     }
     await enforceRequestPolicy(user, req);
-    if (!options.allowOnboarding) await enforceMfaPolicy(user, req);
+    if (!options.allowOnboarding) await enforceMfaPolicy(user);
     if (options.rateLimit) await enforceRateLimit(options.rateLimit, user.id);
     const response = await runWithRlsContext(() => handler(req, { ...ctx, user }));
     response.headers.set("Cache-Control", "private, no-store");

@@ -3,10 +3,12 @@ import { PageHeader } from "@/components/admin/ui";
 import { ProfileReportsList } from "@/components/admin/profile-reports-list";
 import { prisma } from "@/lib/prisma";
 import { REPORT_REASONS, type ReportReason } from "@/lib/profile-reports";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProfileReportsPage() {
+  await requirePageRole("ADMIN");
   const reports = await prisma.profileReport.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 200,

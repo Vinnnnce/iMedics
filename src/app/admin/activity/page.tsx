@@ -7,10 +7,12 @@ import { ACTION_GROUPS, describeAction } from "@/lib/admin/audit-labels";
 import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { formatClinicDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminActivityPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePageRole("ADMIN");
   const filters = auditFilterSchema.parse(firstValues(await searchParams));
   const { rows, total, pageCount } = await listAudit(filters);
   const current = { q: filters.q, group: filters.group, role: filters.role, from: filters.from, to: filters.to };

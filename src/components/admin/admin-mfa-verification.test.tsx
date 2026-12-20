@@ -2,12 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ verify: vi.fn(), refresh: vi.fn(), openUserProfile: vi.fn() }));
+const mocks = vi.hoisted(() => ({ verify: vi.fn(), refresh: vi.fn(), push: vi.fn(), openUserProfile: vi.fn() }));
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({ openUserProfile: mocks.openUserProfile }),
   useReverification: () => mocks.verify,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: mocks.push }) }));
 
 import { AdminMfaVerification } from "./admin-mfa-verification";
 
@@ -31,6 +31,13 @@ describe("administrator MFA verification", () => {
     expect(mocks.refresh).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Account security" }));
     expect(mocks.openUserProfile).toHaveBeenCalledOnce();
+  });
+
+  it("returns an administrator to their workspace after setup verification", async () => {
+    mocks.verify.mockResolvedValue({ verified: true });
+    render(<AdminMfaVerification returnToAdmin />);
+    fireEvent.click(screen.getByRole("button", { name: "Verify identity" }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/admin"));
   });
 
   it("reports cancellation without refreshing", async () => {

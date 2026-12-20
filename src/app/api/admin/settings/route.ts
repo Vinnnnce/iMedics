@@ -5,7 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { requireAdminPermission } from "@/lib/superadmin/access";
 import { controlAudit } from "@/lib/organization/security";
 import { forbidden } from "@/lib/errors";
-import { MFA_POLICY_KEY, parseMfaPolicy } from "@/lib/security/mfa-policy";
+import { MFA_POLICY_KEY } from "@/lib/security/mfa-policy";
 
 /**
  * Global platform settings (branding, defaults, retention, limits). Values are
@@ -23,7 +23,10 @@ export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
 });
 
 const schema = z.object({
-  key: z.string().trim().regex(/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){1,4}$/, "Keys look like section.name"),
+  key: z.string().trim().refine(
+    (key) => key === MFA_POLICY_KEY || /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){1,4}$/.test(key),
+    "Keys look like section.name",
+  ),
   value: z.unknown(),
   description: z.string().trim().max(300).default(""),
 });
@@ -36,16 +39,7 @@ export const POST = withAuth(["ADMIN"], async (req, { user }) => {
     throw forbidden("Security and privacy settings can only be changed by the Super Admin.");
   }
   if (body.key === MFA_POLICY_KEY) {
-    const parsed = parseMfaPolicy(body.value);
-    if (parsed.requiredRoles.length === 0 && parsed.requiredFacilityRoles.length === 0 &&
-      body.value !== null && typeof body.value === "object" &&
-      !Array.isArray(body.value) &&
-      ("requiredRoles" in body.value || "requiredFacilityRoles" in body.value)) {
-      const raw = body.value as { requiredRoles?: unknown; requiredFacilityRoles?: unknown };
-      if (!Array.isArray(raw.requiredRoles) || !Array.isArray(raw.requiredFacilityRoles)) {
-        throw forbidden("MFA policy must contain requiredRoles and requiredFacilityRoles arrays.");
-      }
-    }
+    throw forbidden("The role-based MFA policy is no longer configurable. MFA is required for ADMIN accounts and optional for other accounts.");
   }
   return NextResponse.json({ result: await prisma.$transaction(async (tx) => {
     const before = await tx.platformSetting.findUnique({ where: { key: body.key } });

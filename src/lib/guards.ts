@@ -1,15 +1,17 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import type { Role } from "@prisma/client";
 import { getCurrentUser } from "./auth";
 import { prisma } from "./prisma";
+import { hasFreshSecondFactor } from "./security/mfa-policy";
 
 /**
  * Server-side page guard for use in layouts and server pages.
  * Redirects unauthenticated, unregistered, suspended or wrong-role visitors.
  * API routes enforce the same rules independently (see lib/api.ts).
  */
-export async function requirePageRole(...roles: Role[]) {
+async function requirePageRoleIdentity(...roles: Role[]) {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/login");
   if (!user.onboardingComplete || user.status === "PENDING") redirect("/auth/callback");
@@ -17,6 +19,20 @@ export async function requirePageRole(...roles: Role[]) {
   if (user.status === "SUSPENDED" || user.status === "BANNED") redirect("/");
   if (!roles.includes(user.role)) redirect("/");
   return user;
+}
+
+export async function requirePageRole(...roles: Role[]) {
+  const user = await requirePageRoleIdentity(...roles);
+  if (user.role === "ADMIN") {
+    const session = await auth();
+    if (!hasFreshSecondFactor(session.sessionClaims?.fva)) redirect("/verify-admin-mfa");
+  }
+  return user;
+}
+
+/** Allows administrators to enroll or reverify without creating an MFA redirect loop. */
+export function requireAdminMfaSetupPage() {
+  return requirePageRoleIdentity("ADMIN");
 }
 
 /**

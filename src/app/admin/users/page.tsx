@@ -6,10 +6,12 @@ import { PAGE_SIZE, listUsers, userFilterSchema } from "@/lib/admin/users";
 import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePageRole("ADMIN");
   const raw = firstValues(await searchParams);
   const filters = userFilterSchema.parse(raw);
   const { rows, total, pageCount } = await listUsers(filters);

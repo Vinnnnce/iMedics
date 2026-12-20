@@ -6,10 +6,12 @@ import { getOverview } from "@/lib/admin/overview";
 import { describeAction } from "@/lib/admin/audit-labels";
 import { formatMoney } from "@/lib/money";
 import { formatClinicDateTime } from "@/lib/format";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
+  await requirePageRole("ADMIN");
   const o = await getOverview();
   const oldestDays = o.verifications.oldestPendingDays;
 

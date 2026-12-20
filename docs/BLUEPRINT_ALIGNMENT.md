@@ -51,7 +51,7 @@ Access review and permission simulator (blueprint §3): **Built**. `/lab/access-
 |---|---|
 | Security: least privilege, default deny | Built: route inventory and matrix tests, ADMIN guard. |
 | Security: tenant isolation at the database | Operational: policies on 63 facility tables, tested under a restricted role. `rls-coverage.int.test.ts` fails if any table with a facility id has neither RLS nor a stated reason to be open. |
-| Security: MFA for privileged roles | Built, opt-in: `security.mfaPolicy`. Super-admin actions already require fresh MFA. |
+| Security: MFA for privileged roles | Admin accounts require fresh MFA; other account types may opt in. |
 | Audit of sensitive reads and writes | Built: `audit_logs` is append-only by trigger; `audit-coverage.test.ts` requires every single-record clinical read to audit or be exempted with a reason. |
 | Uploads: validation and malware scanning | Built, Operational: signature and checksum validation; every file is quarantined until a scanner reports `CLEAN`; `MALWARE_SCAN_URL` enables the scanner; `scripts/rescan-media.mts` scans files stored earlier. |
 | Backup and recovery | Built: `scripts/restore-drill.sh` restores into an isolated `*_restore_test` database and checks row counts, triggers, policies and constraints against RPO 60 min and RTO 240 min targets. Schedule it and keep the output. |
@@ -68,7 +68,7 @@ Access review and permission simulator (blueprint §3): **Built**. `/lab/access-
 `{"enabled": true, "features": {"PHARMACY_REVIEW": false}, "disabledFacilities": ["<facility id>"], "disabledModels": ["<model>"]}`.
 A missing, malformed or unreadable policy means off. Switching off always wins over switching on. Every call passes through `completeJson`, which requires a feature name, so no call can skip the check. Before enabling, complete the contract, lawful-basis and cross-border review for the AI provider (decisions D7 and D9). Only age in years, not the date of birth, is sent for laboratory analysis.
 
-**MFA.** Save `security.mfaPolicy`: `{"requiredRoles": ["ADMIN"], "requiredFacilityRoles": ["OWNER"]}` once those users have enrolled a second factor. Until then it is empty. The legacy `security.mfaRequiredForAdmins` setting is not enforced by anything.
+**MFA.** In Clerk's **User & authentication > Multi-factor** settings, enable the desired MFA methods but turn off **Require multi-factor authentication**, which otherwise applies to every account. Admin API access requires a fresh second factor regardless of settings; other accounts can enable MFA voluntarily in account security. Existing `security.mfaPolicy` values are no longer enforced and cannot be changed; the legacy `security.mfaRequiredForAdmins` setting also does not control enforcement.
 
 **Platform roles and clinical content.** Platform ADMIN has no routine access to patient records. Routes that once let ADMIN read or change cases and medication reminders were closed. Emergency access must go through the audited break-glass mechanism.
 

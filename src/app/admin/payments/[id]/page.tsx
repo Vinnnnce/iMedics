@@ -10,6 +10,7 @@ import { PAYMENT_METHODS } from "@/lib/payments/config";
 import { getPaymentDetail } from "@/lib/admin/payments";
 import { formatClinicDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 export default async function AdminPaymentPage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePageRole("ADMIN");
   const parsed = z.string().uuid().safeParse((await params).id);
   if (!parsed.success) notFound();
   const p = await getPaymentDetail(parsed.data);

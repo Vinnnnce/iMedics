@@ -8,10 +8,12 @@ import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { formatClinicDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { requirePageRole } from "@/lib/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePageRole("ADMIN");
   const filters = paymentFilterSchema.parse(firstValues(await searchParams));
   const { rows, total, pageCount, totals } = await listPayments(filters);
   const current = { q: filters.q, status: filters.status, kind: filters.kind, from: filters.from, to: filters.to };
