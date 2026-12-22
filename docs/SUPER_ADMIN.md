@@ -18,7 +18,7 @@ Everything is enforced server-side:
 
 - Permission keys are `SECTION:VERB` strings (26 sections × up to 15 verbs: VIEW, CREATE, EDIT, DELETE, APPROVE, REJECT, SIGN, RELEASE, DOWNLOAD, PRINT, EXPORT, ASSIGN, CONFIGURE, MANAGE, AUDIT).
 - `resolvePermissions()` merges role permissions with per-user `AdminPermissionOverride` rows; **DENY always wins**, and memberships/assignments expire on schedule (`startsAt`/`endsAt`, checked per request).
-- `requireAdminPermission()` / `requireConsolePage()` / `requireSectionPage()` guard every API route and page, so a disabled module is unreachable even by direct URL.
+- Administrative permissions are checked separately from platform module policies. Module policies cover registered routes; disabling a module preserves read, download and print access while blocking covered write operations.
 - Seniority is never implied by job title — permissions are explicitly assigned and audited. Roles never confer clinical privileges: a technical administrator cannot prescribe, approve lab results or sign clinical reports, because clinical actions are gated by the separate clinical privilege models.
 
 ## Control layers
@@ -36,6 +36,10 @@ Everything is enforced server-side:
 The migration seeds 11 departments (Executive Leadership, Platform Administration, Technical Support, User & Facility Management, Clinical Governance, Finance & Subscriptions, Security & Compliance, Data & Analytics, Training, Quality Assurance, Integrations) and 17 roles, including Super Admin, Deputy Super Admin, CTO, Platform Administrator, Technical Support Officer, Finance Administrator, Data Protection Officer and Compliance Officer. Role permissions are stored as explicit `AdminRolePermission` rows (324 seeded), so every role can be customised or replaced from the Roles & Permissions screen.
 
 ## Privileged changes and dual approval
+
+Module & Feature Control provides a global on/off switch for each registered resource. Turning a switch off publishes an audited, platform-wide read-only policy; turning it on only removes that switch's restriction. Other applicable policies and permissions still intersect. A change requires an active Super Administrator grant, fresh MFA, a reason and `APPLY POLICY` confirmation. Coordinate disruptive changes with clinical teams. Laboratory and pharmacy each use a shared service/module resource.
+
+Advanced policies support account types, facility types and IDs, roles, countries, doctor subscription plans and UTC time windows. An effective scheduled revision temporarily replaces the previous revision of the same key; the most recent earlier applicable revision resumes outside its window. Impact previews count matching populations rather than all denied users. Shared laboratory/diagnostic investigation endpoints are subject to both module switches, so either can put shared workflows into read-only mode. Individual-user and department selectors are not supported. Route coverage is registered explicitly; unmapped, public, external and background workflows must not be assumed controlled. Video consultations are not currently available.
 
 Assigning a privileged role (any role holding `*:MANAGE`, `SETTINGS:CONFIGURE`, `APPROVALS:APPROVE`/`APPROVALS:REJECT`) requires either a Super Admin actor or an approved `ASSIGN_PRIVILEGED_ROLE` approval request.
 

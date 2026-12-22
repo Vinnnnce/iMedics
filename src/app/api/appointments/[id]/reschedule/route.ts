@@ -9,6 +9,7 @@ import { assertSlotFree, findSlotMinutes, visibleToDoctor } from "@/lib/booking"
 import { appointmentInclude, serializeAppointment } from "@/lib/appointment-shape";
 import { queueNotification } from "@/lib/notifications/service";
 import { writeAudit } from "@/lib/audit";
+import { assertPlatformPolicy } from "@/lib/platform/access";
 
 const schema = z.object({ scheduledAt: z.coerce.date() });
 
@@ -30,6 +31,9 @@ export const POST = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, 
     include: { patient: { select: { userId: true } }, doctor: { select: { userId: true } }, payment: { select: { status: true } } },
   });
   if (!appointment) throw notFound("Appointment not found");
+  if (appointment.mode === "VIDEO" || appointment.mode === "CHAT") {
+    await assertPlatformPolicy(user, "FEATURE", "TELEMEDICINE", "EDIT");
+  }
 
   if (appointment.status !== "BOOKED" && appointment.status !== "CONFIRMED") {
     throw conflict("Only upcoming, active appointments can be rescheduled");

@@ -5,7 +5,7 @@ import type { FacilityKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { requireSuperAdmin, confirmSensitive } from "@/lib/platform/access";
-import { MODULES, PLATFORM_STATES, SERVICE_TYPES, policyRulesSchema } from "@/lib/platform/policy";
+import { GLOBAL_SWITCH_PREFIX, globalSwitchKey, MODULES, PLATFORM_STATES, SERVICE_TYPES, policyRulesSchema } from "@/lib/platform/policy";
 import { platformPolicyNotificationBody, platformPolicyUserWhere } from "@/lib/platform/targeting";
 import { controlAudit } from "@/lib/organization/security";
 import { conflict, notFound, forbidden } from "@/lib/errors";
@@ -14,7 +14,7 @@ export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
   await requireSuperAdmin(user);
   const now = new Date();
   const [policies, audit, facilityTypes, staff, departments, pendingCredentials, activeSubscriptions, expiredSubscriptions, ai, activeUsers, pendingUsers, grants] = await Promise.all([
-    prisma.platformPolicy.findMany({ orderBy: [{ createdAt: "desc" }], take: 500 }),
+    prisma.platformPolicy.findMany({ orderBy: { revision: "desc" }, distinct: ["key"] }),
     prisma.controlAuditEvent.findMany({ orderBy: { sequence: "desc" }, take: 100 }),
     prisma.labStaffProfile.groupBy({ by: ["kind"], _count: { _all: true } }),
     prisma.facilityStaff.count({ where: { status: "ACTIVE" } }),
@@ -103,6 +103,13 @@ export const POST = withAuth(["ADMIN"], async (req, { user }) => {
   if (body.action === "POLICY" && body.kind === "FEATURE") {
     const knownResources: readonly string[] = [...MODULES, ...SERVICE_TYPES, "*"];
     if (!knownResources.includes(body.resource)) throw forbidden("Unknown module or service");
+  }
+  if (body.action === "POLICY" && body.key.startsWith(GLOBAL_SWITCH_PREFIX)) {
+    if (body.kind !== "FEATURE" || body.resource === "*" || body.key !== globalSwitchKey(body.resource)
+      || !["ENABLED", "DISABLED"].includes(body.mode)
+      || JSON.stringify(body.rules) !== JSON.stringify(policyRulesSchema.parse({}))) {
+      throw forbidden("Global switches must use an unscoped enabled or disabled policy");
+    }
   }
   const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('medic1905-platform-control'))::text`;

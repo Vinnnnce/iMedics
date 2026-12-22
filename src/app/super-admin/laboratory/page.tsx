@@ -20,7 +20,7 @@ export default async function LaboratoryModulePage() {
     moduleMode("LABORATORY"),
   ]);
   return <>
-    <PageHeader title="Laboratory Management" description="Specimen management, orders and results across all laboratories" actions={<Badge variant={mode === "ENABLED" ? "default" : "secondary"}>{mode.toLowerCase().replaceAll("_", " ")}</Badge>} />
+    <PageHeader title="Laboratory Management" description="Specimen management, orders and results across all laboratories" actions={<Badge variant="secondary">{mode.toLowerCase()}</Badge>} />
     <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <StatCard label="Laboratory orders" value={orders.toLocaleString()} />
       <StatCard label="Results issued" value={resultsIssued.toLocaleString()} />
@@ -29,7 +29,7 @@ export default async function LaboratoryModulePage() {
     </section>
     <Card className="beeline-card"><CardContent className="p-4 text-sm text-muted-foreground">
       <p className="flex items-center gap-2 font-medium text-foreground"><Microscope className="size-4" />Verification boundary</p>
-      <p className="mt-2">Laboratory results are approved and released only by qualified professionals through their facility privileges. Module availability is <strong>{mode.toLowerCase().replaceAll("_", " ")}</strong> and enforced server-side; administration of the module never includes authority over clinical findings.</p>
+      <p className="mt-2">Laboratory results are approved and released only by qualified professionals through their facility privileges. Policy summary: <strong>{mode.toLowerCase()}</strong>; effective access also depends on service and facility restrictions. Administration never includes authority over clinical findings.</p>
     </CardContent></Card>
   </>;
 }

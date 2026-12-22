@@ -5,34 +5,90 @@ export function appUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 }
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export interface EmailTemplateInput {
+  subject: string;
+  heading: string;
+  paragraphs: string[];
+  action?: { label: string; href: string };
+  footer?: string;
+  preheader?: string;
+}
+
+export function absoluteEmailUrl(href: string): string {
+  const value = href.trim();
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : appUrl();
+    } catch {
+      return appUrl();
+    }
+  }
+  return `${appUrl()}${value.startsWith("/") ? value : `/${value}`}`;
+}
+
+/** Shared branded layout for operational and transactional email templates. */
+export function renderEmailTemplate(input: EmailTemplateInput) {
+  const subject = input.subject.includes("Medic1905")
+    ? input.subject
+    : `${input.subject} · Medic1905`;
+  const action = input.action ? {
+    label: input.action.label,
+    href: absoluteEmailUrl(input.action.href),
+  } : undefined;
+  const settings = `${appUrl()}/profile#notifications`;
+  const support = `${appUrl()}/support`;
+  const text = [
+    input.heading,
+    "",
+    ...input.paragraphs.flatMap((paragraph) => [paragraph, ""]),
+    action ? `${action.label}: ${action.href}` : null,
+    input.footer ? "" : null,
+    input.footer,
+    "",
+    "For your privacy, we never put health details in email; never send health details by email.",
+    `Support: ${support}`,
+    `Manage email preferences: ${settings}`,
+  ].filter((line): line is string => line !== null).join("\n");
+  const paragraphHtml = input.paragraphs
+    .map((paragraph) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151">${escapeHtml(paragraph)}</p>`)
+    .join("");
+  const preheader = escapeHtml(input.preheader || input.paragraphs[0] || input.heading);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;border:1px solid #e5e7eb">
+<tr><td style="padding:28px">
+<p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#4f46e5">Medic1905</p>
+<h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:#111827">${escapeHtml(input.heading)}</h1>
+${paragraphHtml}
+${action ? `<p style="margin:22px 0"><a href="${escapeHtml(action.href)}" style="display:inline-block;background:#111827;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600">${escapeHtml(action.label)}</a></p>` : ""}
+${input.footer ? `<p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#4b5563">${escapeHtml(input.footer)}</p>` : ""}
+<hr style="border:0;border-top:1px solid #e5e7eb;margin:24px 0">
+<p style="margin:0;font-size:12px;line-height:1.6;color:#6b7280">For your privacy, we never put health details in email; never send health details by email.<br><a href="${escapeHtml(support)}" style="color:#4b5563">Support</a> &nbsp; <a href="${escapeHtml(settings)}" style="color:#4b5563">Manage email preferences</a></p>
+</td></tr></table>
+</td></tr></table>
+</body></html>`;
+  return { subject, text, html };
+}
 
 /** Plain, privacy-safe email: a generic message and a link into the signed-in app. */
 export function renderEmail(notification: RenderedNotification) {
   const link = `${appUrl()}${safeNotificationHref(notification.href)}`;
-  const settings = `${appUrl()}/profile#notifications`;
-  const subject = `${notification.title} · Medic1905`;
-  const text = [
-    notification.title,
-    "",
-    notification.body,
-    "",
-    `Open Medic1905: ${link}`,
-    "",
-    "For your privacy, we never put health details in email. Sign in to see the full information.",
-    `Manage email preferences: ${settings}`,
-  ].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
-<table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:12px;padding:28px">
-<tr><td><p style="margin:0 0 4px;font-size:13px;color:#666">Medic1905</p>
-<h1 style="margin:0 0 12px;font-size:20px">${escapeHtml(notification.title)}</h1>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.5">${escapeHtml(notification.body)}</p>
-<a href="${escapeHtml(link)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px">Open Medic1905</a>
-<p style="margin:24px 0 0;font-size:12px;color:#777;line-height:1.5">For your privacy, we never put health details in email. Sign in to see the full information.<br><a href="${escapeHtml(settings)}" style="color:#777">Manage email preferences</a></p>
-</td></tr></table></td></tr></table></body></html>`;
-  return { subject, text, html };
+  return renderEmailTemplate({
+    subject: notification.title,
+    heading: notification.title,
+    paragraphs: [
+      notification.body,
+      "Sign in to review the full information in the secure Medic1905 app.",
+    ],
+    action: { label: "Open Medic1905", href: link },
+    preheader: notification.body,
+  });
 }
 
 /**
@@ -40,6 +96,11 @@ export function renderEmail(notification: RenderedNotification) {
  * so development works with no email provider configured.
  */
 export async function sendEmail(input: { to: string; subject: string; text: string; html: string; idempotencyKey?: string }): Promise<void> {
+  const recipient = input.to.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) throw new Error("Email recipient is invalid");
+  if (!input.subject.trim() || input.subject.length > 160) throw new Error("Email subject is invalid");
+  if (!input.text.trim() || !input.html.trim()) throw new Error("Email content is incomplete");
+  if (input.text.length > 200_000 || input.html.length > 500_000) throw new Error("Email content is too large");
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error("Email delivery is not configured");
   const res = await fetch("https://api.resend.com/emails", {

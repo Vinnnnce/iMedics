@@ -52,6 +52,10 @@ The UI provides a structured hierarchy list, vacancy indicators, appointments/hi
 
 Invitations support category, specialty, department, title, engagement type and expiry. Tokens are cryptographically generated, hashed at rest, consumed once, bound to the invited account email and checked against Clerk's verified email addresses on redemption. Existing accounts are reused; redemption creates a facility relationship, not a duplicate user.
 
+Facilities can also choose **Pre-register with activation code** under Workforce & organisation → Staff. The administrator verifies the person's identity and hands over the one-time code privately; no email invitation is sent. The code is shown once, defaults to a one-day expiry and can be cancelled. To replace it, cancel the pending pre-registration and create another.
+
+The staff member opens `/staff/activate`, signs in or creates a Clerk account, verifies the registered email and enters the code. Code activation requires a password: a new account must set its own before facility access is activated, and no administrator-set password exists to change. Existing accounts keep their existing credentials; passwordless users may add a password or use an email invitation instead. This flow requires Clerk email verification and password configuration to be available. The member then completes their details in My staff profile. Activation does not grant clinical privileges or bypass facility permissions.
+
 Resend rotates the token and attempts actual email delivery. Failed initial delivery is reported as a saved invitation requiring retry rather than falsely reported as sent. Invitations can be cancelled or rejected; expired invitations cannot be redeemed. Re-engagement clears historical patient/clinical grants and resets credential verification rather than inheriting old authority.
 
 An existing-user recruitment search, draft invitation editor, separate persistent “sent” versus “pending acceptance” records and scheduled expiry processing are not implemented. Actual email delivery requires the configured email provider and was not exercised against real recipients.

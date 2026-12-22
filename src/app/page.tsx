@@ -51,7 +51,7 @@ export default async function HomePage() {
       name: "Medic1905",
       url: siteUrl(),
       logo: `${siteUrl()}/medic1905-logo.png`,
-      email: "support@medic1905.com",
+      email: "Medic1905Support@shpinx.com",
     };
     return (
       <>

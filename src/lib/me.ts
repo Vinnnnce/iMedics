@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { permissionsForRole } from "@/lib/facility-staff";
 import { effectivePermissions } from "@/lib/facility-auth";
 import type { Me, MeFacility, MeResponse } from "@/lib/me-types";
-import { policyAllows, MODULES } from "@/lib/platform/policy";
+import { effectivePolicyRevisions, policyAllows, MODULES } from "@/lib/platform/policy";
 import { policyContext } from "@/lib/platform/access";
 
 /**
@@ -89,7 +89,8 @@ export async function loadMe(user: User): Promise<MeResponse> {
     facilityContext(user.id, user.role, user.accountType),
   ]);
 
-  const policies = await prisma.platformPolicy.findMany({ where: { kind: "FEATURE" }, orderBy: { revision: "desc" }, distinct: ["key"] });
+  const revisions = await prisma.platformPolicy.findMany({ where: { kind: "FEATURE" }, orderBy: { revision: "desc" } });
+  const policies = effectivePolicyRevisions(revisions);
   const context = policies.length ? await policyContext(user, facility?.id) : null;
   const blockedModules = context ? MODULES.filter((m) => policies.some((p) => (p.resource === m || p.resource === "*") && !policyAllows(p, context, "VIEW"))) : [];
   return {

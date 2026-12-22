@@ -2,10 +2,12 @@ import type { User } from "@prisma/client";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { forbidden, badRequest } from "@/lib/errors";
+import { facilityIdFromCookieHeader, membershipState } from "@/lib/facility-membership";
 import {
   CENTRAL_PATIENT_RECORD_MODULES,
+  effectivePolicyRevisions,
   isServiceWorkspacePath,
-  moduleForPath,
+  modulesForPath,
   policyAllows,
   serviceResourceForAccountType,
   serviceResourceForFacilityType,
@@ -46,11 +48,10 @@ async function assertPlatformPolicies(user: User, kind: string, resources: strin
   if (!resources.length) return;
   const policies = await prisma.platformPolicy.findMany({
     where: { kind, resource: { in: [...new Set([...resources, "*"])] } }, orderBy: { revision: "desc" },
-    distinct: ["key"],
   });
   if (!policies.length) return;
   const context = await policyContext(user, facilityId);
-  if (policies.some((p) => !policyAllows(p, context, action))) throw forbidden("Access restricted by platform policy. Check your role, subscription or availability dates.");
+  if (effectivePolicyRevisions(policies).some((p) => !policyAllows(p, context, action))) throw forbidden("Access restricted by platform policy. Check your role, subscription or availability dates.");
 }
 
 export async function assertServicePolicy(user: User, action: string, facilityId?: string) {
@@ -65,21 +66,41 @@ export async function assertServicePolicy(user: User, action: string, facilityId
 export function policyActionForRequest(path: string, method: string, bodyAction?: string, downloadRequested = false) {
   const normalizedPath = path.toLowerCase();
   const normalizedBodyAction = bodyAction?.toLowerCase();
-  if (/\/(pdf|download|export|files?)(\/|$)/.test(normalizedPath) || downloadRequested) return "DOWNLOAD";
-  if (/\/print(\/|$)/.test(normalizedPath)) return "PRINT";
+  if (method === "GET" || method === "HEAD") {
+    if (/\/(pdf|download|export|files?)(\/|$)/.test(normalizedPath) || downloadRequested) return "DOWNLOAD";
+    if (/\/print(\/|$)/.test(normalizedPath)) return "PRINT";
+    return "VIEW";
+  }
   if (normalizedBodyAction === "sign" || /\/sign(\/|$)/.test(normalizedPath)) return "SIGN";
   if (["approve", "finalize", "review", "release", "verify"].includes(normalizedBodyAction ?? "")
     || /\/(approve|finalize|review|release|verify)(\/|$)/.test(normalizedPath)) return "APPROVE";
-  return method === "GET" ? "VIEW" : method === "POST" ? "CREATE" : "EDIT";
+  return method === "POST" ? "CREATE" : "EDIT";
 }
 
 export async function enforceRequestPolicy(user: User, req: Request, selectedFacilityId?: string, selectedFacilityType?: string) {
   const path = new URL(req.url).pathname;
   // Policy administration must remain reachable so restrictions can be reversed.
   if (path.startsWith("/api/admin/")) return;
-  const featureModule = moduleForPath(path);
-  const facilityId = selectedFacilityId ?? new URL(req.url).searchParams.get("facilityId") ?? req.headers.get("x-facility-id") ?? undefined;
-  if (!featureModule && !isServiceWorkspacePath(path)) return;
+  const featureModules = modulesForPath(path);
+  if (!featureModules.length && !isServiceWorkspacePath(path)) return;
+  const explicitFacility = new URL(req.url).searchParams.get("facilityId") ?? req.headers.get("x-facility-id") ?? undefined;
+  let facilityId = selectedFacilityId ?? explicitFacility;
+  let facilityType = selectedFacilityType;
+  if (!selectedFacilityId && path.startsWith("/api/facility/")) {
+    const memberships = await prisma.facilityStaff.findMany({
+      where: { userId: user.id },
+      select: { id: true, status: true, accessLevel: true, accessStartsAt: true, accessExpiresAt: true, facility: { select: { id: true, kind: true } } },
+    });
+    const active = memberships.filter((membership) => membershipState(membership) === "ACTIVE");
+    const remembered = facilityIdFromCookieHeader(req.headers.get("cookie"));
+    const selected = explicitFacility
+      ? active.find((membership) => membership.id === explicitFacility || membership.facility.id === explicitFacility)
+      : active.length === 1 ? active[0] : active.find((membership) => membership.facility.id === remembered);
+    if (selected) {
+      facilityId = selected.facility.id;
+      facilityType = selected.facility.kind ?? undefined;
+    }
+  }
   const requestBody = req.method === "POST" || req.method === "PATCH"
     ? await req.clone().json().catch(() => null) as { action?: string } | null
     : null;
@@ -91,7 +112,6 @@ export async function enforceRequestPolicy(user: User, req: Request, selectedFac
       || (path.includes("/workspace/documents") && new URL(req.url).searchParams.has("id"))
       || (path.startsWith("/api/patient/media/") && req.method === "GET"),
   );
-  let facilityType = selectedFacilityType;
   if (facilityId && !facilityType) {
     const facility = await prisma.labStaffProfile.findUnique({ where: { id: facilityId }, select: { kind: true } });
     facilityType = facility?.kind ?? undefined;
@@ -101,12 +121,12 @@ export async function enforceRequestPolicy(user: User, req: Request, selectedFac
     : serviceResourceForAccountType(user.accountType);
   const resources = [
     ...(serviceResource ? [serviceResource] : []),
-    ...(featureModule ? [featureModule] : []),
-    ...(featureModule && CENTRAL_PATIENT_RECORD_MODULES.includes(featureModule as typeof CENTRAL_PATIENT_RECORD_MODULES[number]) ? ["CENTRAL_PATIENT_RECORD"] : []),
+    ...featureModules,
+    ...(featureModules.some((module) => CENTRAL_PATIENT_RECORD_MODULES.includes(module as typeof CENTRAL_PATIENT_RECORD_MODULES[number])) ? ["CENTRAL_PATIENT_RECORD"] : []),
   ];
   await assertPlatformPolicies(user, "FEATURE", resources, action, facilityId);
-  if (!featureModule) return;
-  if (featureModule === "CLINICAL_DOCUMENTS" || featureModule === "DOCUMENT_TEMPLATES" || path.startsWith("/api/files/") || path.startsWith("/api/patient/media/")) {
+  if (!featureModules.length) return;
+  if (featureModules.includes("CLINICAL_DOCUMENTS") || featureModules.includes("DOCUMENT_TEMPLATES") || path.startsWith("/api/files/") || path.startsWith("/api/patient/media/")) {
     let documentAction = action;
     let resource = "*";
     if (req.method === "POST" || req.method === "PATCH") {
@@ -127,10 +147,10 @@ export async function enforceRequestPolicy(user: User, req: Request, selectedFac
     else {
       // Fail closed for list/export/batch/legacy paths lacking a template identity:
       // never leak restricted records through a collection or alternate file endpoint.
-      const all = await prisma.platformPolicy.findMany({ where: { kind: "DOCUMENT" }, orderBy: { revision: "desc" }, distinct: ["key"] });
+      const all = await prisma.platformPolicy.findMany({ where: { kind: "DOCUMENT" }, orderBy: { revision: "desc" } });
       if (all.length) {
         const context = await policyContext(user, facilityId);
-        if (all.some((p) => !policyAllows(p, context, documentAction))) throw forbidden("Document collection restricted by platform policy. Request an individually authorized document.");
+        if (effectivePolicyRevisions(all).some((p) => !policyAllows(p, context, documentAction))) throw forbidden("Document collection restricted by platform policy. Request an individually authorized document.");
       }
     }
   }

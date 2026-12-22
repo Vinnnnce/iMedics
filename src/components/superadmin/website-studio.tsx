@@ -13,6 +13,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { z } from "zod";
+
+const editableTeamMember = z.object({
+  name: z.string(),
+  role: z.string(),
+  biography: z.string(),
+  photoUrl: z.string(),
+});
 
 export interface StudioSection {
   id: string;
@@ -288,6 +296,7 @@ export function WebsiteStudio({
                     <SectionEditor
                       key={section.key}
                       section={section}
+                      isTeam={selected.key === "team" && section.key === "members"}
                       assets={assets}
                       onChange={(patch) => updateSection(section.key, patch)}
                     />
@@ -328,10 +337,12 @@ function SectionEditor({
   section,
   assets,
   onChange,
+  isTeam,
 }: {
   section: StudioSection;
   assets: StudioAsset[];
   onChange: (patch: Partial<StudioSection>) => void;
+  isTeam: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const longFields = new Set(["subheading", "body", "description", "card1Description", "card2Description", "card3Description"]);
@@ -364,7 +375,7 @@ function SectionEditor({
         <CardContent className="space-y-3 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             {Object.entries(section.content)
-              .filter(([key]) => key !== "imageUrl" && key !== "imageAlt")
+              .filter(([key]) => key !== "imageUrl" && key !== "imageAlt" && !(isTeam && key === "members"))
               .map(([key, value]) => (
                 <label key={key} className={cn("block space-y-1.5", longFields.has(key) && "sm:col-span-2")}>
                   <span className="text-xs font-medium text-muted-foreground">{pretty(key)}</span>
@@ -384,6 +395,9 @@ function SectionEditor({
               ))}
           </div>
 
+          {isTeam && <TeamMembersEditor value={section.content.members} onChange={(members) => onChange({ content: { ...section.content, members } })} />}
+
+          {!isTeam && (
           <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
             <label className="space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">Image from library</span>
@@ -409,9 +423,38 @@ function SectionEditor({
               />
             </label>
           </div>
+          )}
         </CardContent>
       )}
     </Card>
+  );
+}
+
+function TeamMembersEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  let members: z.infer<typeof editableTeamMember>[];
+  try {
+    members = z.array(editableTeamMember).parse(JSON.parse(value));
+  } catch {
+    return <p role="alert" className="text-sm text-destructive">Team profile data is invalid. Contact an administrator before editing.</p>;
+  }
+  const update = (index: number, patch: Partial<z.infer<typeof editableTeamMember>>) => {
+    onChange(JSON.stringify(members.map((member, i) => i === index ? { ...member, ...patch } : member)));
+  };
+  return (
+    <div className="space-y-4 border-t pt-4">
+      {members.map((member, index) => (
+        <fieldset key={index} className="space-y-3 rounded-lg border p-3">
+          <legend className="px-1 text-sm font-medium">Member {index + 1}</legend>
+          <label className="block space-y-1 text-sm">Name<Input value={member.name} maxLength={120} onChange={(e) => update(index, { name: e.target.value })} /></label>
+          <label className="block space-y-1 text-sm">Role<Input value={member.role} maxLength={120} onChange={(e) => update(index, { role: e.target.value })} /></label>
+          <label className="block space-y-1 text-sm">Biography<Textarea value={member.biography} maxLength={1000} onChange={(e) => update(index, { biography: e.target.value })} /></label>
+          <label className="block space-y-1 text-sm">Photo URL (local or HTTPS)<Input value={member.photoUrl} maxLength={1000} onChange={(e) => update(index, { photoUrl: e.target.value })} /></label>
+          <Button type="button" variant="outline" onClick={() => onChange(JSON.stringify(members.filter((_, i) => i !== index)))}>Remove member {index + 1}</Button>
+        </fieldset>
+      ))}
+      <Button type="button" variant="outline" onClick={() => onChange(JSON.stringify([...members, { name: "", role: "", biography: "", photoUrl: "" }]))}>Add team member</Button>
+      <p className="text-xs text-muted-foreground">Profiles have a combined limit of 4,000 characters. Add only information approved for publication.</p>
+    </div>
   );
 }
 

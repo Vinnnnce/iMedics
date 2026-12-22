@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Bell, LifeBuoy, Menu, X } from "lucide-react";
+import { Bell, LifeBuoy, Menu, UserCog, X } from "lucide-react";
 import { SignOutButton } from "@/components/shared/sign-out-button";
 import { Footer } from "@/components/layout/footer";
 import { SubscriptionBanner } from "@/components/facility/subscription-banner";
@@ -18,6 +18,7 @@ import { ROLE_POLICY } from "@/lib/roles";
 const PUBLIC_LINKS = [
   { href: "/#services", label: "Services" },
   { href: "/about", label: "About" },
+  { href: "/team", label: "Our Team" },
   { href: "/pricing", label: "Pricing" },
   { href: "/help", label: "Help" },
   { href: "/contact", label: "Contact Us" },
@@ -74,10 +75,12 @@ export function Navbar({ children }: { children?: ReactNode }) {
   if (hasOwnShell(pathname, Boolean(me))) return <>{children}</>;
 
   const blocked = me ? me.status === "SUSPENDED" || me.status === "BANNED" : false;
-  const items = me && !blocked ? visibleNavigation(me.role, me.facility?.kind) : [];
-  const bottom = me && !blocked ? getBottomNavigation(me.role, me.facility?.kind) : [];
+  const staffOnly = me?.role === "PATIENT" && me.onboardingComplete && !me.accountType && Boolean(me.facility);
+  const navigationRole = staffOnly ? "LAB_SCIENTIST" : me?.role;
+  const items = me && !blocked ? [...visibleNavigation(navigationRole, me.facility?.kind), ...(staffOnly ? [{ href: "/lab/me", label: "My staff profile", icon: UserCog }] : [])] : [];
+  const bottom = me && !blocked && navigationRole ? getBottomNavigation(navigationRole, me.facility?.kind) : [];
   const sidebarRole = me?.role === "PATIENT" || me?.role === "DOCTOR" || me?.role === "LAB_SCIENTIST";
-  const sidebarSlot = me?.role === "PATIENT" ? "SIDEBAR_PATIENT" : me?.role === "DOCTOR" ? "SIDEBAR_DOCTOR" : "SIDEBAR_FACILITY";
+  const sidebarSlot = navigationRole === "PATIENT" ? "SIDEBAR_PATIENT" : navigationRole === "DOCTOR" ? "SIDEBAR_DOCTOR" : "SIDEBAR_FACILITY";
   const prefetchFor = (href: string) => (me || isPublicPageHref(href) ? undefined : false);
 
   const linkClass = (active: boolean) =>
@@ -90,7 +93,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
       </a>
       <header className="sticky top-0 z-50 w-full border-b border-border bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link href={me && !blocked ? ROLE_POLICY[me.role].dashboard : "/"} prefetch={prefetchFor("/")} aria-label="Medic1905 home" className={`flex shrink-0 items-center rounded-lg ${focusRing}`}>
+          <Link href={me && !blocked && navigationRole ? ROLE_POLICY[navigationRole].dashboard : "/"} prefetch={prefetchFor("/")} aria-label="Medic1905 home" className={`flex shrink-0 items-center rounded-lg ${focusRing}`}>
             <Image src="/medic1905-logo.png" alt="Medic1905" width={116} height={45} className="h-8 w-auto" priority />
           </Link>
 
@@ -114,7 +117,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
                 )}
                 <span className="hidden max-w-56 truncate text-sm sm:inline" title={me.email}>
                   <span className="font-medium">{me.name}</span>
-                  <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{ROLE_POLICY[me.role].label}</span>
+                  <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{staffOnly ? "Staff" : ROLE_POLICY[me.role].label}</span>
                 </span>
                 <div className="hidden sm:block"><SignOutButton /></div>
               </>
@@ -148,7 +151,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
                   {link.label}
                 </Link>
               ))}
-              {me?.role === "PATIENT" && (
+              {navigationRole === "PATIENT" && (
                 <>
                   <p className="mt-3 border-t border-border pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
                   {PATIENT_ACCOUNT_NAVIGATION.map((link) => (
@@ -181,11 +184,11 @@ export function Navbar({ children }: { children?: ReactNode }) {
           <aside className="hidden w-60 shrink-0 lg:block">
             <div className="sticky top-20 flex max-h-[calc(100dvh-6rem)] flex-col gap-3 overflow-y-auto">
               <nav
-                aria-label={`${ROLE_POLICY[me.role].label} navigation`}
+                aria-label={`${staffOnly ? "Staff" : ROLE_POLICY[me.role].label} navigation`}
                 className="rounded-2xl border border-border bg-card p-2"
               >
                 <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {ROLE_POLICY[me.role].label} workspace
+                  {staffOnly ? "Staff" : ROLE_POLICY[me.role].label} workspace
                 </p>
                 <ul className="flex flex-col gap-0.5">
                   {items.map((item) => {
@@ -207,7 +210,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
                   })}
                 </ul>
 
-                {me.role === "PATIENT" && (
+                {navigationRole === "PATIENT" && (
                   <>
                     <p className="mt-2 border-t border-border px-3 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
                     <ul className="mt-0.5 flex flex-col gap-0.5">

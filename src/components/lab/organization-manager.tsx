@@ -24,10 +24,10 @@ export function Field({ title, children }: { title: string; children: React.Reac
 function label(s: string) { return s.toLowerCase().replaceAll("_", " "); }
 function Empty({ children }: { children: React.ReactNode }) { return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</div>; }
 
-export function OrganizationManager({ facilities }: { facilities: { id: string; name: string }[] }) {
+export function OrganizationManager({ facilities, initialTab = "Departments" }: { facilities: { id: string; name: string }[]; initialTab?: "Departments" | "Staff" }) {
   const [facilityId, setFacilityId] = useState(facilities[0]?.id ?? "");
   const [data, setData] = useState<OrganizationData | null>(null);
-  const [tab, setTab] = useState("Departments");
+  const [tab, setTab] = useState<string>(initialTab);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [page, setPage] = useState(0);
@@ -36,6 +36,8 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<"department" | "invite" | "position" | "appoint" | "staff" | null>(null);
+  const [manualActivation, setManualActivation] = useState(false);
+  const [activationCode, setActivationCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [department, setDepartment] = useState<Department | null>(null);
   const [selected, setSelected] = useState<StaffRow | null>(null);
   const [allowed, setAllowed] = useState<string[]>([]);
@@ -69,6 +71,16 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
     } catch (e) { setError(e instanceof Error ? e.message : "Changes could not be saved"); }
     finally { setBusy(false); }
   };
+  const preRegister = async (body: Record<string, unknown>) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiClient.post<{ activationCode: string; expiresAt: string }>(url("/facility/staff"), { ...body, manualActivation: true });
+      setActivationCode({ code: result.activationCode, expiresAt: result.expiresAt });
+      await reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not pre-register staff");
+    } finally { setBusy(false); }
+  };
   const matchingStaff = useMemo(() => (data?.staff ?? []).filter((s) => (status === "ALL" || s.status === status) && `${s.fullName} ${s.email} ${s.professionalTitle ?? ""}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => a.fullName.localeCompare(b.fullName)), [data, status, search]);
   const visibleStaff = matchingStaff.slice(page * 12, page * 12 + 12);
   const staffOptions = data?.staff.filter((s) => s.status === "ACTIVE") ?? [];
@@ -93,6 +105,7 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
     <nav aria-label="Organisation sections" className="flex flex-wrap gap-2 border-b pb-3">{[["Departments", Building2], ["Staff", Users], ["Hierarchy", Network], ["Permissions", ShieldCheck], ["History", History]].map(([name, Icon]) => { const I = Icon as typeof Users; return <Button key={String(name)} variant={tab === name ? "default" : "ghost"} onClick={() => { setTab(String(name)); setSearch(""); setPage(0); }} aria-pressed={tab === name}><I className="mr-2 size-4" />{String(name)}</Button>; })}</nav>
     {error && <div role="alert" className="break-words rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
     {notice && <p role="status" className="rounded-lg border p-3 text-sm">{notice}</p>}
+    {!loading && !facilityId && <p role="alert" className="rounded-lg border p-4 text-sm">No active facility membership is available. Contact your facility administrator.</p>}
     {loading && <div role="status" className="rounded-xl border p-8 text-sm text-muted-foreground">Loading facility records…</div>}
     {!loading && data && <>
       {tab === "Departments" && <section className="space-y-4">
@@ -145,7 +158,7 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
         {!data.audit.length && <Empty>Audited organisation changes will appear here.</Empty>}
       </section>}
     </>}
-    <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}><DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl sm:max-w-2xl"><DialogHeader><DialogTitle>{dialog === "department" ? department ? "Manage department" : "Create department" : dialog === "invite" ? "Invite professional" : dialog === "position" ? "Create ranked position" : dialog === "appoint" ? "Appoint staff member" : "Manage staff member"}</DialogTitle><DialogDescription>Changes apply only to the selected facility and are recorded in the audit trail.</DialogDescription></DialogHeader>
+    <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open && !busy) { setDialog(null); setActivationCode(null); setManualActivation(false); } }}><DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl sm:max-w-2xl"><DialogHeader><DialogTitle>{dialog === "department" ? department ? "Manage department" : "Create department" : dialog === "invite" ? "Add staff member" : dialog === "position" ? "Create ranked position" : dialog === "appoint" ? "Appoint staff member" : "Manage staff member"}</DialogTitle><DialogDescription>Changes apply only to the selected facility and are recorded in the audit trail.</DialogDescription></DialogHeader>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {dialog === "department" && <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const f = form(e); void mutate(department ? `/facility/departments/${department.id}` : "/facility/departments", { name: f.name, code: f.code || null, parentId: f.parent || null, leadStaffId: f.head || null, deputyStaffId: f.deputy || null, openingHours: f.hours || null, description: f.description || null, ...(department ? { active: f.active === "on" } : {}) }, department ? "patch" : "post"); }}>
         <Field title="Department name"><input className={fieldClass} name="name" list="department-names" required minLength={2} defaultValue={department?.name} /><datalist id="department-names">{DEPARTMENT_SUGGESTIONS.map((s) => <option key={s}>{s}</option>)}</datalist></Field>
@@ -157,7 +170,14 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
         {department && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={department.active} />Department active</label>}
         <Button disabled={busy} type="submit" className="sm:col-span-2">{busy ? "Saving…" : "Save department"}</Button>
       </form>}
-      {dialog === "invite" && <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const f = form(e); void mutate("/facility/staff", { email: f.email, fullName: f.name, facilityRole: f.role, departmentId: f.department || null, customCategory: f.customCategory || category, professionalTitle: f.title, specialty: f.specialty, employmentType: f.engagement, expiryDays: Number(f.expiry) }); }}>
+      {dialog === "invite" && activationCode && <div className="space-y-4">
+        <p role="status" className="text-sm">Pre-registration saved. Verify the staff member&apos;s identity and hand over this code privately. It is shown only once and expires {new Date(activationCode.expiresAt).toLocaleString()}.</p>
+        <label className="block space-y-2 text-sm">Activation code<Input readOnly value={activationCode.code} onFocus={(event) => event.target.select()} /></label>
+        <p className="text-sm">The staff member should visit <strong>/staff/activate</strong>, verify their email and choose their own password.</p>
+        <Button type="button" disabled={busy} onClick={() => { setDialog(null); setActivationCode(null); setManualActivation(false); }}>Done</Button>
+      </div>}
+      {dialog === "invite" && !activationCode && <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const f = form(e); const payload = { email: f.email, fullName: f.name, facilityRole: f.role, departmentId: f.department || null, customCategory: f.customCategory || category, professionalTitle: f.title, specialty: f.specialty, employmentType: f.engagement, expiryDays: Number(f.expiry) }; if (manualActivation) void preRegister(payload); else void mutate("/facility/staff", payload); }}>
+        <Field title="Registration method"><select aria-label="Registration method" className={fieldClass} value={manualActivation ? "manual" : "email"} onChange={(e) => setManualActivation(e.target.value === "manual")}><option value="email">Email invitation</option><option value="manual">Pre-register with activation code</option></select></Field>
         <Field title="Full name"><input name="name" className={fieldClass} minLength={2} required /></Field><Field title="Professional email"><input name="email" type="email" className={fieldClass} required /></Field>
         <Field title="Professional category"><select value={category} onChange={(e) => setCategory(e.target.value)} className={fieldClass}>{Object.keys(PROFESSIONAL_CATEGORIES).map((c) => <option key={c}>{c}</option>)}<option>Custom</option></select></Field>
         {category === "Custom" && <Field title="Custom professional category"><input required name="customCategory" maxLength={120} className={fieldClass} /></Field>}
@@ -165,9 +185,9 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
         <Field title="Authorization role"><select name="role" className={fieldClass}>{roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></Field>
         <Field title="Department"><select name="department" className={fieldClass}><option value="">Unassigned</option>{data?.departments.filter((d) => d.active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
         <Field title="Specialty (optional)"><input name="specialty" className={fieldClass} /></Field><Field title="Engagement type"><select name="engagement" className={fieldClass}>{["FULL_TIME", "PART_TIME", "LOCUM", "CONTRACT", "VOLUNTEER"].map((r) => <option key={r}>{r}</option>)}</select></Field>
-        <Field title="Invitation expiry (days)"><input name="expiry" type="number" min={1} max={30} defaultValue={7} className={fieldClass} required /></Field>
+        <Field title="Expiry (days)"><input key={manualActivation ? "manual" : "email"} name="expiry" type="number" min={1} max={30} defaultValue={manualActivation ? 1 : 7} className={fieldClass} required /></Field>
         <p className="text-xs text-muted-foreground">Existing accounts are reused on acceptance. New invitations start with assigned-patient access, not all patient records.</p>
-        <Button type="submit" disabled={busy} className="sm:col-span-2">{busy ? "Sending…" : "Send invitation"}</Button>
+        <Button type="submit" disabled={busy} className="sm:col-span-2">{busy ? "Saving…" : manualActivation ? "Pre-register staff" : "Send invitation"}</Button>
       </form>}
       {dialog === "position" && <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const f = form(e); void mutate("/facility/organization", { action: "POSITION", title: f.title, category: f.category, rank: Number(f.rank), departmentId: f.department || null, parentId: f.parent || null }); }}>
         <Field title="Position title"><input name="title" required minLength={2} className={fieldClass} /></Field><Field title="Professional category"><input name="category" list="categories" required className={fieldClass} /><datalist id="categories">{Object.keys(PROFESSIONAL_CATEGORIES).map((c) => <option key={c}>{c}</option>)}</datalist></Field>
@@ -180,7 +200,7 @@ export function OrganizationManager({ facilities }: { facilities: { id: string; 
         <Button disabled={busy} type="submit" className="sm:col-span-2">Record appointment</Button>
       </form>}
       {dialog === "staff" && selected && <div className="space-y-5"><p className="font-semibold">{selected.fullName}<span className="mt-1 block break-all text-sm font-normal text-muted-foreground">{selected.email}</span></p>
-        {selected.status === "INVITED" ? <div className="flex flex-wrap gap-3"><Button disabled={busy} onClick={() => void mutate(`/facility/staff/${selected.id}`, { resendInvite: true }, "patch")}>Resend invitation</Button><Button variant="outline" disabled={busy} onClick={() => void mutate(`/facility/staff/${selected.id}`, { cancelInvite: true }, "patch")}>Cancel invitation</Button></div> : <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const f = form(e); void mutate(`/facility/staff/${selected.id}`, { departmentId: f.department || null, reportsToId: f.manager || null, professionalTitle: f.title, ...(selected.facilityRole !== "OWNER" ? { facilityRole: f.role, status: f.status } : {}) }, "patch"); }}>
+        {selected.status === "INVITED" ? <div className="flex flex-wrap gap-3">{selected.invitationState !== "PENDING_MANUAL_ACTIVATION" && <Button disabled={busy} onClick={() => void mutate(`/facility/staff/${selected.id}`, { resendInvite: true }, "patch")}>Resend invitation</Button>}<Button variant="outline" disabled={busy} onClick={() => void mutate(`/facility/staff/${selected.id}`, { cancelInvite: true }, "patch")}>Cancel {selected.invitationState === "PENDING_MANUAL_ACTIVATION" ? "pre-registration" : "invitation"}</Button>{selected.invitationState === "PENDING_MANUAL_ACTIVATION" && <p className="text-xs text-muted-foreground">To replace a code, cancel and pre-register the staff member again.</p>}</div> : <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const f = form(e); void mutate(`/facility/staff/${selected.id}`, { departmentId: f.department || null, reportsToId: f.manager || null, professionalTitle: f.title, ...(selected.facilityRole !== "OWNER" ? { facilityRole: f.role, status: f.status } : {}) }, "patch"); }}>
           <Field title="Job title"><input name="title" defaultValue={selected.professionalTitle ?? ""} className={fieldClass} /></Field><Field title="Status"><select name="status" defaultValue={selected.status} disabled={selected.facilityRole === "OWNER"} className={fieldClass}>{["ACTIVE", "SUSPENDED", "ON_LEAVE", "TERMINATED"].map((r) => <option key={r}>{r}</option>)}</select></Field>
           <Field title="Authorization role (independent of rank)"><select name="role" defaultValue={selected.facilityRole} disabled={selected.facilityRole === "OWNER"} className={fieldClass}>{(selected.facilityRole === "OWNER" ? ["OWNER"] : roles).map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></Field>
           <Field title="Department"><select name="department" defaultValue={selected.departmentId ?? ""} className={fieldClass}><option value="">Unassigned</option>{data?.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field><Field title="Reporting manager"><select name="manager" defaultValue={selected.reportsToId ?? ""} className={fieldClass}><option value="">No reporting manager</option>{staffOptions.filter((s) => s.id !== selected.id).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></Field>

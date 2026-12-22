@@ -13,7 +13,7 @@ import { getNavMe } from "@/lib/me";
 import { CookiePreferences } from "@/components/legal/cookie-preferences";
 import { PolicyConsentNotice } from "@/components/legal/policy-consent-notice";
 import { headers } from "next/headers";
-import { isServiceWorkspacePath, moduleForPath } from "@/lib/platform/policy";
+import { CENTRAL_PATIENT_RECORD_MODULES, isServiceWorkspacePath, modulesForPath } from "@/lib/platform/policy";
 import { getCurrentUser } from "@/lib/auth";
 import { assertPlatformPolicy, assertServicePolicy } from "@/lib/platform/access";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -59,14 +59,17 @@ export const viewport: Viewport = { colorScheme: "light", themeColor: "#1352A3" 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const me = await getNavMe();
   const pagePath = (await headers()).get("x-medic-page-path") ?? "";
-  const requestedModule = moduleForPath(pagePath);
+  const requestedModules = modulesForPath(pagePath);
   let restricted = false;
-  if (requestedModule || isServiceWorkspacePath(pagePath)) {
+  if (requestedModules.length || isServiceWorkspacePath(pagePath)) {
     const user = await getCurrentUser();
     if (user) {
       try {
         await assertServicePolicy(user, "VIEW", me?.facility?.id);
-        if (requestedModule) await assertPlatformPolicy(user, "FEATURE", requestedModule, "VIEW", me?.facility?.id);
+        for (const feature of requestedModules) await assertPlatformPolicy(user, "FEATURE", feature, "VIEW", me?.facility?.id);
+        if (requestedModules.some((feature) => CENTRAL_PATIENT_RECORD_MODULES.includes(feature as typeof CENTRAL_PATIENT_RECORD_MODULES[number]))) {
+          await assertPlatformPolicy(user, "FEATURE", "CENTRAL_PATIENT_RECORD", "VIEW", me?.facility?.id);
+        }
       }
       catch (error) {
         if (!(error instanceof Error) || !("status" in error) || error.status !== 403) throw error;

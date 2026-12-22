@@ -22,6 +22,7 @@ const inviteSchema = z.object({
   specialty: z.string().trim().max(160).nullish(),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "LOCUM", "CONTRACT", "VOLUNTEER"]).nullish(),
   expiryDays: z.number().int().min(1).max(30).default(7),
+  manualActivation: z.boolean().default(false),
 });
 
 // GET /api/facility/staff — the facility's staff directory (management view).
@@ -64,6 +65,20 @@ export const POST = withAuth(null, async (req, { user }) => {
     customCategory: input.customCategory ?? null,
     invitedById: user.id,
   });
+
+  if (input.manualActivation) {
+    await writeAudit({
+      userId: user.id, actorRole: user.role, action: "FACILITY_STAFF_INVITED",
+      resourceType: "FacilityStaff", resourceId: invitation.staffId,
+      details: { role: input.facilityRole, manualActivation: true }, facilityId: access.facility.id, req,
+    });
+    return NextResponse.json({
+      staffId: invitation.staffId,
+      activationCode: invitation.inviteToken,
+      expiresAt: invitation.expiresAt,
+      message: "Staff member pre-registered. Give the activation code directly to the verified staff member.",
+    }, { status: 201 });
+  }
 
   let delivered = false;
   try { await sendStaffInvitationEmail({

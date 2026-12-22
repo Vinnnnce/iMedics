@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { policyAllows, policyRulesSchema, moduleForPath, isServiceWorkspacePath, PLATFORM_STATES, SERVICE_TYPES, serviceResourceForAccountType, serviceResourceForFacilityType, CENTRAL_PATIENT_RECORD_MODULES } from "./policy";
+import { effectivePolicyRevisions, policyAllows, policyRulesSchema, moduleForPath, modulesForPath, isServiceWorkspacePath, PLATFORM_STATES, SERVICE_TYPES, serviceResourceForAccountType, serviceResourceForFacilityType, CENTRAL_PATIENT_RECORD_MODULES } from "./policy";
 const context = { accountType: "HOSPITAL", role: "PATIENT", facilityRole: "NURSE", country: "NG", facilityType: "HOSPITAL", facilityId: "10000000-0000-4000-8000-000000000001" };
 const rules = (over = {}) => policyRulesSchema.parse(over);
 describe("central policy evaluator", () => {
@@ -60,6 +60,24 @@ describe("central policy evaluator", () => {
     expect(policyAllows(p, context, "VIEW", new Date("2026-02-01"))).toBe(true);
     expect(policyAllows(p, context, "VIEW", new Date("2026-01-15"))).toBe(false);
   });
+  it("uses the previous applicable revision outside a scheduled revision's window", () => {
+    const revisions = [
+      { key: "patients", revision: 1, mode: "DISABLED", rules: rules() },
+      { key: "patients", revision: 2, mode: "ENABLED", rules: rules({ startsAt: "2026-01-01T00:00:00Z", endsAt: "2026-02-01T00:00:00Z" }) },
+    ];
+    expect(effectivePolicyRevisions(revisions, new Date("2025-12-31"))[0].revision).toBe(1);
+    expect(effectivePolicyRevisions(revisions, new Date("2026-01-15"))[0].revision).toBe(2);
+    expect(effectivePolicyRevisions(revisions, new Date("2026-02-01"))[0].revision).toBe(1);
+  });
+  it("does not bypass malformed newer revisions", () => {
+    const revisions = [
+      { key: "patients", revision: 1, mode: "ENABLED", rules: rules() },
+      { key: "patients", revision: 2, mode: "DISABLED", rules: { countries: [7] } },
+    ];
+    const [selected] = effectivePolicyRevisions(revisions);
+    expect(selected.revision).toBe(2);
+    expect(policyAllows(selected, context, "VIEW")).toBe(false);
+  });
   it("does not manufacture a subscription entitlement", () => expect(policyAllows({ mode: "RESTRICTED", rules: rules({ subscriptionPlans: [context.facilityId] }) }, context, "VIEW")).toBe(false));
   it("allows specifically authorized facility roles but denies other roles", () => {
     const p = { mode: "RESTRICTED", rules: rules({ roles: ["NURSE"] }) };
@@ -77,7 +95,21 @@ describe("central policy evaluator", () => {
     ["/lab/clinical-documents/templates", "DOCUMENT_TEMPLATES"],
     ["/lab/organization?facilityId=x", "DEPARTMENTS"],
     ["/api/admin/control", null],
+    ["/doctor/patients", "PATIENTS"],
+    ["/api/facility/his/registration", "PATIENTS"],
+    ["/api/facility/his/billing/invoices", "BILLING"],
+    ["/api/investigations/orders", "DIAGNOSTICS"],
+    ["/api/conversations/123/messages", "TELEMEDICINE"],
+    ["/api/facility/his/ai/nursing", "NURSING"],
+    ["/api/doctors/me/services", null],
   ])("maps %s to its centrally controlled module", (path, module) => expect(moduleForPath(path)).toBe(module));
+  it("intersects policies for workflows shared between modules", () => {
+    expect(modulesForPath("/api/facility/his/ai/nursing")).toEqual(expect.arrayContaining(["AI", "NURSING"]));
+    expect(modulesForPath("/api/investigations/ai-assist")).toEqual(expect.arrayContaining(["AI", "DIAGNOSTICS"]));
+    expect(modulesForPath("/api/investigations/orders")).toEqual(expect.arrayContaining(["LABORATORY", "DIAGNOSTICS"]));
+    expect(modulesForPath("/api/patients/123/history/456/ai")).toEqual(expect.arrayContaining(["AI", "PATIENTS"]));
+    expect(modulesForPath("/api/facility/organization")).toEqual(expect.arrayContaining(["STAFF", "DEPARTMENTS"]));
+  });
   it.each([
     ["/api/facility/his/admissions", true],
     ["/doctor/schedule", true],

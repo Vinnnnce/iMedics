@@ -17,7 +17,9 @@ import {
   generateInviteToken,
   INVITE_EXPIRY_DAYS,
 } from "./facility-staff";
-import { appUrl, sendEmail } from "./notifications/email";
+import { appUrl, renderEmailTemplate, sendEmail } from "./notifications/email";
+import { POLICY_RELEASE, policyCanBeAccepted } from "./legal/release";
+import { recordPolicyReceipt } from "./legal/record";
 
 const MS_PER_DAY = 86_400_000;
 const MIN_INVITE_EXPIRY_DAYS = 1;
@@ -38,6 +40,7 @@ export interface CreateStaffInvitationInput {
   expiryDays?: number;
   /** Optional personalised invitation message shown in the email. */
   personalMessage?: string | null;
+  manualActivation?: boolean;
 }
 
 export interface CreatedStaffInvitation {
@@ -103,20 +106,6 @@ function expiryDate(expiryDays?: number): Date {
   }
 
   return new Date(Date.now() + days * MS_PER_DAY);
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[character]!,
-  );
 }
 
 /**
@@ -221,7 +210,7 @@ export async function createStaffInvitation(
     reportsToId: null,
     accessStartsAt: null,
     accessExpiresAt: null,
-    invitationState: "PENDING_ACCEPTANCE",
+    invitationState: input.manualActivation ? "PENDING_MANUAL_ACTIVATION" : "PENDING_ACCEPTANCE",
   };
 
   if (existing) {
@@ -265,7 +254,7 @@ export async function createStaffInvitation(
     db,
     input.invitedById,
     input.facilityId,
-    "STAFF_INVITATION_CREATED",
+    input.manualActivation ? "STAFF_PRE_REGISTERED" : "STAFF_INVITATION_CREATED",
     staff.id,
     {
       email,
@@ -281,6 +270,63 @@ export async function createStaffInvitation(
     redeemUrl: inviteUrl,
     expiresAt,
   };
+}
+
+/**
+ * The activation code is handed over out of band. New users choose a password
+ * in Clerk and verify their email before the membership is activated.
+ */
+export async function activatePreRegisteredStaff(user: User, token: string): Promise<FacilityStaff> {
+  const identity = await currentUser();
+  const verifiedEmail = identity?.emailAddresses.some((address) =>
+    address.emailAddress.toLowerCase() === user.email.toLowerCase() &&
+    address.verification?.status === "verified",
+  );
+  if (!verifiedEmail) throw forbidden("Verify your staff email address before activating");
+  if (user.status !== "ACTIVE" || user.deletedAt) throw forbidden("This account cannot activate a staff membership");
+  if (!identity?.passwordEnabled) {
+    throw forbidden("Set your own password in account security before activating");
+  }
+  if (!user.onboardingComplete && user.role !== "PATIENT") {
+    throw forbidden("Complete your existing account registration before activating");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const now = new Date();
+    const staff = await tx.facilityStaff.findUnique({ where: { inviteToken: hashInviteToken(token) } });
+    if (!staff) throw notFound("Activation code not found");
+    if (staff.status !== "INVITED" || staff.invitationState !== "PENDING_MANUAL_ACTIVATION" ||
+        staff.userId || staff.acceptedAt || !staff.inviteExpiresAt || staff.inviteExpiresAt <= now) {
+      throw conflict("This activation code is expired or no longer available");
+    }
+    if (normaliseEmail(staff.email) !== normaliseEmail(user.email)) {
+      throw forbidden("Sign in with the email address registered by your facility");
+    }
+
+    const changed = await tx.facilityStaff.updateMany({
+      where: {
+        id: staff.id, inviteToken: staff.inviteToken, status: "INVITED",
+        invitationState: "PENDING_MANUAL_ACTIVATION", userId: null, acceptedAt: null,
+        inviteExpiresAt: { gt: now },
+      },
+      data: { userId: user.id, status: "ACTIVE", invitationState: "ACCEPTED", acceptedAt: now, lastLoginAt: now, inviteToken: null, inviteExpiresAt: null },
+    });
+    if (changed.count !== 1) throw conflict("This activation code has already been used or expired");
+
+    if (!user.onboardingComplete) {
+      const updated = await tx.user.updateMany({
+        where: { id: user.id, onboardingComplete: false, status: "ACTIVE", deletedAt: null },
+        data: {
+          onboardingComplete: true,
+          ...(policyCanBeAccepted() ? { termsAcceptedAt: now, termsVersion: POLICY_RELEASE.version } : {}),
+        },
+      });
+      if (updated.count !== 1) throw conflict("Your account changed. Refresh and try again");
+      await recordPolicyReceipt(tx, user.id, "STAFF");
+    }
+    await controlAudit(tx, user.id, staff.facilityId, "STAFF_PRE_REGISTRATION_ACTIVATED", staff.id, {});
+    return tx.facilityStaff.findUniqueOrThrow({ where: { id: staff.id } });
+  });
 }
 
 export interface SendStaffInvitationEmailInput {
@@ -306,39 +352,20 @@ export async function sendStaffInvitationEmail(
   const recipient = normaliseEmail(input.to);
   const expiresOn = input.expiresAt.toISOString().slice(0, 10);
 
-  const personalMessage = input.personalMessage?.trim()
-    ? `<blockquote>${escapeHtml(input.personalMessage.trim())}</blockquote>`
-    : "";
-
+  const mail = renderEmailTemplate({
+    subject: `You are invited to join ${input.facilityName}`,
+    heading: `Join ${input.facilityName}`,
+    paragraphs: [
+      `${input.inviterName} has invited you to join ${input.facilityName} as a staff member on Medic1905.`,
+      input.personalMessage?.trim() || "",
+      `This invitation expires on ${expiresOn} and can be used once.`,
+      "You must sign in or create an account using this email address. Medic1905 never sets passwords on your behalf.",
+    ].filter(Boolean),
+    action: { label: "Accept staff invitation", href: input.redeemUrl },
+  });
   await sendEmail({
     to: recipient,
-    subject: `You are invited to join ${input.facilityName} on Medic1905`,
-    text: [
-      `${input.inviterName} has invited you to join ${input.facilityName} as a staff member on Medic1905.`,
-      input.personalMessage?.trim() ? "" : null,
-      input.personalMessage?.trim(),
-      "",
-      "Open this link to accept the invitation:",
-      input.redeemUrl,
-      "",
-      `This invitation expires on ${expiresOn} and can be used once.`,
-      "You must sign in or create an account using this email address.",
-      "Medic1905 never sets passwords on your behalf.",
-    ]
-      .filter((line) => line !== null)
-      .join("\n"),
-    html: `
-      <p>${escapeHtml(input.inviterName)} has invited you to join
-      <strong>${escapeHtml(input.facilityName)}</strong> as a staff member on Medic1905.</p>
-      ${personalMessage}
-      <p>
-        <a href="${input.redeemUrl}">Accept staff invitation</a><br>
-        <span style="color:#555">${escapeHtml(input.redeemUrl)}</span>
-      </p>
-      <p>This invitation expires on ${escapeHtml(expiresOn)} and can be used once.</p>
-      <p>You must sign in or create an account using this email address.
-      Medic1905 never sets passwords on your behalf.</p>
-    `,
+    ...mail,
     idempotencyKey: `staff-invite:${input.facilityId}:${input.staffId}:${recipient}:${expiresOn}`,
   });
 }

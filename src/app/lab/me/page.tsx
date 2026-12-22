@@ -2,11 +2,13 @@ import { MyStaffProfile } from "@/components/lab/my-staff-profile";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireFacilityPortalPage } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
-import { resolveFacilityForPortalUser } from "@/lib/facility-auth";
+import { requireFacilityAccess } from "@/lib/facility-auth";
+import { headers } from "next/headers";
 
 export default async function LabMePage() {
   const user = await requireFacilityPortalPage();
-  const facility = await resolveFacilityForPortalUser(user);
+  const request = new Request("http://local", { headers: await headers() });
+  const { facility } = await requireFacilityAccess(user, null, request, { requireVerified: false });
 
   const membership = await prisma.facilityStaff.findFirst({
     where: { userId: user.id, facilityId: facility.id },

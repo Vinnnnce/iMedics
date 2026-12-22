@@ -49,7 +49,7 @@ export default async function DoctorDashboardPage() {
     pendingBookings, activePatients, consultationsToday, aiToReview, upcoming, notifications,
     workspace, scheduleCount, portfolioCount,
     todaysAppointments, recentConsultations, draftConsultations, openCriticalAlerts, followUps,
-    recentLabResults, recentPrescriptions, totalConsultations, doctorServices,
+    recentLabResults, recentPrescriptions, totalConsultations, doctorServices, myPatients,
   ] = await Promise.all([
     prisma.appointment.count({ where: { AND: [{ doctorId: doctor.id, status: "BOOKED", scheduledAt: { gte: new Date() } }, visibleToDoctor] } }),
     prisma.patientAssignment.count({ where: { doctorId: doctor.id, status: "ACTIVE", patient: { deletedAt: null } } }),
@@ -113,6 +113,12 @@ export default async function DoctorDashboardPage() {
       where: { doctorId: doctor.id, isActive: true },
       select: { id: true, name: true, price: true },
       take: 3,
+    }),
+    prisma.patientAssignment.findMany({
+      where: { doctorId: doctor.id, status: "ACTIVE", patient: { deletedAt: null } },
+      orderBy: { admittedAt: "desc" },
+      take: 5,
+      select: { patient: { select: { id: true, firstName: true, lastName: true, caseNumber: true } } },
     }),
   ]);
 
@@ -223,6 +229,22 @@ export default async function DoctorDashboardPage() {
             </Link>
           </div>
         </div>
+
+        <Card className="beeline-card">
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle className="text-lg">My Patients</CardTitle>
+            <Link href="/doctor/patients" className="text-sm font-medium text-primary hover:underline">View all patients</Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {myPatients.length === 0 && <p className="text-sm text-muted-foreground">No active patients yet.</p>}
+            {myPatients.map(({ patient }) => (
+              <Link key={patient.id} href={`/patients/${patient.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm hover:bg-muted/50">
+                <span className="font-medium">{patient.firstName} {patient.lastName}</span>
+                <span className="text-muted-foreground">Case: {patient.caseNumber}</span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
 
         {/* Practice Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

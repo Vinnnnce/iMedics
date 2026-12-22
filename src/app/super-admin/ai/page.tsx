@@ -44,8 +44,8 @@ export default async function AiManagementPage() {
     </Card>
     <Card className="beeline-card"><CardContent className="space-y-2 p-4 text-sm text-muted-foreground">
       <p className="flex items-center gap-2 font-medium text-foreground"><Bot className="size-4" />AI governance</p>
-      <p>The AI module is currently <strong>{mode.toLowerCase().replaceAll("_", " ")}</strong>. AI assists with documentation, drafting, interpretation support and operational analytics — it never independently diagnoses, prescribes, approves clinical results or signs clinical documents. Qualified professionals retain responsibility for every clinical decision, and AI-assisted documents are tracked to their reviewing professional.</p>
-      <p>Restrict AI features by account type, facility or subscription, configure usage limits and require human review through module policies and the platform policy engine.</p>
+      <p>Policy summary: <strong>{mode.toLowerCase()}</strong>. Effective access also depends on service and facility restrictions. AI assists with documentation, drafting, interpretation support and operational analytics — it never independently diagnoses, prescribes, approves clinical results or signs clinical documents. Qualified professionals retain responsibility for every clinical decision, and AI-assisted documents are tracked to their reviewing professional.</p>
+      <p>Module policies can restrict covered AI workflows by account type, facility or subscription. Clinical review and usage controls remain separate.</p>
     </CardContent></Card>
   </>;
 }

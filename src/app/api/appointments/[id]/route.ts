@@ -13,6 +13,7 @@ import { queueNotification } from "@/lib/notifications/service";
 import { APPOINTMENT_TRANSITIONS } from "@/lib/appointments";
 import { appointmentInclude, serializeAppointment } from "@/lib/appointment-shape";
 import { writeAudit } from "@/lib/audit";
+import { assertPlatformPolicy } from "@/lib/platform/access";
 
 const patchSchema = z.object({
   status: z.enum(["CONFIRMED", "CANCELLED", "IN_PROGRESS", "COMPLETED", "NO_SHOW"]),
@@ -39,6 +40,9 @@ export const PATCH = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req,
 
   if (user.role === "PATIENT" && status !== "CANCELLED") {
     throw forbidden("Patients can only cancel appointments");
+  }
+  if ((appointment.mode === "VIDEO" || appointment.mode === "CHAT") && (status === "CONFIRMED" || status === "IN_PROGRESS")) {
+    await assertPlatformPolicy(user, "FEATURE", "TELEMEDICINE", "EDIT");
   }
   if (!APPOINTMENT_TRANSITIONS[appointment.status].includes(status)) {
     throw conflict(`An appointment that is ${appointment.status.toLowerCase()} cannot be changed to ${status.toLowerCase()}`);

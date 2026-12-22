@@ -38,9 +38,11 @@ const prismaTx = vi.hoisted(() => ({
   policySnapshot: { findUnique: vi.fn(), createMany: vi.fn(), findUniqueOrThrow: vi.fn() },
   policyReceipt: { createMany: vi.fn() },
 }));
+const platformPolicies = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     ...prismaTx,
+    platformPolicy: { findMany: platformPolicies },
     $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prismaTx)),
   },
 }));
@@ -97,6 +99,7 @@ describe("POST /api/users/register (onboarding)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMock.requireUser.mockResolvedValue(onboardingUser);
+    platformPolicies.mockResolvedValue([]);
     prismaTx.labStaffProfile.create.mockResolvedValue({ id: "facility-new" });
     prismaTx.policySnapshot.findUnique.mockResolvedValue({ content: POLICY_RELEASE });
   });
@@ -105,6 +108,15 @@ describe("POST /api/users/register (onboarding)", () => {
     const response = await invoke({ ...basePayload(), accountType: "patient" });
     expect(response.status).toBe(201);
     expect(prismaTx.user.update).toHaveBeenCalled();
+  });
+
+  it("enforces the previous service restriction before a future revision starts", async () => {
+    platformPolicies.mockResolvedValue([
+      { key: "registration", revision: 2, mode: "ENABLED", rules: { startsAt: "2999-01-01T00:00:00Z" } },
+      { key: "registration", revision: 1, mode: "DISABLED", rules: {} },
+    ]);
+    expect((await invoke({ ...basePayload(), accountType: "patient" })).status).toBe(403);
+    expect(prismaTx.user.update).not.toHaveBeenCalled();
   });
 
   it("requires explicit privacy acknowledgement and the current version", async () => {

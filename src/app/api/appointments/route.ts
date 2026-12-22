@@ -11,6 +11,7 @@ import { assertPaymentsAvailable, createPendingPayment, expireStalePayments } fr
 import { queueNotification } from "@/lib/notifications/service";
 import { appointmentInclude, serializeAppointment } from "@/lib/appointment-shape";
 import { writeAudit } from "@/lib/audit";
+import { assertPlatformPolicy } from "@/lib/platform/access";
 
 const bookSchema = z.object({
   doctorId: z.string().uuid(),
@@ -26,6 +27,9 @@ const bookSchema = z.object({
 // only once it is paid. The doctor must then confirm, which also admits the patient to their care.
 export const POST = withAuth(["PATIENT"], async (req, { user }) => {
   const data = await parseBody(req, bookSchema);
+  if (data.mode === "VIDEO" || data.mode === "CHAT") {
+    await assertPlatformPolicy(user, "FEATURE", "TELEMEDICINE", "CREATE");
+  }
 
   const patient = await prisma.patient.findFirst({
     where: { userId: user.id, deletedAt: null },

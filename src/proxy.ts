@@ -14,6 +14,10 @@ const isPublicRoute = createRouteMatcher([
   // Marketing and support pages must be readable before sign-in.
   "/about(.*)",
   "/mission(.*)",
+  "/team",
+  "/staff/activate",
+  "/staff/activate/sign-up",
+  "/staff/activate/sign-in",
   "/pricing(.*)",
   "/contact(.*)",
   "/help(.*)",

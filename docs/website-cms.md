@@ -11,6 +11,7 @@ authentication, role routing, clinical modules and APIs are unchanged.
 | Homepage hero | Super Admin → Website Studio → Pages → Homepage → Hero | `/` |
 | About introduction | Website Studio → Pages → About | `/about` |
 | Mission statement and values | Website Studio → Pages → Our Mission | `/mission` |
+| Public team profiles | Website Studio → Pages → Medic1905 Team | `/team` |
 | Images and banners | Website Studio → Media library | Any section or promotion that references an asset |
 | Navigation, login, signup and sidebar promotions | Website Studio → Promotions | Public header, `/auth/login`, `/auth/signup`, signed-in sidebar |
 | Homepage carousel and banner ads | Existing Admin → Content, or Website Studio → Promotions | `/` |
@@ -77,3 +78,8 @@ npx prisma generate
 
 Until the migration runs, the Website Studio shows an "not initialised" notice
 and the public site continues to render registry defaults.
+
+Team profiles are initially empty. In Website Studio, add each member's name,
+role, biography and optional local or HTTPS photo URL, then publish the page.
+Only publish information and photographs that the member has agreed to share.
+The existing CMS limits the combined team profile data to 4,000 characters.

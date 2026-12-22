@@ -20,7 +20,7 @@ export default async function PharmacyModulePage() {
     moduleMode("PHARMACY"),
   ]);
   return <>
-    <PageHeader title="Pharmacy Management" description="Medication orders, formularies and inventory across hospital and pharmacy modules" actions={<Badge variant={mode === "ENABLED" ? "default" : "secondary"}>{mode.toLowerCase().replaceAll("_", " ")}</Badge>} />
+    <PageHeader title="Pharmacy Management" description="Medication orders, formularies and inventory across hospital and pharmacy modules" actions={<Badge variant="secondary">{mode.toLowerCase()}</Badge>} />
     <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <StatCard label="Medication orders" value={medicationOrders.toLocaleString()} />
       <StatCard label="Formulary items" value={formularyItems.toLocaleString()} />
@@ -29,7 +29,7 @@ export default async function PharmacyModulePage() {
     </section>
     <Card className="beeline-card"><CardContent className="p-4 text-sm text-muted-foreground">
       <p className="flex items-center gap-2 font-medium text-foreground"><Pill className="size-4" />Prescribing boundary</p>
-      <p className="mt-2">Medication orders are created and signed only by prescribing professionals with verified privileges. No administrative role — including the Super Admin — can prescribe, approve results or sign clinical documents. Module availability is <strong>{mode.toLowerCase().replaceAll("_", " ")}</strong>.</p>
+      <p className="mt-2">Medication orders are created and signed only by prescribing professionals with verified privileges. No administrative role — including the Super Admin — can prescribe, approve results or sign clinical documents. Policy summary: <strong>{mode.toLowerCase()}</strong>; service and facility restrictions also apply.</p>
     </CardContent></Card>
   </>;
 }

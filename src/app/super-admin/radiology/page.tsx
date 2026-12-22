@@ -20,7 +20,7 @@ export default async function RadiologyModulePage() {
     moduleMode("DIAGNOSTICS"),
   ]);
   return <>
-    <PageHeader title="Radiology & Diagnostics" description="Diagnostic referrals, reports and imaging across diagnostic centres and hospitals" actions={<Badge variant={mode === "ENABLED" ? "default" : "secondary"}>{mode.toLowerCase().replaceAll("_", " ")}</Badge>} />
+    <PageHeader title="Radiology & Diagnostics" description="Diagnostic referrals, reports and imaging across diagnostic centres and hospitals" actions={<Badge variant="secondary">{mode.toLowerCase()}</Badge>} />
     <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <StatCard label="Diagnostic referrals" value={referrals.toLocaleString()} />
       <StatCard label="Reports drafted" value={reports.toLocaleString()} />
@@ -29,7 +29,7 @@ export default async function RadiologyModulePage() {
     </section>
     <Card className="beeline-card"><CardContent className="p-4 text-sm text-muted-foreground">
       <p className="flex items-center gap-2 font-medium text-foreground"><Scan className="size-4" />Reporting boundary</p>
-      <p className="mt-2">Diagnostic reports are signed only by authorised professionals. Module availability is <strong>{mode.toLowerCase().replaceAll("_", " ")}</strong> and enforced server-side.</p>
+      <p className="mt-2">Diagnostic reports are signed only by authorised professionals. Policy summary: <strong>{mode.toLowerCase()}</strong>; effective access also depends on service and facility restrictions.</p>
     </CardContent></Card>
   </>;
 }

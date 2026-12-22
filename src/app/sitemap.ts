@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/site-url";
 
 /** Public, non-personal pages only (all are listed as public in the auth proxy). */
 const PUBLIC_PATHS = [
-  "/", "/about", "/contact", "/pricing", "/help", "/doctors", "/hospitals", "/laboratories",
+  "/", "/about", "/team", "/contact", "/pricing", "/help", "/doctors", "/hospitals", "/laboratories",
   "/diagnostic-centres", "/pharmacies", "/emergency", "/news", "/legal/privacy", "/legal/terms", "/legal/cookies",
 ];
 

@@ -8,6 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { requireAdminPermission } from "@/lib/superadmin/access";
 import { ensurePageRows, listAdminPages, SITE_CONTENT_TAG } from "@/lib/cms/store";
 import { pageDefinition } from "@/lib/cms/registry";
+import { parseTeamMembers } from "@/lib/cms/team";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +98,13 @@ export const PATCH = withAuth<{ key: string }>(["ADMIN"], async (req, { params, 
   for (const section of incoming) {
     if (!definition.sections.some((s) => s.key === section.key)) {
       throw badRequest(`Unknown section: ${section.key}`);
+    }
+    if (key === "team" && section.key === "members") {
+      try {
+        parseTeamMembers(section.content.members ?? "");
+      } catch {
+        throw badRequest("Team profiles must have a name and a valid local or HTTPS photo URL.");
+      }
     }
   }
 

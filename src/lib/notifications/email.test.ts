@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderNotification, type NotificationEvent } from "./events";
-import { renderEmail, sendEmail } from "./email";
+import { renderEmail, renderEmailTemplate, sendEmail } from "./email";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 describe("privacy-safe notification email templates", () => {
@@ -25,6 +25,24 @@ describe("privacy-safe notification email templates", () => {
     expect(template.html).not.toContain("<script>");
     expect(template.html).not.toContain("<img src=x>");
     expect(template.html).not.toContain("//evil.example");
+  });
+  it("renders a branded responsive template with a text alternative", () => {
+    const template = renderEmailTemplate({
+      subject: "Support update",
+      heading: "We received your message",
+      paragraphs: ["Your reference is SUP-123.", "<script>alert(1)</script>"],
+      action: { label: "Open support", href: "/support" },
+    });
+    expect(template.subject).toContain("Medic1905");
+    expect(template.text).toContain("SUP-123");
+    expect(template.html).toContain("width=\"100%\"");
+    expect(template.html).toContain("Manage email preferences");
+    expect(template.html).not.toContain("<script>");
+  });
+  it("rejects invalid recipients and incomplete content", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    await expect(sendEmail({ to: "not-an-email", subject: "Update", text: "Update", html: "<p>Update</p>" })).rejects.toThrow("recipient");
+    await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "", html: "" })).rejects.toThrow("incomplete");
   });
   it("does not claim unconfigured email was delivered", async () => {
     vi.stubEnv("RESEND_API_KEY", "");

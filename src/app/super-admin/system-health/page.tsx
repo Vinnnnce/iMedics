@@ -15,19 +15,20 @@ export default async function SystemHealthPage() {
   let dbOk = false;
   let latency = 0;
   try { latency = await measureDatabaseLatency(); dbOk = true; } catch { dbOk = false; }
-  const [migrations, pendingIncidents] = await Promise.all([
+  const [migrations, pendingIncidents] = dbOk ? await Promise.all([
     prisma.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`,
     prisma.securityIncident.count({ where: { status: { in: ["OPEN", "INVESTIGATING"] } } }),
-  ]);
-  const releaseGate = process.env.MEDIC1905_ORG_RELEASE_APPROVED === "1" ? "approved" : "not approved";
+  ]) : [null, null];
+  const releaseApproved = process.env.MEDIC1905_ORG_RELEASE_APPROVED === "1";
+  const releaseGate = releaseApproved ? "approved" : "not approved";
   const backupRef = process.env.MEDIC1905_ORG_BACKUP_REFERENCE || "not set";
 
   const rows: [string, string, boolean][] = [
-    ["Database", dbOk ? `Connected · ${latency} ms round trip · SSL pinned to verify-full` : "Unreachable", dbOk],
-    ["Migrations", `${migrations[0]?.count ?? 0} applied`, true],
-    ["Release gate", `Database-changing deploys require operator approval — currently ${releaseGate}`, true],
-    ["Backup reference", backupRef, true],
-    ["Incidents", `${pendingIncidents} open security incident${pendingIncidents === 1 ? "" : "s"}`, pendingIncidents === 0],
+    ["Database", dbOk ? `Connected · ${latency} ms round trip` : "Unreachable", dbOk],
+    ["Migrations", migrations ? `${migrations[0]?.count ?? 0} applied` : "Unavailable", dbOk],
+    ["Release gate", `Database-changing deploys require operator approval — currently ${releaseGate}`, releaseApproved],
+    ["Backup reference", backupRef, backupRef !== "not set"],
+    ["Incidents", pendingIncidents === null ? "Unavailable" : `${pendingIncidents} open security incident${pendingIncidents === 1 ? "" : "s"}`, pendingIncidents === 0],
   ];
 
   return <>

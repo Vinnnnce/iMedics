@@ -14,7 +14,7 @@ import {
   publicProfileImageUrl,
   verifyFinalProfileImage,
 } from "@/lib/profile-images";
-import { policyAllows, serviceResourceForAccountType } from "@/lib/platform/policy";
+import { effectivePolicyRevisions, policyAllows, serviceResourceForAccountType } from "@/lib/platform/policy";
 
 const TERMS_VERSION = POLICY_RELEASE.version;
 
@@ -115,18 +115,17 @@ export const POST = withAuth(
     const isPatient = accountType === "PATIENT";
     const serviceResource = serviceResourceForAccountType(data.accountType);
     if (!serviceResource) throw badRequest("Unsupported account type");
-    const servicePolicies = await prisma.platformPolicy?.findMany?.({
+    const servicePolicies = await prisma.platformPolicy.findMany({
       where: { kind: "FEATURE", resource: { in: [serviceResource, "*"] } },
       orderBy: { revision: "desc" },
-      distinct: ["key"],
-    }) ?? [];
+    });
     const registrationContext = {
       accountType,
       role: user.role,
       country: data.country,
       facilityType: accountType === "PATIENT" || accountType === "DOCTOR" ? null : accountType,
     };
-    if (servicePolicies.some((policy) => !policyAllows(policy, registrationContext, "CREATE"))) {
+    if (effectivePolicyRevisions(servicePolicies).some((policy) => !policyAllows(policy, registrationContext, "CREATE"))) {
       throw forbidden("Registration for this service is currently unavailable");
     }
     const gender = data.gender.toUpperCase() as "MALE" | "FEMALE" | "OTHER";

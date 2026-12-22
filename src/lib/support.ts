@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { SupportTicketPriority, SupportTicketType } from "@prisma/client";
+import { renderEmailTemplate } from "./notifications/email";
 
 export { SUPPORT_TYPES, SUPPORT_TYPE_LABELS, PUBLIC_SUPPORT_TYPES } from "./support-types";
 import { PUBLIC_SUPPORT_TYPES, SUPPORT_TYPES } from "./support-types";
@@ -85,17 +86,15 @@ export function isOverdue(ticket: { status: string; slaDueAt: Date; firstRespons
 
 /** Acknowledgement email: generic by design, never repeats what the person wrote. */
 export function renderAcknowledgement(reference: string, appUrl: string) {
-  const subject = `We received your message (${reference}) · Medic1905`;
-  const text = [
-    "Thank you for contacting Medic1905.",
-    "",
-    `Your reference is ${reference}. Please quote it if you contact us again.`,
-    "",
-    "Our support team will reply to this email address. For your privacy, never send health details by email.",
-    "",
-    "If this is a medical emergency, contact your local emergency services immediately.",
-    appUrl,
-  ].join("\n");
-  const html = `<p>Thank you for contacting Medic1905.</p><p>Your reference is <strong>${reference}</strong>. Please quote it if you contact us again.</p><p>Our support team will reply to this email address. For your privacy, never send health details by email.</p><p>If this is a medical emergency, contact your local emergency services immediately.</p>`;
-  return { subject, text, html };
+  return renderEmailTemplate({
+    subject: `We received your message (${reference})`,
+    heading: "Thank you for contacting Medic1905",
+    paragraphs: [
+      `Your support reference is ${reference}. Please quote it if you contact us again.`,
+      "Our support team will reply to this email address.",
+    ],
+    action: { label: "Open Medic1905", href: `${appUrl.replace(/\/$/, "")}/support` },
+    footer: "If this is a medical emergency, contact your local emergency services immediately.",
+    preheader: `Support message received: ${reference}`,
+  });
 }

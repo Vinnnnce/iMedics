@@ -29,6 +29,7 @@ const select = {
   id: true, email: true, fullName: true, facilityRole: true, status: true,
   departmentId: true, branchId: true, publicProfileVisible: true, profileConsent: true,
   bookingEligible: true, acceptedAt: true, lastLoginAt: true, inviteExpiresAt: true,
+  invitationState: true,
 } as const;
 
 // PATCH /api/facility/staff/[id] — change a staff member's role, status, directory
@@ -65,6 +66,9 @@ export const PATCH = withAuth<{ id: string }>(null, async (req, { user, params }
   if (body.cancelInvite) Object.assign(data, { status: "TERMINATED", invitationState: "CANCELLED", inviteToken: null, inviteExpiresAt: null });
   let rawToken: string | null = null;
 
+  if (body.resendInvite && staff.invitationState === "PENDING_MANUAL_ACTIVATION") {
+    throw badRequest("Cancel this pre-registration and create a new one to issue a fresh activation code");
+  }
   if (body.resendInvite && staff.status === "INVITED") {
     if (!body.resendInvite) throw badRequest("Nothing to update");
     data.inviteExpiresAt = new Date(Date.now() + 7 * 86_400_000);

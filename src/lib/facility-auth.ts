@@ -7,7 +7,7 @@ import { assertClinicalPrivilege, filterClinicalPrivileges, REGULATED_PERMISSION
 import { assertRequestPatientScope } from "./organization/patient-scope";
 import { activeAppointmentDepartmentIds, effectiveDepartmentAccessLevel, effectiveDepartmentScope } from "./organization/department-scope";
 import type { StaffAccessLevel } from "./staff-access";
-import { assertPlatformPolicy, enforceRequestPolicy } from "./platform/access";
+import { enforceRequestPolicy } from "./platform/access";
 import { setFacilityContext } from "./rls-context";
 import { assertFacilityMayWrite } from "./facility-subscriptions";
 import {
@@ -161,9 +161,6 @@ export async function requireFacilityAccess(
   if (req) {
     await assertRequestPatientScope({ staffId: membership.id, facilityId: facility.id, accessLevel: accessLevel as StaffAccessLevel, departmentIds: departmentIds ?? [] }, req);
     await enforceRequestPolicy(user, req, facility.id, facility.kind ?? undefined);
-    const { moduleForPath } = await import("./platform/policy");
-    const featureModule = moduleForPath(new URL(req.url).pathname);
-    if (featureModule) await assertPlatformPolicy(user, "FEATURE", featureModule, req.method === "GET" ? "VIEW" : "EDIT", facility.id);
   }
 
   // From here on this request may only touch this facility's rows (when row-level security is on).

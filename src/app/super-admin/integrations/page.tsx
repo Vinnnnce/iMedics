@@ -20,14 +20,14 @@ export default async function IntegrationsPage() {
   ]);
 
   const integrations: [string, string, string][] = [
-    ["HL7 FHIR", "Patient and clinical document exchange endpoints", "Supported"],
-    ["DICOM / PACS", "Diagnostic imaging integrations", "Supported"],
-    ["ICD-10 (WHO 2019)", `${icd10Count.toLocaleString()} diagnosis codes imported${systemRelease ? ` · release ${systemRelease.edition}` : ""}`, "Active"],
-    ["RxNav / RxNorm", "Medication reference for structured prescriptions", "Active"],
+    ["HL7 FHIR", "Patient and clinical document exchange", "Not checked"],
+    ["DICOM / PACS", "Diagnostic imaging integrations", "Not checked"],
+    ["ICD-10 (WHO 2019)", `${icd10Count.toLocaleString()} diagnosis codes imported${systemRelease ? ` · release ${systemRelease.edition}` : ""}`, icd10Count ? "Imported" : "Not imported"],
+    ["RxNav / RxNorm", "Medication reference for structured prescriptions", "Not checked"],
     ["Paystack", "Payments, refunds and reconciliation", "Configured per environment"],
     ["Resend email", "Notification delivery", "Configured per environment"],
-    ["Clerk", "Authentication and MFA", "Active"],
-    ["Neon PostgreSQL", "Primary datastore with SSL pinned to verify-full", "Active"],
+    ["Clerk", "Authentication and MFA", "Not checked"],
+    ["Neon PostgreSQL", "Primary datastore", "Not checked"],
   ];
 
   return <>
@@ -48,7 +48,7 @@ export default async function IntegrationsPage() {
       </CardContent>
     </Card>
     <Card className="beeline-card"><CardContent className="p-4 text-sm text-muted-foreground">
-      <p>Standards supported where licensed and implemented locally: HL7 FHIR, DICOM, ICD-10, SNOMED CT, LOINC and UCUM. Code-system releases are versioned — records store a snapshot of the code and wording, so updating a list never rewrites past records.</p>
+      <p>This register does not test external connections or establish interoperability. Verify each integration and its licensing separately. Code-system releases are versioned — records store a snapshot of the code and wording, so updating a list never rewrites past records.</p>
       <p className="mt-2">Sensitive infrastructure credentials, encryption keys and production secrets remain in secure infrastructure management systems — they are never displayed in dashboard screens.</p>
     </CardContent></Card>
   </>;

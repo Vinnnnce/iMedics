@@ -5,7 +5,7 @@ import Image from "next/image";
 import { PublicEntryLink as Link } from "@/components/shared/public-entry-link";
 import {
   Building2, ChevronDown, Compass, CreditCard, FlaskConical, FolderOpen, Info, LifeBuoy,
-  Mail, Menu, Mic, Moon, Newspaper, Pill, Scan, Siren, Sparkles, Stethoscope, Sun, X,
+  Mail, Menu, Mic, Moon, Newspaper, Pill, Scan, Siren, Sparkles, Stethoscope, Sun, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
@@ -93,6 +93,7 @@ const MENUS: MenuDefinition[] = [
     links: [
       { label: "About Medic1905", description: "What the platform is and who it serves.", href: "/about", icon: Info },
       { label: "Our mission", description: "The principles behind the product.", href: "/mission", icon: Compass },
+      { label: "Our team", description: "Meet the people behind Medic1905.", href: "/team", icon: Users },
       { label: "Contact us", description: "General, partnership and support enquiries.", href: "/contact", icon: Mail },
     ],
   },

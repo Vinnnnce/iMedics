@@ -148,6 +148,22 @@ export const SITE_PAGES: readonly PageDefinition[] = [
     ],
   },
   {
+    key: "team",
+    path: "/team",
+    title: "Medic1905 Team",
+    description: "Public team profiles managed by the Medic1905 administrators.",
+    sections: [
+      {
+        key: "members",
+        label: "Team members",
+        type: "CARD_GRID",
+        description: "Add, update and remove public team profiles.",
+        wired: true,
+        defaultContent: { heading: "Medic1905 Team", description: "Meet the people behind Medic1905.", members: "[]" },
+      },
+    ],
+  },
+  {
     key: "pricing",
     path: "/pricing",
     title: "Pricing",
