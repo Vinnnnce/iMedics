@@ -6,8 +6,6 @@ import { newReference, holdExpiry } from "./payments/refs";
 import { getPaymentProvider } from "./payments/provider";
 import { round2 } from "./commissions";
 import { activateFacilitySubscriptionForPayment } from "./facility-subscriptions";
-import { sendBestEffortEmail } from "./notifications/email";
-import { renderRecommendedEmailTemplate } from "./notifications/templates";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -250,23 +248,6 @@ export async function activateSubscriptionForPayment(paymentId: string, db: Db =
           ? { kind: "PLAN_CHANGED", subscriptionId: activated.subscriptionId }
           : { kind: "SUBSCRIPTION_ACTIVATED", subscriptionId: activated.subscriptionId },
     );
-    const payer = await db.user.findUnique({ where: { id: payment.payerId }, select: { email: true } });
-    if (payer?.email) {
-      const kind = activated.type === "RENEWED"
-        ? "SUBSCRIPTION_RENEWED"
-        : activated.type === "PLAN_CHANGED"
-          ? "PLAN_CHANGED"
-          : "SUBSCRIPTION_ACTIVATED";
-      const mail = renderRecommendedEmailTemplate(kind, {
-        planName: plan.name,
-        href: "/doctor/subscription",
-      });
-      await sendBestEffortEmail({
-        to: payer.email,
-        ...mail,
-        idempotencyKey: `subscription-${activated.type.toLowerCase()}:${paymentId}`,
-      });
-    }
   }
 }
 

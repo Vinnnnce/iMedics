@@ -41,7 +41,7 @@ export function renderEmailTemplate(input: EmailTemplateInput) {
     href: absoluteEmailUrl(input.action.href),
   } : undefined;
   const settings = `${appUrl()}/profile#notifications`;
-  const support = `${appUrl()}/support`;
+  const support = `${appUrl()}/contact`;
   const text = [
     input.heading,
     "",
@@ -92,18 +92,30 @@ export function renderEmail(notification: RenderedNotification) {
   });
 }
 
-/**
- * Send an email through Resend's HTTP API (no SDK needed). Without RESEND_API_KEY the message is logged instead,
- * so development works with no email provider configured.
- */
+export class EmailDeliveryError extends Error {
+  constructor(public readonly reason: "missing_api_key" | "missing_sender" | "provider_rejected", public readonly status?: number) {
+    super(`Email delivery failed: ${reason}${status ? ` (${status})` : ""}`);
+  }
+}
+
+export function emailDeliveryErrorMetadata(error: unknown) {
+  if (error instanceof EmailDeliveryError) {
+    return { reason: error.reason, ...(error.status ? { status: error.status } : {}) };
+  }
+  return { reason: "request_failed" };
+}
+
+/** Send through Resend's HTTP API. Provider responses may contain private data and are not logged. */
 export async function sendEmail(input: { to: string; subject: string; text: string; html: string; idempotencyKey?: string }): Promise<void> {
   const recipient = input.to.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) throw new Error("Email recipient is invalid");
   if (!input.subject.trim() || input.subject.length > 160) throw new Error("Email subject is invalid");
   if (!input.text.trim() || !input.html.trim()) throw new Error("Email content is incomplete");
   if (input.text.length > 200_000 || input.html.length > 500_000) throw new Error("Email content is too large");
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("Email delivery is not configured");
+  const key = process.env.RESEND_API_KEY?.trim();
+  if (!key) throw new EmailDeliveryError("missing_api_key");
+  const from = process.env.EMAIL_FROM?.trim();
+  if (!from) throw new EmailDeliveryError("missing_sender");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -113,14 +125,14 @@ export async function sendEmail(input: { to: string; subject: string; text: stri
     },
     signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM || "Medic1905 <notifications@example.com>",
-      to: [input.to],
+      from,
+      to: [recipient],
       subject: input.subject,
       text: input.text,
       html: input.html,
     }),
   });
-  if (!res.ok) throw new Error(`Email provider responded ${res.status}`);
+  if (!res.ok) throw new EmailDeliveryError("provider_rejected", res.status);
 }
 
 /** Operational emails must not fail the originating request. */
@@ -129,7 +141,7 @@ export async function sendBestEffortEmail(input: { to: string; subject: string; 
     await sendEmail(input);
     return true;
   } catch (error) {
-    console.warn("Email delivery failed:", error instanceof Error ? error.message : "unknown error");
+    console.warn("Email delivery failed", emailDeliveryErrorMetadata(error));
     return false;
   }
 }

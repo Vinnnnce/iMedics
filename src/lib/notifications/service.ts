@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { prisma } from "../prisma";
 import { renderNotification, type NotificationEvent } from "./events";
 import { getPreferenceMatrix, isChannelEnabled } from "./preferences";
-import { renderEmail, sendEmail } from "./email";
+import { emailDeliveryErrorMetadata, renderEmail, sendEmail } from "./email";
 import { sendPush } from "./push";
 import { deliverPendingNotifications, hasNotificationOutbox, persistQueuedNotification } from "./outbox";
 
@@ -69,7 +69,11 @@ export async function notifyUser(userId: string, event: NotificationEvent, optio
       return;
     }
     const deliveries: Promise<unknown>[] = [];
-    if (isChannelEnabled(prefs, rendered.type, "EMAIL") && user.email) deliveries.push(sendEmail({ to: user.email, ...renderEmail(rendered) }));
+    if (isChannelEnabled(prefs, rendered.type, "EMAIL") && user.email) {
+      deliveries.push(sendEmail({ to: user.email, ...renderEmail(rendered) }).catch((error: unknown) => {
+        console.error("Notification email delivery failed", emailDeliveryErrorMetadata(error));
+      }));
+    }
     if (isChannelEnabled(prefs, rendered.type, "PUSH")) deliveries.push(sendPush(userId, rendered));
     const results = await Promise.allSettled(deliveries);
     for (const r of results) if (r.status === "rejected") console.error("Notification delivery failed:", r.reason);

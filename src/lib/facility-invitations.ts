@@ -5,7 +5,7 @@ import type {
   Prisma,
   User,
 } from "@prisma/client";
-import { createHash } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { currentUser } from "@clerk/nextjs/server";
 import { prisma } from "./prisma";
 import { conflict, forbidden, notFound } from "./errors";
@@ -24,6 +24,13 @@ import { recordPolicyReceipt } from "./legal/record";
 const MS_PER_DAY = 86_400_000;
 const MIN_INVITE_EXPIRY_DAYS = 1;
 const MAX_INVITE_EXPIRY_DAYS = 30;
+const ACTIVATION_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function generateActivationCode(): string {
+  let code = "";
+  for (let i = 0; i < 8; i++) code += ACTIVATION_CODE_ALPHABET[randomInt(ACTIVATION_CODE_ALPHABET.length)];
+  return code;
+}
 
 export interface CreateStaffInvitationInput {
   facilityId: string;
@@ -148,7 +155,7 @@ async function revokePriorEngagementAccess(
  * Create or reissue a secure staff invitation.
  *
  * The returned `inviteToken` is shown or emailed exactly once. Only its
- * SHA-256 hash is stored, so a database leak does not expose usable links.
+ * SHA-256 hash is stored instead of the raw token.
  */
 export async function createStaffInvitation(
   input: CreateStaffInvitationInput,
@@ -193,8 +200,16 @@ export async function createStaffInvitation(
     );
   }
 
-  const inviteToken = generateInviteToken(32);
-  const tokenHash = hashInviteToken(inviteToken);
+  let inviteToken = input.manualActivation ? generateActivationCode() : generateInviteToken(32);
+  let tokenHash = hashInviteToken(inviteToken.toLowerCase());
+  if (input.manualActivation) {
+    let attempts = 0;
+    while (await db.facilityStaff.findUnique({ where: { inviteToken: tokenHash }, select: { id: true } })) {
+      if (++attempts >= 5) throw conflict("Could not generate an activation code. Please try again.");
+      inviteToken = generateActivationCode();
+      tokenHash = hashInviteToken(inviteToken.toLowerCase());
+    }
+  }
   const expiresAt = expiryDate(input.expiryDays);
 
   const reset = {
@@ -293,7 +308,7 @@ export async function activatePreRegisteredStaff(user: User, token: string): Pro
 
   return prisma.$transaction(async (tx) => {
     const now = new Date();
-    const staff = await tx.facilityStaff.findUnique({ where: { inviteToken: hashInviteToken(token) } });
+    const staff = await tx.facilityStaff.findUnique({ where: { inviteToken: hashInviteToken(token.trim().toLowerCase()) } });
     if (!staff) throw notFound("Activation code not found");
     if (staff.status !== "INVITED" || staff.invitationState !== "PENDING_MANUAL_ACTIVATION" ||
         staff.userId || staff.acceptedAt || !staff.inviteExpiresAt || staff.inviteExpiresAt <= now) {

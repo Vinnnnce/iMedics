@@ -28,6 +28,10 @@ vi.mock("@/lib/profile-images", async (importOriginal) => ({
 
 vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn() }));
 vi.mock("@/lib/admin/notify", () => ({ notifyAdminsOfApplication: vi.fn() }));
+vi.mock("@/lib/notifications/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/notifications/email")>()),
+  sendBestEffortEmail: vi.fn(),
+}));
 
 const prismaTx = vi.hoisted(() => ({
   user: { update: vi.fn() },
@@ -51,6 +55,7 @@ import { NextRequest } from "next/server";
 import { POST } from "./route";
 import { verifyFinalProfileImage } from "@/lib/profile-images";
 import { POLICY_RELEASE } from "@/lib/legal/release";
+import { sendBestEffortEmail } from "@/lib/notifications/email";
 
 const USER_ID = "11111111-2222-4333-8444-555555555555";
 
@@ -188,6 +193,10 @@ describe("POST /api/users/register (onboarding)", () => {
     );
     expect(updateData.status).toBe("PENDING");
     expect(prismaTx.doctorProfile.create).toHaveBeenCalled();
+    expect(sendBestEffortEmail).toHaveBeenCalledWith(expect.objectContaining({
+      subject: "Registration submitted · Medic1905",
+      text: expect.not.stringContaining("verify your email"),
+    }));
   });
 
   it.each(["laboratory", "diagnostic_centre", "hospital"] as const)(

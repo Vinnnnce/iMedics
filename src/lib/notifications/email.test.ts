@@ -46,10 +46,27 @@ describe("privacy-safe notification email templates", () => {
   });
   it("does not claim unconfigured email was delivered", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
-    await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update" })).rejects.toThrow("not configured");
+    await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update" })).rejects.toMatchObject({ reason: "missing_api_key" });
+  });
+  it("requires a configured sender instead of using a placeholder", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    vi.stubEnv("EMAIL_FROM", " ");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update" })).rejects.toMatchObject({ reason: "missing_sender" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("reports the provider status without exposing the response body", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    vi.stubEnv("EMAIL_FROM", "Medic1905 <sender@example.test>");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private provider details", { status: 403 })));
+    await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update" })).rejects.toMatchObject({
+      reason: "provider_rejected", status: 403, message: expect.not.stringContaining("private provider details"),
+    });
   });
   it("sends the stable idempotency key and a bounded request", async () => {
     vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    vi.stubEnv("EMAIL_FROM", "Medic1905 <sender@example.test>");
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update", idempotencyKey: "delivery-id" });

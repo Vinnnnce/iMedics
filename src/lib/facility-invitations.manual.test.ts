@@ -48,10 +48,53 @@ describe("manual staff activation", () => {
       facilityId: "f1", email: "person@example.org", fullName: "Sample Person",
       facilityRole: "NURSE", invitedById: "manager", manualActivation: true, expiryDays: 1,
     }, tx as never);
-    expect(result.inviteToken).toHaveLength(64);
+    expect(result.inviteToken).toMatch(/^[A-Z0-9]{8}$/);
     expect(tx.facilityStaff.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      create: expect.objectContaining({ status: "INVITED", invitationState: "PENDING_MANUAL_ACTIVATION", inviteToken: hashInviteToken(result.inviteToken) }),
+      create: expect.objectContaining({ status: "INVITED", invitationState: "PENDING_MANUAL_ACTIVATION", inviteToken: hashInviteToken(result.inviteToken.toLowerCase()) }),
     }));
+  });
+
+  it("retries a code already in use and reports repeated collisions", async () => {
+    const tx = {
+      facilityStaff: {
+        findUnique: vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "other" }).mockResolvedValueOnce(null),
+        upsert: vi.fn().mockResolvedValue({ id: "s1" }),
+      },
+    };
+    const input = {
+      facilityId: "f1", email: "person@example.org", fullName: "Sample Person",
+      facilityRole: "NURSE" as const, invitedById: "manager", manualActivation: true,
+    };
+    await createStaffInvitation(input, tx as never);
+    expect(tx.facilityStaff.findUnique).toHaveBeenCalledTimes(3);
+    expect(tx.facilityStaff.upsert).toHaveBeenCalledOnce();
+
+    tx.facilityStaff.findUnique.mockReset().mockResolvedValueOnce(null).mockResolvedValue({ id: "other" });
+    tx.facilityStaff.upsert.mockClear();
+    await expect(createStaffInvitation(input, tx as never)).rejects.toThrow("Could not generate an activation code");
+    expect(tx.facilityStaff.upsert).not.toHaveBeenCalled();
+  });
+
+  it("keeps email invitation tokens long and hashed", async () => {
+    const tx = {
+      facilityStaff: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: vi.fn().mockResolvedValue({ id: "s1" }),
+      },
+    };
+    const result = await createStaffInvitation({
+      facilityId: "f1", email: "person@example.org", fullName: "Sample Person",
+      facilityRole: "NURSE", invitedById: "manager",
+    }, tx as never);
+    expect(result.inviteToken).toMatch(/^[a-f0-9]{64}$/);
+    expect(tx.facilityStaff.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ invitationState: "PENDING_ACCEPTANCE", inviteToken: hashInviteToken(result.inviteToken) }),
+    }));
+  });
+
+  it("looks up new codes case-insensitively", async () => {
+    await activatePreRegisteredStaff(user, " Ab3Cd4Ef ");
+    expect(mocks.staffFind).toHaveBeenCalledWith({ where: { inviteToken: hashInviteToken("ab3cd4ef") } });
   });
 
   it("activates only after a verified email and password, recording onboarding and audit", async () => {

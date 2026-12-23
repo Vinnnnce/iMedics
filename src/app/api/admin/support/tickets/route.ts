@@ -62,27 +62,17 @@ export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
     userId: user.id, actorRole: user.role, action: "SUPPORT_TICKET_UPDATED", resourceType: "SupportTicket", resourceId: input.id,
     details: { changes: events.map((e) => e.kind) }, req,
   });
-  if (input.status) {
+  if (input.status && input.status !== existing.status) {
     const kind = isClosedStatus(input.status) ? "SUPPORT_RESOLVED" : "SUPPORT_STATUS_UPDATED";
     const mail = renderRecommendedEmailTemplate(kind, {
       reference: existing.reference,
       status: input.status,
-      href: `/support/tickets/${existing.reference}`,
+      href: "/contact",
     });
     await sendBestEffortEmail({
       to: existing.contactEmail,
       ...mail,
       idempotencyKey: `support-status:${existing.reference}:${input.status}:${ticket.updatedAt.toISOString()}`,
-    });
-  } else if (input.note) {
-    const mail = renderRecommendedEmailTemplate("SUPPORT_RESPONSE", {
-      reference: existing.reference,
-      href: `/support/tickets/${existing.reference}`,
-    });
-    await sendBestEffortEmail({
-      to: existing.contactEmail,
-      ...mail,
-      idempotencyKey: `support-response:${ticket.updatedAt.toISOString()}:${existing.reference}`,
     });
   }
   return NextResponse.json({ success: true, ticket });

@@ -93,7 +93,7 @@ export function renderAcknowledgement(reference: string, appUrl: string) {
       `Your support reference is ${reference}. Please quote it if you contact us again.`,
       "Our support team will reply to this email address.",
     ],
-    action: { label: "Open Medic1905", href: `${appUrl.replace(/\/$/, "")}/support` },
+    action: { label: "Contact support", href: `${appUrl.replace(/\/$/, "")}/contact` },
     footer: "If this is a medical emergency, contact your local emergency services immediately.",
     preheader: `Support message received: ${reference}`,
   });

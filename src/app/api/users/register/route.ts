@@ -15,7 +15,7 @@ import {
   verifyFinalProfileImage,
 } from "@/lib/profile-images";
 import { effectivePolicyRevisions, policyAllows, serviceResourceForAccountType } from "@/lib/platform/policy";
-import { sendBestEffortEmail } from "@/lib/notifications/email";
+import { renderEmailTemplate, sendBestEffortEmail } from "@/lib/notifications/email";
 import { renderRecommendedEmailTemplate } from "@/lib/notifications/templates";
 
 const TERMS_VERSION = POLICY_RELEASE.version;
@@ -264,18 +264,21 @@ export const POST = withAuth(
       req,
     });
 
-    const welcome = renderRecommendedEmailTemplate(
-      isPatient ? "WELCOME" : "EMAIL_VERIFICATION",
-      {
-        name: name,
-        href: isPatient ? "/patient/dashboard" : "/auth/callback",
-      },
-    );
-    await sendBestEffortEmail({
-      to: user.email,
-      ...welcome,
-      idempotencyKey: `account-registration:${user.id}`,
-    });
+    if (!user.testAccountExpiresAt) {
+      const welcome = isPatient
+        ? renderRecommendedEmailTemplate("WELCOME", { name, href: "/patient/dashboard" })
+        : renderEmailTemplate({
+            subject: "Registration submitted",
+            heading: "Registration submitted",
+            paragraphs: ["Your registration has been submitted for review. Sign in to check its status."],
+            action: { label: "Open Medic1905", href: "/auth/callback" },
+          });
+      await sendBestEffortEmail({
+        to: user.email,
+        ...welcome,
+        idempotencyKey: `account-registration:${user.id}`,
+      });
+    }
 
     // Professionals wait for an admin: let the admins know there is something to review.
     if (!isPatient) await notifyAdminsOfApplication(user.id, false);

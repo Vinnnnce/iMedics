@@ -31,7 +31,7 @@ it("opens staff invitations and surfaces an email delivery failure", async () =>
 
 it("pre-registers staff and shows the one-time code without emailing it", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({ facility: { id: "f1", name: "Facility" }, departments: [], staff: [], positions: [], history: [], audit: [] });
-  vi.mocked(apiClient.post).mockResolvedValue({ activationCode: "a".repeat(64), expiresAt: "2030-01-01T00:00:00Z" });
+  vi.mocked(apiClient.post).mockResolvedValue({ activationCode: "AB3CD4EF", expiresAt: "2030-01-01T00:00:00Z" });
   render(<OrganizationManager initialTab="Staff" facilities={[{ id: "f1", name: "Facility" }]} />);
 
   fireEvent.click(await screen.findByRole("button", { name: "Invite professional" }));
@@ -41,8 +41,8 @@ it("pre-registers staff and shows the one-time code without emailing it", async 
   fireEvent.change(screen.getByLabelText("Job title"), { target: { value: "Nurse" } });
   fireEvent.click(screen.getByRole("button", { name: "Pre-register staff" }));
 
-  expect(await screen.findByDisplayValue("a".repeat(64))).toBeTruthy();
+  expect(await screen.findByDisplayValue("AB3CD4EF")).toBeTruthy();
   expect(apiClient.post).toHaveBeenCalledWith("/facility/staff?facilityId=f1", expect.objectContaining({ manualActivation: true, expiryDays: 1 }));
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
-  expect(screen.queryByDisplayValue("a".repeat(64))).toBeNull();
+  expect(screen.queryByDisplayValue("AB3CD4EF")).toBeNull();
 });

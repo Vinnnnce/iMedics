@@ -7,7 +7,7 @@ vi.mock("next/server", () => ({ after: mocks.after }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findFirst: mocks.user }, notification: { findFirst: mocks.recent, create: mocks.create } } }));
 vi.mock("./outbox", () => ({ hasNotificationOutbox: mocks.hasOutbox, persistQueuedNotification: mocks.persist, deliverPendingNotifications: mocks.deliver }));
 vi.mock("./preferences", () => ({ getPreferenceMatrix: mocks.preferences, isChannelEnabled: () => true }));
-vi.mock("./email", () => ({ renderEmail: () => ({}), sendEmail: mocks.email }));
+vi.mock("./email", () => ({ renderEmail: () => ({}), sendEmail: mocks.email, emailDeliveryErrorMetadata: () => ({ reason: "request_failed" }) }));
 vi.mock("./push", () => ({ sendPush: mocks.push }));
 import { notifyUser, queueNotification } from "./service";
 describe("notification persistence and lifecycle", () => {
@@ -16,6 +16,7 @@ describe("notification persistence and lifecycle", () => {
     mocks.user.mockResolvedValue({ id: "user-1", role: "PATIENT", email: "nobody@example.com" });
     mocks.hasOutbox.mockResolvedValue(true);
     mocks.persist.mockResolvedValue(undefined);
+    mocks.email.mockResolvedValue(undefined);
   });
   it("persists before registering after-response delivery", async () => {
     await queueNotification("user-1", { kind: "ACCOUNT_UPDATED" });

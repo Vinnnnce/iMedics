@@ -6,8 +6,7 @@ import { toMinorUnits } from "../money";
 import { queueAdminAlert, queueNotification } from "../notifications/service";
 import { PAYMENT_HOLD_MINUTES, REFUND_CUTOFF_HOURS, methodFromChannel, methodsForCurrency } from "./config";
 import { getPaymentProvider, type WebhookEvent } from "./provider";
-import { appUrl, sendBestEffortEmail } from "../notifications/email";
-import { renderRecommendedEmailTemplate } from "../notifications/templates";
+import { appUrl } from "../notifications/email";
 
 type Tx = Prisma.TransactionClient;
 
@@ -101,23 +100,6 @@ export type ProviderOutcome =
   | { status: "success"; amountMinor: number; currency: string; channel?: string }
   | { status: "failed"; reason?: string };
 
-async function sendPaymentTemplateEmail(
-  payerId: string,
-  payment: Pick<Payment, "id" | "amount" | "currency" | "receiptNumber">,
-  kind: "PAYMENT_SUCCESSFUL" | "PAYMENT_FAILED" | "PAYMENT_PENDING" | "REFUND_REQUESTED" | "REFUND_COMPLETED",
-  idempotencyKey: string,
-) {
-  const payer = await prisma.user.findUnique({ where: { id: payerId }, select: { email: true } });
-  if (!payer?.email) return;
-  const mail = renderRecommendedEmailTemplate(kind, {
-    amount: payment.amount.toString(),
-    currency: payment.currency,
-    reference: payment.receiptNumber || payment.id,
-    href: `/payments/${payment.id}`,
-  });
-  await sendBestEffortEmail({ to: payer.email, ...mail, idempotencyKey });
-}
-
 /**
  * Apply what the gateway told us (via webhook or verification). Idempotent: repeated or concurrent calls
  * change the payment once, and side effects (notifications, refunds) run only for the call that won.
@@ -134,7 +116,6 @@ export async function applyProviderOutcome(reference: string, outcome: ProviderO
     if (claimed.count > 0) {
       await recordEvent(prisma, payment.id, "FAILED", { reference });
       queueNotification(payment.payerId, { kind: "PAYMENT_FAILED", paymentId: payment.id });
-      await sendPaymentTemplateEmail(payment.payerId, payment, "PAYMENT_FAILED", `payment-failed:${payment.id}`);
     }
     return prisma.payment.findUnique({ where: { id: payment.id } });
   }
@@ -160,11 +141,6 @@ export async function applyProviderOutcome(reference: string, outcome: ProviderO
   if (claimed.count === 0) return payment; // already settled by another call
 
   await recordEvent(prisma, payment.id, "SUCCEEDED", { reference });
-  const settledPayment = await prisma.payment.findUnique({ where: { id: payment.id } });
-  if (settledPayment) {
-    await sendPaymentTemplateEmail(payment.payerId, settledPayment, "PAYMENT_SUCCESSFUL", `payment-success:${payment.id}`);
-  }
-
   if (lateAfterCancel) {
     // The booking was released while the payment was in flight. Give the money straight back.
     await requestRefund(payment.id, "Payment completed after the booking was released");
@@ -209,7 +185,6 @@ export async function requestRefund(paymentId: string, reason: string): Promise<
   await prisma.refund.updateMany({ where: { paymentId }, data: { status: "PROCESSING" } });
   await recordEvent(prisma, paymentId, "REFUND_REQUESTED", { reason });
   queueNotification(payment.payerId, { kind: "PAYMENT_REFUND_PENDING", paymentId });
-  await sendPaymentTemplateEmail(payment.payerId, payment, "REFUND_REQUESTED", `refund-request:${paymentId}`);
   await submitRefund(payment);
 }
 
@@ -232,13 +207,9 @@ export async function markRefunded(paymentId: string): Promise<void> {
   });
   if (claimed.count === 0) return;
   await prisma.refund.updateMany({ where: { paymentId }, data: { status: "PROCESSED", processedAt: new Date() } });
-  const payment = await prisma.payment.findUniqueOrThrow({
-    where: { id: paymentId },
-    select: { id: true, payerId: true, amount: true, currency: true, receiptNumber: true },
-  });
+  const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId }, select: { payerId: true } });
   await recordEvent(prisma, paymentId, "REFUNDED");
   queueNotification(payment.payerId, { kind: "PAYMENT_REFUNDED", paymentId });
-  await sendPaymentTemplateEmail(payment.payerId, payment, "REFUND_COMPLETED", `refund-completed:${paymentId}`);
 }
 
 /**

@@ -37,6 +37,15 @@
 - **Delivery.** In-app notifications are always stored; email (Resend HTTP API) and push (Web Push/VAPID) run after the response is returned and never fail the request. Pop-ups appear while the app is open (30-second polling).
 - **Reschedule.** `POST /api/appointments/[id]/reschedule`: doctors move an appointment and the patient is notified; a patient moving a confirmed appointment sends it back to the doctor for re-confirmation.
 
+### Email deployment and troubleshooting
+
+- Configure `RESEND_API_KEY` and `EMAIL_FROM` in the deployment environment, then redeploy. `EMAIL_FROM` must use a sender domain verified in Resend. Set `NEXT_PUBLIC_APP_URL` to the public HTTPS application URL; localhost links are not usable by remote recipients.
+- The admin-only `GET /api/admin/notification-health` reports whether the key and sender are present and counts pending and exhausted outbox jobs. Presence does not prove that the key, sender domain, or delivery works; pending counts include push as well as email.
+- Check server logs for `Notification email delivery blocked`, `Notification email delivery failed`, or `Email delivery failed`. They report a safe reason and, for provider rejections, an HTTP status without logging recipient addresses, credentials, or provider response bodies. Check Resend's dashboard for delivery and bounce details when a request reaches Resend.
+- `vercel.json` schedules `GET /api/cron/workspace` daily at 08:00 UTC. Set `CRON_SECRET` in the deployment so Vercel can authenticate the request. This job also processes workspace follow-ups and critical-result checks; daily execution is not a clinical notification SLA. Other hosts must schedule the route with `Authorization: Bearer <CRON_SECRET>`. Jobs that exhausted their five attempts require operator investigation and recovery, rather than automatically restarting when configuration changes.
+- Sign-up verification, password reset and other authentication messages are managed by Clerk, not the application's Resend integration. Configure and test Clerk's email delivery separately. Resend sending configuration does not create an inbound mailbox.
+- `lib/notifications/templates.ts` is a template catalog, not evidence that every listed workflow sends email. Existing notification event producers use `events.ts` and the shared renderer; staff invitations and support acknowledgements have separate sending paths. Marketing, digest and other catalog-only templates do not send unless a corresponding workflow is implemented.
+
 ## Tests
 
 Unit tests run with `npm test`. `src/lib/payments/flow.int.test.ts` exercises fees, payments, refunds, expiry, reminders and notification preferences against a real database; set `TEST_DATABASE_URL` to a disposable, migrated database to run it.

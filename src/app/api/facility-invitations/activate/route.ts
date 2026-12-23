@@ -8,7 +8,7 @@ import { enforceAnonymousRateLimit, enforceRateLimit } from "@/lib/rate-limit";
 import { enforceMfaPolicy } from "@/lib/security/mfa-policy";
 
 const schema = z.object({
-  code: z.string().trim().toLowerCase().regex(/^[a-f0-9]{64}$/, "Enter the complete activation code"),
+  code: z.string().trim().toLowerCase().regex(/^(?:[a-z0-9]{8}|[a-f0-9]{64})$/, "Enter the complete activation code"),
   termsAccepted: z.literal(true),
   privacyAccepted: z.literal(true),
   policyVersion: z.literal(POLICY_RELEASE.version),

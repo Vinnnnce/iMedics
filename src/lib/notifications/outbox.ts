@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getPreferenceMatrix, isChannelEnabled } from "./preferences";
-import { renderEmail, sendEmail } from "./email";
+import { emailDeliveryErrorMetadata, renderEmail, sendEmail } from "./email";
 import { isPushConfigured, sendPush } from "./push";
 import type { RenderedNotification } from "./events";
 import { safeNotificationHref } from "./safe-href";
@@ -69,10 +69,18 @@ export async function deliverPendingNotifications(ownerId?: string) {
       let blocked = false, failed = false;
       if (!emailDone) {
         if (!isChannelEnabled(prefs, type, "EMAIL")) emailDone = true;
-        else if (!process.env.RESEND_API_KEY) blocked = true;
+        else if (!process.env.RESEND_API_KEY?.trim() || !process.env.EMAIL_FROM?.trim()) {
+          blocked = true;
+          console.warn("Notification email delivery blocked", {
+            reason: !process.env.RESEND_API_KEY?.trim() ? "missing_api_key" : "missing_sender",
+          });
+        }
         else {
           try { await sendEmail({ to: user.email, ...renderEmail(notification), idempotencyKey: job.id }); emailDone = true; }
-          catch { failed = true; }
+          catch (error) {
+            failed = true;
+            console.error("Notification email delivery failed", emailDeliveryErrorMetadata(error));
+          }
         }
       }
       if (!pushDone) {

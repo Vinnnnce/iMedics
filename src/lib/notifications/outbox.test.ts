@@ -12,7 +12,7 @@ vi.mock("./preferences", () => ({
   getPreferenceMatrix: mocks.preferences,
   isChannelEnabled: (prefs: Record<string, boolean>, _type: string, channel: string) => prefs[channel],
 }));
-vi.mock("./email", () => ({ renderEmail: () => ({ subject: "Update", html: "Update", text: "Update" }), sendEmail: mocks.email }));
+vi.mock("./email", () => ({ renderEmail: () => ({ subject: "Update", html: "Update", text: "Update" }), sendEmail: mocks.email, emailDeliveryErrorMetadata: () => ({ reason: "request_failed" }) }));
 vi.mock("./push", () => ({ isPushConfigured: mocks.pushConfigured, sendPush: mocks.push }));
 import { deliveryType, deliverPendingNotifications, hasNotificationOutbox, persistQueuedNotification } from "./outbox";
 
@@ -23,6 +23,7 @@ describe("existing-table notification outbox", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    vi.stubEnv("EMAIL_FROM", "Medic1905 <sender@example.test>");
     mocks.raw.mockResolvedValue([job]);
     mocks.user.mockResolvedValue({ email: "nobody@example.com" });
     mocks.preferences.mockResolvedValue({ EMAIL: true, PUSH: true });
@@ -84,6 +85,16 @@ describe("existing-table notification outbox", () => {
     expect((await deliverPendingNotifications()).completed).toBe(0);
     expect(mocks.email).not.toHaveBeenCalled();
     expect(mocks.execute.mock.calls[0]).toContain(1);
+  });
+  it("keeps email pending without consuming retries when the sender is missing", async () => {
+    vi.stubEnv("EMAIL_FROM", "");
+    mocks.pushConfigured.mockReturnValue(false);
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await deliverPendingNotifications();
+    expect(mocks.email).not.toHaveBeenCalled();
+    expect(mocks.execute.mock.calls[0]).toContain(1);
+    expect(warning).toHaveBeenCalledWith("Notification email delivery blocked", { reason: "missing_sender" });
+    warning.mockRestore();
   });
   it("does not send to blocked or removed recipients", async () => {
     mocks.user.mockResolvedValue(null);

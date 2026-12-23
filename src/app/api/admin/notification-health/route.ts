@@ -14,7 +14,9 @@ export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
   } });
   return Response.json({
     outboxInstalled: installed,
-    emailConfigured: Boolean(process.env.RESEND_API_KEY),
+    emailConfigured: Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim()),
+    emailApiKeyConfigured: Boolean(process.env.RESEND_API_KEY?.trim()),
+    emailSenderConfigured: Boolean(process.env.EMAIL_FROM?.trim()),
     pushConfigured: Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
     pending: Number(rows[0]?.pending ?? 0), exhausted: Number(rows[0]?.exhausted ?? 0),
   });
