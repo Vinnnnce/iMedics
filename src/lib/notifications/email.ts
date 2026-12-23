@@ -19,6 +19,7 @@ export interface EmailTemplateInput {
 
 export function absoluteEmailUrl(href: string): string {
   const value = href.trim();
+  if (value.startsWith("//")) return `${appUrl()}/dashboard`;
   if (/^https?:\/\//i.test(value)) {
     try {
       const url = new URL(value);
@@ -120,4 +121,15 @@ export async function sendEmail(input: { to: string; subject: string; text: stri
     }),
   });
   if (!res.ok) throw new Error(`Email provider responded ${res.status}`);
+}
+
+/** Operational emails must not fail the originating request. */
+export async function sendBestEffortEmail(input: { to: string; subject: string; text: string; html: string; idempotencyKey?: string }): Promise<boolean> {
+  try {
+    await sendEmail(input);
+    return true;
+  } catch (error) {
+    console.warn("Email delivery failed:", error instanceof Error ? error.message : "unknown error");
+    return false;
+  }
 }

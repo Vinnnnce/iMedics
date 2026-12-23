@@ -15,6 +15,8 @@ import {
   verifyFinalProfileImage,
 } from "@/lib/profile-images";
 import { effectivePolicyRevisions, policyAllows, serviceResourceForAccountType } from "@/lib/platform/policy";
+import { sendBestEffortEmail } from "@/lib/notifications/email";
+import { renderRecommendedEmailTemplate } from "@/lib/notifications/templates";
 
 const TERMS_VERSION = POLICY_RELEASE.version;
 
@@ -260,6 +262,19 @@ export const POST = withAuth(
       resourceId: user.id,
       details: { accountType, requiresVerification: !isPatient },
       req,
+    });
+
+    const welcome = renderRecommendedEmailTemplate(
+      isPatient ? "WELCOME" : "EMAIL_VERIFICATION",
+      {
+        name: name,
+        href: isPatient ? "/patient/dashboard" : "/auth/callback",
+      },
+    );
+    await sendBestEffortEmail({
+      to: user.email,
+      ...welcome,
+      idempotencyKey: `account-registration:${user.id}`,
     });
 
     // Professionals wait for an admin: let the admins know there is something to review.
