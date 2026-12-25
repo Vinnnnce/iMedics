@@ -463,3 +463,21 @@
     transparent 100%
   );
 }
+
+html[data-app-mode="standalone"] {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-app-mode="standalone"] body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html[data-app-mode="standalone"] input,
+html[data-app-mode="standalone"] textarea,
+html[data-app-mode="standalone"] [data-selectable] { user-select: text; }
+/* Hide marketing chrome, show the native-style tab bar */
+html[data-app-mode="standalone"] [data-web-only] { display: none !important; }
+html:not([data-app-mode="standalone"]) [data-app-only] { display: none !important; }
