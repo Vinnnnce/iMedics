@@ -44,4 +44,10 @@ describe("recommended email template catalog", () => {
     expect(mail.html).not.toContain("<img src=x>");
     expect(mail.html).not.toContain("//evil.example");
   });
+
+  it.each(["NEW_MESSAGE", "MESSAGE_DIGEST"] as const)("links %s to the existing patient consultation inbox", (kind) => {
+    const mail = renderRecommendedEmailTemplate(kind);
+    expect(mail.html).toContain("/patient/consult");
+    expect(mail.text).toContain("/patient/consult");
+  });
 });

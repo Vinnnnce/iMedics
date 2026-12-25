@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
-import { runInactivityChecks, acknowledgeWelfareAlert } from "@/lib/welfare";
+import { acknowledgeWelfareAlert } from "@/lib/welfare";
 
 /**
  * Inactivity monitoring configuration and welfare alerts.
@@ -17,9 +17,12 @@ import { runInactivityChecks, acknowledgeWelfareAlert } from "@/lib/welfare";
 const contactSchema = z.object({
   name: z.string().trim().min(1).max(120),
   relationship: z.string().trim().min(1).max(60),
-  userId: z.string().uuid(),
+  userId: z.string().uuid().optional(),
   phone: z.string().trim().max(40).optional(),
   email: z.string().trim().email().max(120).optional(),
+}).refine((contact) => Boolean(contact.userId || contact.email), {
+  path: ["email"],
+  message: "Enter the email address of an existing Medic1905 account",
 });
 
 const ruleSchema = z.object({
@@ -29,8 +32,11 @@ const ruleSchema = z.object({
   quietHoursStart: z.number().int().min(0).max(1439).nullable().optional(),
   quietHoursEnd: z.number().int().min(0).max(1439).nullable().optional(),
   active: z.boolean(),
-  contactIds: z.array(z.string().uuid()).min(1).max(2),
+  contactIds: z.array(z.string().uuid()).max(2),
   consent: z.boolean(),
+}).refine((rule) => !rule.active || (rule.consent && rule.contactIds.length > 0), {
+  path: ["active"],
+  message: "Choose at least one trusted contact and consent before activating monitoring",
 });
 
 // GET /api/patient/welfare — the patient's rule, contacts and alert history.
@@ -104,39 +110,54 @@ export const PUT = withAuth(["PATIENT"], async (req: NextRequest, { user }) => {
 
 // POST /api/patient/welfare — contacts management + alert actions.
 const postSchema = z.object({
-  action: z.enum(["addContact", "removeContact", "acknowledge", "runCheck"]),
-  contact: contactSchema.optional(),
-  contactId: z.string().uuid().optional(),
-  alertId: z.string().uuid().optional(),
-});
+  action: z.literal("addContact"),
+  contact: contactSchema,
+}).or(z.object({
+  action: z.literal("removeContact"),
+  contactId: z.string().uuid(),
+})).or(z.object({
+  action: z.literal("acknowledge"),
+  alertId: z.string().uuid(),
+}));
 
-export const POST = withAuth(["PATIENT"], async (req: NextRequest, { user }) => {
+export const POST = withAuth(["PATIENT", "DOCTOR", "LAB_SCIENTIST", "ADMIN"], async (req: NextRequest, { user }) => {
   const body = await parseBody(req, postSchema);
 
-  if (body.action === "runCheck") {
-    // Manual check (also run by the scheduler): useful for testing config.
-    const result = await runInactivityChecks();
-    return NextResponse.json({ result });
-  }
-
   if (body.action === "acknowledge") {
-    if (!body.alertId) return NextResponse.json({ error: "alertId is required" }, { status: 400 });
     const alert = await acknowledgeWelfareAlert(body.alertId, user.id);
     return NextResponse.json({ alert });
+  }
+
+  if (user.role !== "PATIENT") {
+    return NextResponse.json({ error: "Only patients can manage their welfare contacts" }, { status: 403 });
   }
 
   const patient = await prisma.patient.findUniqueOrThrow({ where: { userId: user.id } });
 
   if (body.action === "addContact") {
-    if (!body.contact) return NextResponse.json({ error: "contact details are required" }, { status: 400 });
+    const account = body.contact.userId
+      ? await prisma.user.findUnique({
+          where: { id: body.contact.userId },
+          select: { id: true, email: true, status: true, deletedAt: true },
+        })
+      : body.contact.email
+        ? await prisma.user.findUnique({
+            where: { email: body.contact.email.toLowerCase() },
+            select: { id: true, email: true, status: true, deletedAt: true },
+          })
+        : null;
+    if (!account || account.deletedAt || account.status !== "ACTIVE" || account.id === user.id) {
+      return NextResponse.json({ error: "Enter the email address of an active Medic1905 account other than your own" }, { status: 400 });
+    }
+
     const contact = await prisma.trustedContact.create({
       data: {
         patientId: patient.id,
-        userId: body.contact.userId,
+        userId: account.id,
         name: body.contact.name,
         relationship: body.contact.relationship,
         phone: body.contact.phone ?? null,
-        email: body.contact.email ?? null,
+        email: body.contact.email?.toLowerCase() ?? account.email,
       },
     });
     await writeAudit({
@@ -147,17 +168,32 @@ export const POST = withAuth(["PATIENT"], async (req: NextRequest, { user }) => 
     return NextResponse.json({ contact }, { status: 201 });
   }
 
-  const removed = await prisma.trustedContact.deleteMany({
-    where: { id: body.contactId, patientId: patient.id },
+  const removal = await prisma.$transaction(async (tx) => {
+    const deleted = await tx.trustedContact.deleteMany({
+      where: { id: body.contactId, patientId: patient.id },
+    });
+    if (deleted.count === 0) return { removed: 0, monitoringDeactivated: false };
+
+    const rule = await tx.inactivityRule.findUnique({ where: { patientId: patient.id } });
+    const remainingContactIds = rule?.contactIds.filter((id) => id !== body.contactId) ?? [];
+    const monitoringDeactivated = Boolean(rule?.active && remainingContactIds.length === 0);
+
+    if (rule?.contactIds.includes(body.contactId)) {
+      await tx.inactivityRule.update({
+        where: { id: rule.id },
+        data: {
+          contactIds: remainingContactIds,
+          ...(remainingContactIds.length === 0 ? { active: false } : {}),
+        },
+      });
+    }
+
+    return { removed: deleted.count, monitoringDeactivated };
   });
-  // Also drop it from any rule.
-  await prisma.inactivityRule.updateMany({
-    where: { patientId: patient.id },
-    data: { contactIds: { set: [] }, active: false },
-  }).catch(() => undefined);
   await writeAudit({
     userId: user.id, patientId: patient.id, actorRole: user.role,
     action: "TRUSTED_CONTACT_REMOVED", resourceType: "TrustedContact", resourceId: body.contactId,
+    details: { removed: removal.removed, monitoringDeactivated: removal.monitoringDeactivated },
   });
-  return NextResponse.json({ removed: removed.count });
+  return NextResponse.json(removal);
 });

@@ -31,7 +31,7 @@ export const PATIENT_ACCOUNT_NAVIGATION: readonly NavItem[] = [
 export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
   { href: "/patient/find-care", label: "Find healthcare services", icon: Search },
   { href: "/patient/languages", label: "My languages", icon: MessageSquare },
-  { href: "/patient/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/patient/dashboard", label: "Health overview", icon: LayoutDashboard },
   { href: "/patient/appointments", label: "Appointments", icon: Calendar },
   { href: "/patient/cases", label: "Care episodes", icon: FolderOpen },
   { href: "/patient/caregivers", label: "Sharing and caregivers", icon: Users },

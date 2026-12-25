@@ -1,6 +1,6 @@
 import { Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { ChatPanel } from "@/components/shared/chat-panel";
 import { prisma } from "@/lib/prisma";
@@ -41,38 +41,11 @@ export default async function PatientConsultPage() {
         </CardContent>
       </Card>
 
-      <Card className="beeline-card">
-        <CardHeader>
-          <CardTitle className="text-lg">Your consultation reports</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {reports.length === 0 && <p className="text-sm text-muted-foreground">Reports your doctors finalize will appear here.</p>}
-          {reports.map((r) => (
-            <div key={r.id} className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between" data-testid={`row-report-${r.id}`}>
-              <div className="min-w-0 text-sm">
-                <p className="truncate font-medium">{r.diagnosis || r.chiefComplaint || "Consultation report"}</p>
-                <p className="text-xs text-muted-foreground">
-                  {r.doctor.user.name} · {r.finalizedAt ? formatDate(r.finalizedAt) : ""}
-                  {r.amendedAt && <Badge variant="outline" className="ml-2 rounded-lg text-[10px]">Updated {formatDate(r.amendedAt)}</Badge>}
-                </p>
-              </div>
-              <a
-                href={`/api/consultations/${r.id}/pdf`}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-border px-3 text-xs font-medium hover:bg-accent"
-                aria-label="Download this report as a PDF"
-              >
-                <Download className="h-4 w-4" /> Download PDF
-              </a>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
       <section aria-labelledby="reports-heading" className="space-y-3">
         <h2 id="reports-heading" className="text-lg font-semibold">Consultation reports</h2>
         {reports.length === 0 && <p className="text-sm text-muted-foreground">No consultation reports yet. Your doctors&apos; finalized reports appear here.</p>}
         {reports.map((r) => (
-          <Card key={r.id} className="beeline-card">
+          <Card key={r.id} className="beeline-card" data-testid={`row-report-${r.id}`}>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
               <div className="min-w-0">
                 <p className="font-medium">{r.diagnosis || r.chiefComplaint || "Consultation report"}</p>
@@ -85,7 +58,7 @@ export default async function PatientConsultPage() {
               </div>
               <a
                 href={`/api/consultations/${r.id}/pdf`}
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium hover:bg-accent"
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium hover:bg-accent"
                 aria-label={`Download PDF of the report from ${r.doctor.user.name}`}
               >
                 <Download className="h-4 w-4" aria-hidden="true" /> Download PDF

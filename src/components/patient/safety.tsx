@@ -46,7 +46,7 @@ export function PatientSafety() {
   const [escalation, setEscalation] = useState<number | "">(6);
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
-  const [newContact, setNewContact] = useState({ name: "", relationship: "", userId: "", phone: "", email: "" });
+  const [newContact, setNewContact] = useState({ name: "", relationship: "", phone: "", email: "" });
   const [showAddContact, setShowAddContact] = useState(false);
 
   const load = useCallback(async () => {
@@ -74,8 +74,8 @@ export function PatientSafety() {
   }, [load]);
 
   const addContact = async () => {
-    if (!newContact.name || !newContact.relationship || !newContact.userId) {
-      toast.error("Name, relationship and the contact's platform account ID are required");
+    if (!newContact.name || !newContact.relationship || !newContact.email) {
+      toast.error("Name, relationship and the contact's Medic1905 account email are required");
       return;
     }
     try {
@@ -84,7 +84,7 @@ export function PatientSafety() {
         contact: { ...newContact, phone: newContact.phone || undefined, email: newContact.email || undefined },
       });
       setContacts((prev) => [...prev, data.contact]);
-      setNewContact({ name: "", relationship: "", userId: "", phone: "", email: "" });
+      setNewContact({ name: "", relationship: "", phone: "", email: "" });
       setShowAddContact(false);
       toast.success("Contact added");
     } catch (error) {
@@ -94,17 +94,28 @@ export function PatientSafety() {
 
   const removeContact = async (id: string) => {
     try {
-      await apiClient.post("/patient/welfare", { action: "removeContact", contactId: id });
+      const result = await apiClient.post<{ removed: number; monitoringDeactivated: boolean }>("/patient/welfare", { action: "removeContact", contactId: id });
+      if (!result.removed) {
+        toast.error("That contact was not found. No changes were made.");
+        return;
+      }
       setContacts((prev) => prev.filter((c) => c.id !== id));
       setSelectedContacts((prev) => prev.filter((c) => c !== id));
-      toast.success("Contact removed. Monitoring was switched off — save the rule again with a new contact.");
+      setRule((prev) => {
+        if (!prev) return prev;
+        const contactIds = prev.contactIds.filter((contactId) => contactId !== id);
+        return { ...prev, contactIds, active: contactIds.length > 0 && prev.active };
+      });
+      toast.success(result.monitoringDeactivated
+        ? "Contact removed. Monitoring was turned off because no alert contacts remain."
+        : "Contact removed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not remove the contact");
     }
   };
 
   const saveRule = async (activate: boolean) => {
-    if (selectedContacts.length === 0) {
+    if (activate && selectedContacts.length === 0) {
       toast.error("Choose at least one trusted contact to notify");
       return;
     }
@@ -198,8 +209,9 @@ export function PatientSafety() {
                 <div className="space-y-1"><Label htmlFor="c-rel">Relationship</Label><Input id="c-rel" value={newContact.relationship} onChange={(e) => setNewContact((c) => ({ ...c, relationship: e.target.value }))} placeholder="For example: daughter" /></div>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="c-user">Their Medic1905 account ID</Label>
-                <Input id="c-user" value={newContact.userId} onChange={(e) => setNewContact((c) => ({ ...c, userId: e.target.value }))} placeholder="They receive the alert in their account" />
+                <Label htmlFor="c-email">Their Medic1905 account email</Label>
+                <Input id="c-email" type="email" autoComplete="email" required value={newContact.email} onChange={(e) => setNewContact((c) => ({ ...c, email: e.target.value }))} placeholder="name@example.com" />
+                <p className="text-xs text-muted-foreground">They need an active Medic1905 account to receive alerts.</p>
               </div>
               <Button onClick={addContact}>Add contact</Button>
             </div>

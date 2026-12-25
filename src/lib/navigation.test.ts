@@ -38,7 +38,7 @@ describe("role-aware navigation", () => {
     expect(PATIENT_HEALTH_LINKS.map(({ href, label }) => [href, label])).toEqual([
       ["/patient/find-care", "Find healthcare services"],
       ["/patient/languages", "My languages"],
-      ["/patient/dashboard", "Dashboard"],
+      ["/patient/dashboard", "Health overview"],
       ["/patient/appointments", "Appointments"],
       ["/patient/cases", "Care episodes"],
       ["/patient/caregivers", "Sharing and caregivers"],

@@ -156,9 +156,9 @@ export function renderRecommendedEmailTemplate(
     case "INVOICE_AVAILABLE":
       return genericTemplate(kind, "Invoice available", ["A new invoice is available in your Medic1905 account."], { ...base, href: "/payments" });
     case "NEW_MESSAGE":
-      return genericTemplate(kind, "New secure message", ["You received a new message. Sign in to read it."], { ...base, href: context.href || "/patient/messages" });
+      return genericTemplate(kind, "New secure message", ["You received a new message. Sign in to read it."], { ...base, href: context.href || "/patient/consult" });
     case "MESSAGE_DIGEST":
-      return genericTemplate(kind, "Unread message summary", [`You have ${context.count ?? "new"} unread message${context.count === 1 ? "" : "s"}. Sign in to read the conversations.`], { ...base, href: "/patient/messages" });
+      return genericTemplate(kind, "Unread message summary", [`You have ${context.count ?? "new"} unread message${context.count === 1 ? "" : "s"}. Sign in to read the conversations.`], { ...base, href: context.href || "/patient/consult" });
     case "NEW_RESULT":
       return genericTemplate(kind, "New result available", ["A result is available in your secure account."], { ...base, href: "/patient/results" });
     case "DOCUMENT_AVAILABLE":
