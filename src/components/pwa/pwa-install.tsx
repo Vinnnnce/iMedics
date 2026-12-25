@@ -1,12 +1,15 @@
 "use client";
 
 import {
-  createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from "react";
-import { Download, MoreVertical, Share, ShieldCheck, Smartphone, Tablet, Monitor, X } from "lucide-react";
 import {
-  detectPlatform, isStandalone, PLATFORM_LABELS, readInstallState, rememberDismissal,
-  rememberInstalled, shouldShowInstallToast, type PwaPlatform,
+  Download, MoreVertical, Share, ShieldCheck, Smartphone, Tablet, Monitor, X,
+  RefreshCw, WifiOff, ExternalLink, PlusSquare,
+} from "lucide-react";
+import {
+  PLATFORM_LABELS, rememberDismissal, rememberInstalled, shouldShowInstallToast,
+  readInstallState, type PwaPlatform,
 } from "@/lib/pwa/platform";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -18,15 +21,71 @@ declare global {
   interface Window {
     __medicInstallPrompt?: BeforeInstallPromptEvent | null;
   }
+  interface Navigator {
+    standalone?: boolean;
+    getInstalledRelatedApps?: () => Promise<Array<{ platform: string }>>;
+    setAppBadge?: (n?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  }
+}
+
+type IosBrowser = "safari" | "other" | "inapp" | null;
+
+interface Env {
+  platform: PwaPlatform;
+  iosBrowser: IosBrowser;
+  chromium: boolean;
+  firefox: boolean;
+}
+
+function detectEnv(): Env {
+  if (typeof window === "undefined") return { platform: "other", iosBrowser: null, chromium: false, firefox: false };
+  const nav = window.navigator;
+  const ua = nav.userAgent;
+  const isIPhone = /iPhone|iPod/.test(ua);
+  // iPadOS 13+ pretends to be a Mac; touch points reveal the truth.
+  const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1);
+  const inApp = /FBAN|FBAV|Instagram|Line\/|Twitter|LinkedInApp|MicroMessenger|TikTok|Snapchat|GSA\//.test(ua);
+  const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua);
+  const iosBrowser: IosBrowser = isIPhone || isIPad ? (inApp ? "inapp" : isSafari ? "safari" : "other") : null;
+
+  let platform: PwaPlatform = "other";
+  if (isIPad) platform = "ipados";
+  else if (isIPhone) platform = "ios";
+  else if (/Android/.test(ua)) platform = "android";
+  else if (/Windows/.test(ua)) platform = "windows";
+
+  return {
+    platform,
+    iosBrowser,
+    chromium: /Chrome|Chromium|Edg\//.test(ua) && !iosBrowser,
+    firefox: /Firefox/.test(ua) && !iosBrowser,
+  };
+}
+
+function checkStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    window.navigator.standalone === true
+  );
 }
 
 interface PwaInstallContextValue {
   platform: PwaPlatform;
   installed: boolean;
+  standalone: boolean;
+  online: boolean;
   canPrompt: boolean;
+  updateReady: boolean;
   promptInstall: () => Promise<boolean>;
   openGuide: (platform?: PwaPlatform) => void;
   dismissToast: () => void;
+  applyUpdate: () => void;
+  checkForUpdate: () => Promise<void>;
+  setBadge: (count: number) => Promise<void>;
 }
 
 const PwaInstallContext = createContext<PwaInstallContextValue | null>(null);
@@ -36,45 +95,64 @@ export function usePwaInstall(): PwaInstallContextValue | null {
 }
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const UPDATE_INTERVAL_MS = 30 * 60 * 1000;
 
-const GUIDE_STEPS: Record<"windows" | "android" | "ios" | "ipados", { title: string; steps: string[] }> = {
-  windows: {
-    title: "Install on Windows",
-    steps: [
-      "Open Medic1905 in Microsoft Edge or Google Chrome.",
-      "Select the install icon in the address bar, or open the browser menu and choose Apps, then Install this site as an app.",
-      "Confirm Install. Medic1905 opens in its own window and is added to the Start menu.",
-    ],
-  },
-  android: {
-    title: "Install on Android",
-    steps: [
-      "Open Medic1905 in Google Chrome.",
-      "If the install prompt appears, tap Install. Otherwise open the three-dot menu.",
-      "Choose Add to Home screen or Install app, then confirm.",
-    ],
-  },
-  ios: {
-    title: "Install on iPhone",
-    steps: [
-      "Open Medic1905 in Safari.",
-      "Tap the Share button in the Safari toolbar.",
-      "Scroll down and tap Add to Home Screen.",
-      "Confirm by tapping Add. Medic1905 opens from your Home Screen in its own window.",
-    ],
-  },
-  ipados: {
-    title: "Install on iPad",
-    steps: [
-      "Open Medic1905 in Safari.",
-      "Tap the Share button in the toolbar.",
-      "Tap Add to Home Screen.",
-      "Confirm by tapping Add. Medic1905 opens full screen from your Home Screen.",
-    ],
-  },
-};
+type GuideKey = "windows" | "android" | "ios" | "ipados";
 
-/** Platform icon used in the guide tabs. */
+function getGuide(key: GuideKey, env: Env): { title: string; steps: string[]; note?: string } {
+  switch (key) {
+    case "windows":
+      return {
+        title: "Install on Windows",
+        steps: [
+          "Open Medic1905 in Microsoft Edge or Google Chrome.",
+          "Select the install icon at the right end of the address bar, or open the menu (⋯) and choose Apps, then Install Medic1905.",
+          "Confirm Install. Medic1905 opens in its own window and is added to the Start menu and taskbar.",
+        ],
+        note: env.firefox
+          ? "Firefox on Windows cannot install web apps. Open this page in Edge or Chrome to continue."
+          : undefined,
+      };
+    case "android":
+      return {
+        title: "Install on Android",
+        steps: [
+          "Open Medic1905 in Google Chrome (or Samsung Internet).",
+          "Tap Install if the prompt appears. Otherwise open the three-dot menu.",
+          "Choose Install app or Add to Home screen, then confirm.",
+        ],
+      };
+    case "ios":
+      return {
+        title: "Install on iPhone",
+        steps: [
+          "Open Medic1905 in Safari (Chrome and Edge also work on iOS 16.4 or later).",
+          "Tap the Share button (square with an arrow) in the bottom toolbar. If you can't see it, tap the ⋯ menu first.",
+          "Scroll down and tap Add to Home Screen. Keep Open as Web App switched on if it is shown.",
+          "Tap Add. Medic1905 now opens from your Home Screen as a full-screen app.",
+        ],
+        note:
+          env.iosBrowser === "inapp"
+            ? "You're in an in-app browser, which cannot install apps. Tap ⋯ or the compass icon and choose Open in Safari."
+            : undefined,
+      };
+    case "ipados":
+      return {
+        title: "Install on iPad",
+        steps: [
+          "Open Medic1905 in Safari (Chrome and Edge also work on iPadOS 16.4 or later).",
+          "Tap the Share button at the top of the window, next to the address bar.",
+          "Tap Add to Home Screen. Keep Open as Web App switched on if it is shown.",
+          "Tap Add. Medic1905 opens full screen from your Home Screen.",
+        ],
+        note:
+          env.iosBrowser === "inapp"
+            ? "You're in an in-app browser, which cannot install apps. Open this page in Safari first."
+            : undefined,
+      };
+  }
+}
+
 function PlatformIcon({ platform, className }: { platform: PwaPlatform; className?: string }) {
   if (platform === "windows") return <Monitor className={className} aria-hidden="true" />;
   if (platform === "ipados") return <Tablet className={className} aria-hidden="true" />;
@@ -82,55 +160,74 @@ function PlatformIcon({ platform, className }: { platform: PwaPlatform; classNam
 }
 
 /**
- * Captures the browser install prompt, shows the first-visit installation
- * notification and hosts the platform installation guide. It only stores a
- * dismissal timestamp and an installed flag in localStorage — never clinical
- * data. The provider never bypasses authentication: installation only changes
- * how the existing app is launched.
+ * Captures the install prompt, shows the install notification, hosts the
+ * platform guide, registers the service worker and keeps the installed app
+ * up to date automatically. Only a dismissal timestamp and an installed flag
+ * are stored locally — never clinical data. Installing never bypasses auth.
  */
 export function PwaInstallProvider({
   children,
   delayMs = 6000,
   showToastOnPath = "/",
+  swUrl = "/sw.js",
 }: {
   children: ReactNode;
   delayMs?: number;
   showToastOnPath?: string;
+  swUrl?: string;
 }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(() =>
     typeof window === "undefined" ? null : window.__medicInstallPrompt ?? null,
   );
-  // Detection reads browser-only APIs; it runs lazily on the client and never
-  // affects server-rendered markup, because the toast and guide start closed.
-  const [platform] = useState<PwaPlatform>(() => {
-    if (typeof window === "undefined") return "other";
-    const nav = window.navigator;
-    return detectPlatform({ userAgent: nav.userAgent, platform: nav.platform, maxTouchPoints: nav.maxTouchPoints });
-  });
-  const [installed, setInstalled] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const nav = window.navigator;
-    const standalone = isStandalone(
-      window.matchMedia("(display-mode: standalone)").matches,
-      Boolean((nav as Navigator & { standalone?: boolean }).standalone),
-    );
-    return standalone || readInstallState(window.localStorage).installed;
-  });
+  const [env] = useState<Env>(detectEnv);
+  const platform = env.platform;
+  const [standalone, setStandalone] = useState(checkStandalone);
+  const [installed, setInstalled] = useState(checkStandalone);
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [toastOpen, setToastOpen] = useState(false);
   const [guide, setGuide] = useState<PwaPlatform | null>(null);
-  const requestedTab = guide ?? platform;
-  const guideTab = requestedTab === "other" ? "windows" : requestedTab;
+  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const regRef = useRef<ServiceWorkerRegistration | null>(null);
+  const reloadingRef = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  const requestedTab = guide ?? platform;
+  const guideTab: GuideKey = requestedTab === "other" ? "windows" : (requestedTab as GuideKey);
+  const guideContent = useMemo(() => getGuide(guideTab, env), [guideTab, env]);
+
+  // Installed state, display mode and app-mode styling hook
   useEffect(() => {
-    const nav = window.navigator;
-    const standalone = isStandalone(
-      window.matchMedia("(display-mode: standalone)").matches,
-      Boolean((nav as Navigator & { standalone?: boolean }).standalone),
-    );
+    const root = document.documentElement;
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const sync = () => {
+      const s = checkStandalone();
+      setStandalone(s);
+      root.dataset.appMode = s ? "standalone" : "browser";
+      root.dataset.platform = platform;
+      if (s) {
+        rememberInstalled(window.localStorage);
+        setInstalled(true);
+      }
+    };
+    sync();
+    mq.addEventListener?.("change", sync);
+
+    // Clear a stale flag after an uninstall (opened in a normal tab).
+    if (!checkStandalone() && typeof navigator.getInstalledRelatedApps === "function") {
+      navigator.getInstalledRelatedApps().then((apps) => {
+        if (apps.length === 0 && !checkStandalone()) setInstalled(false);
+      }).catch(() => undefined);
+    } else if (!checkStandalone()) {
+      setInstalled(readInstallState(window.localStorage).installed);
+    }
+    return () => mq.removeEventListener?.("change", sync);
+  }, [platform]);
+
+  // Install prompt, appinstalled, toast scheduling, connectivity
+  useEffect(() => {
     const stored = readInstallState(window.localStorage);
-    // Mark an already-installed launch so the toast never returns.
-    if (standalone) rememberInstalled(window.localStorage);
+    const isStandaloneNow = checkStandalone();
 
     const capture = (event: Event) => {
       const prompt = event as BeforeInstallPromptEvent;
@@ -139,7 +236,8 @@ export function PwaInstallProvider({
       setDeferred(prompt);
     };
     const onCustom = () => {
-      };
+      if (!checkStandalone()) setToastOpen(true);
+    };
     const onInstalled = () => {
       rememberInstalled(window.localStorage);
       setInstalled(true);
@@ -147,15 +245,19 @@ export function PwaInstallProvider({
       setDeferred(null);
       window.__medicInstallPrompt = null;
     };
+    const goOnline = () => setOnline(true);
+    const goOffline = () => setOnline(false);
 
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("medicinstallprompt", onCustom);
     window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
 
     const eligible =
       window.location.pathname === showToastOnPath &&
-      !standalone &&
-      !stored.installed &&
+      !isStandaloneNow &&
+      env.iosBrowser !== "inapp" &&
       shouldShowInstallToast({ installed: false, dismissedAt: stored.dismissedAt, now: Date.now() });
     const timer = eligible ? window.setTimeout(() => setToastOpen(true), delayMs) : undefined;
 
@@ -163,11 +265,93 @@ export function PwaInstallProvider({
       window.removeEventListener("beforeinstallprompt", capture);
       window.removeEventListener("medicinstallprompt", onCustom);
       window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
       if (timer) window.clearTimeout(timer);
     };
-  }, [delayMs, showToastOnPath]);
+  }, [delayMs, showToastOnPath, env.iosBrowser]);
+
+  // Service worker registration and automatic updates
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+    let cancelled = false;
+
+    const trackInstalling = (worker: ServiceWorker | null) => {
+      if (!worker) return;
+      worker.addEventListener("statechange", () => {
+        // "installed" with an active controller means a new version is waiting.
+        if (worker.state === "installed" && navigator.serviceWorker.controller) setWaiting(worker);
+      });
+    };
+
+    navigator.serviceWorker
+      .register(swUrl, { scope: "/", updateViaCache: "none" })
+      .then((reg) => {
+        if (cancelled) return;
+        regRef.current = reg;
+        if (reg.waiting && navigator.serviceWorker.controller) setWaiting(reg.waiting);
+        trackInstalling(reg.installing);
+        reg.addEventListener("updatefound", () => trackInstalling(reg.installing));
+        void reg.update().catch(() => undefined);
+      })
+      .catch(() => undefined);
+
+    const onControllerChange = () => {
+      if (reloadingRef.current) return;
+      reloadingRef.current = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
+    const check = () => void regRef.current?.update().catch(() => undefined);
+    const interval = window.setInterval(check, UPDATE_INTERVAL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", check);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", check);
+    };
+  }, [swUrl]);
+
+  const applyUpdate = useCallback(() => {
+    if (!waiting) return;
+    setUpdating(true);
+    waiting.postMessage({ type: "SKIP_WAITING" });
+  }, [waiting]);
+
+  // Apply silently when the app goes to the background, so nobody loses
+  // half-filled clinical forms mid-use.
+  useEffect(() => {
+    if (!waiting) return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") applyUpdate();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [waiting, applyUpdate]);
+
+  const checkForUpdate = useCallback(async () => {
+    await regRef.current?.update().catch(() => undefined);
+  }, []);
+
+  const setBadge = useCallback(async (count: number) => {
+    try {
+      if (count > 0) await navigator.setAppBadge?.(count);
+      else await navigator.clearAppBadge?.();
+    } catch {
+      /* Badging is optional */
+    }
+  }, []);
 
   const promptInstall = useCallback(async () => {
+    // iOS/iPadOS and non-Chromium browsers have no prompt API: show the guide.
     if (!deferred) {
       setGuide(platform);
       setToastOpen(false);
@@ -184,8 +368,9 @@ export function PwaInstallProvider({
         setToastOpen(false);
         return true;
       }
+      rememberDismissal(window.localStorage);
+      setToastOpen(false);
     } catch {
-      // The prompt can only be used once; fall back to written instructions.
       setDeferred(null);
       setGuide(platform);
       setToastOpen(false);
@@ -216,23 +401,69 @@ export function PwaInstallProvider({
   const value: PwaInstallContextValue = {
     platform,
     installed,
+    standalone,
+    online,
     canPrompt: Boolean(deferred),
+    updateReady: Boolean(waiting),
     promptInstall,
     openGuide,
     dismissToast,
+    applyUpdate,
+    checkForUpdate,
+    setBadge,
   };
+
+  const needsManualInstall = !deferred;
+  const installLabel = needsManualInstall ? "Show Me How" : "Install App";
 
   return (
     <PwaInstallContext.Provider value={value}>
       {children}
 
-      {toastOpen && (
+      {/* Offline bar: app-like status, only in installed mode or when offline */}
+      {!online && (
+        <div
+          role="status"
+          className="fixed inset-x-0 top-0 z-[80] flex items-center justify-center gap-2 bg-amber-500 px-3 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] text-xs font-semibold text-black"
+        >
+          <WifiOff className="h-3.5 w-3.5" aria-hidden="true" /> You are offline. Some features are unavailable.
+        </div>
+      )}
+
+      {/* Automatic update banner */}
+      {waiting && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="pwa-update-banner"
+          className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[75] flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-2xl sm:inset-x-auto sm:right-6 sm:w-96"
+        >
+          <RefreshCw className={`h-5 w-5 shrink-0 ${updating ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{updating ? "Updating Medic1905…" : "Update ready"}</p>
+            <p className="text-xs text-muted-foreground">
+              {updating ? "The app will restart in a moment." : "Installs automatically when you leave the app."}
+            </p>
+          </div>
+          {!updating && (
+            <button
+              type="button"
+              onClick={applyUpdate}
+              className={`rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground ${focusRing}`}
+            >
+              Update now
+            </button>
+          )}
+        </div>
+      )}
+
+      {toastOpen && !standalone && (
         <section
           role="dialog"
           aria-modal="false"
           aria-labelledby="pwa-toast-title"
           data-testid="pwa-install-toast"
-          className="fixed inset-x-4 bottom-20 z-[60] rounded-2xl border border-border bg-card p-4 shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96"
+          className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] rounded-2xl border border-border bg-card p-4 shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-96"
         >
           <div className="flex items-start gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- fixed local PWA icon */}
@@ -240,8 +471,7 @@ export function PwaInstallProvider({
             <div className="min-w-0 flex-1">
               <h2 id="pwa-toast-title" className="text-base font-semibold">Install Medic1905 App</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Get convenient access to Medic1905 directly from your device. Install our application for a faster,
-                app-like healthcare experience.
+                Full-screen, faster to open and updated automatically. No app store needed.
               </p>
             </div>
             <button
@@ -260,15 +490,8 @@ export function PwaInstallProvider({
               data-testid="pwa-install-now"
               className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 ${focusRing}`}
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Install App
-            </button>
-            <button
-              type="button"
-              onClick={() => openGuide(platform)}
-              className={`inline-flex items-center justify-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted ${focusRing}`}
-            >
-              Learn How
+              {needsManualInstall ? <PlusSquare className="h-4 w-4" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+              {installLabel}
             </button>
             <button
               type="button"
@@ -289,7 +512,7 @@ export function PwaInstallProvider({
             aria-modal="true"
             aria-labelledby="pwa-guide-title"
             data-testid="pwa-install-guide"
-            className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"
+            className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-2xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -326,9 +549,14 @@ export function PwaInstallProvider({
             </div>
 
             <div className="mt-4">
-              <h3 className="text-sm font-semibold">{GUIDE_STEPS[guideTab as keyof typeof GUIDE_STEPS]?.title ?? "Install Medic1905"}</h3>
+              <h3 className="text-sm font-semibold">{guideContent.title}</h3>
+              {guideContent.note && (
+                <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs">
+                  <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {guideContent.note}
+                </p>
+              )}
               <ol className="mt-3 space-y-3">
-                {(GUIDE_STEPS[guideTab as keyof typeof GUIDE_STEPS]?.steps ?? GUIDE_STEPS.windows.steps).map((step, index) => (
+                {guideContent.steps.map((step, index) => (
                   <li key={step} className="flex gap-3 text-sm leading-relaxed">
                     <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
                       {index + 1}
@@ -339,7 +567,7 @@ export function PwaInstallProvider({
               </ol>
               {(guideTab === "ios" || guideTab === "ipados") && (
                 <p className="mt-3 inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-                  <Share className="h-4 w-4" aria-hidden="true" /> Use the Share button in Safari.
+                  <Share className="h-4 w-4" aria-hidden="true" /> Look for the Share icon, then Add to Home Screen.
                 </p>
               )}
               {guideTab === "android" && (
