@@ -83,17 +83,17 @@ export interface AudienceSection {
 /** Shared metadata for all three policies (kept in one place to stay in sync). */
 export const LEGAL_META = {
   platformName: "Medic1905",
-  lastUpdated: "4 November 2026",
+  lastUpdated: "25 December 2026",
   /** Bumped whenever the policies materially change; recorded at registration. */
-  version: "2026-11.1-draft",
+  version: "2026-11.1",
   /**
    * Operator identity. These are deliberate placeholders: the operator's
    * registered entity name, CAC registration number and office address must
    * be confirmed and inserted before the policies are relied on in production.
    */
-  operatorName: "[Operator legal entity — to be inserted]",
-  operatorAddress: "[Registered office address — to be inserted]",
-  operatorRc: "[CAC registration number — to be inserted]",
+  operatorName: "Medic1905 LIMITED",
+  operatorAddress: "Abuja, Nigeria",
+  operatorRc: "10084812",
   contactEmail: "privacy@medic1905.com",
 } as const;
 
