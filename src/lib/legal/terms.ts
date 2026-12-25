@@ -21,7 +21,7 @@ export const TERMS_COMMON: PolicySection[] = [
     id: "nature-of-service",
     heading: "2. What the Service is, and is not",
     paragraphs: [
-      `${LEGAL_META.platformName} is a technology platform that connects patients with independent, verified healthcare providers: doctors, hospitals, laboratories, diagnostic centres and pharmacies. We facilitate booking, secure messaging, clinical record-keeping, laboratory and imaging orders and results, prescriptions and medication orders, referrals and payments.`,
+      `${LEGAL_META.platformName} is a healthcare technology platform that connects patients with independent, verified healthcare providers: doctors, hospitals, laboratories, diagnostic centres and pharmacies. We facilitate booking, secure messaging, clinical record-keeping, laboratory and imaging orders and results, prescriptions and medication orders, referrals and payments.`,
       "We are not a hospital, clinic, pharmacy or medical provider. We do not practise medicine, we are not the clinical employer of any provider, and we do not direct or control clinical judgement. All diagnosis, treatment, prescriptions, dispensing, laboratory analyses and clinical reports are the sole responsibility of the licensed provider performing them.",
       "The platform includes AI-assisted features for doctors (such as draft explanations of laboratory values). AI output is informational only, is not shown to patients until reviewed and approved by a qualified provider, and does not replace professional judgement.",
       "The Service is not for emergencies. If you or someone else has a medical emergency, call the national emergency number 112 or go to the nearest hospital immediately.",
