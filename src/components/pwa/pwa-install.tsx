@@ -5,7 +5,7 @@ import {
 } from "react";
 import {
   Download, MoreVertical, Share, ShieldCheck, Smartphone, Tablet, Monitor, X,
-  RefreshCw, WifiOff, ExternalLink, PlusSquare,
+  ExternalLink, PlusSquare,
 } from "lucide-react";
 import {
   PLATFORM_LABELS, rememberDismissal, rememberInstalled, shouldShowInstallToast,
@@ -95,7 +95,6 @@ export function usePwaInstall(): PwaInstallContextValue | null {
 }
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const UPDATE_INTERVAL_MS = 30 * 60 * 1000;
 
 type GuideKey = "windows" | "android" | "ios" | "ipados";
 
@@ -160,21 +159,20 @@ function PlatformIcon({ platform, className }: { platform: PwaPlatform; classNam
 }
 
 /**
- * Captures the install prompt, shows the install notification, hosts the
- * platform guide, registers the service worker and keeps the installed app
- * up to date automatically. Only a dismissal timestamp and an installed flag
- * are stored locally — never clinical data. Installing never bypasses auth.
+ * Captures the install prompt, shows the install notification and hosts the
+ * platform guide. Service worker registration, the update banner and the
+ * offline bar live in PwaRuntime; this provider only reads that state. Only a
+ * dismissal timestamp and an installed flag are stored locally — never
+ * clinical data. Installing never bypasses authentication.
  */
 export function PwaInstallProvider({
   children,
   delayMs = 6000,
   showToastOnPath = "/",
-  swUrl = "/sw.js",
 }: {
   children: ReactNode;
   delayMs?: number;
   showToastOnPath?: string;
-  swUrl?: string;
 }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(() =>
     typeof window === "undefined" ? null : window.__medicInstallPrompt ?? null,
@@ -183,13 +181,10 @@ export function PwaInstallProvider({
   const platform = env.platform;
   const [standalone, setStandalone] = useState(checkStandalone);
   const [installed, setInstalled] = useState(checkStandalone);
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [online, setOnline] = useState(true);
+  const [updateReady, setUpdateReady] = useState(false);
   const [toastOpen, setToastOpen] = useState(false);
   const [guide, setGuide] = useState<PwaPlatform | null>(null);
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
-  const [updating, setUpdating] = useState(false);
-  const regRef = useRef<ServiceWorkerRegistration | null>(null);
-  const reloadingRef = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const requestedTab = guide ?? platform;
@@ -224,7 +219,7 @@ export function PwaInstallProvider({
     return () => mq.removeEventListener?.("change", sync);
   }, [platform]);
 
-  // Install prompt, appinstalled, toast scheduling, connectivity
+  // Install prompt, appinstalled, toast scheduling, connectivity, update signal
   useEffect(() => {
     const stored = readInstallState(window.localStorage);
     const isStandaloneNow = checkStandalone();
@@ -247,12 +242,15 @@ export function PwaInstallProvider({
     };
     const goOnline = () => setOnline(true);
     const goOffline = () => setOnline(false);
+    const onUpdateReady = () => setUpdateReady(true);
 
+    setOnline(navigator.onLine);
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("medicinstallprompt", onCustom);
     window.addEventListener("appinstalled", onInstalled);
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
+    window.addEventListener("medic:pwa-update-ready", onUpdateReady);
 
     const eligible =
       window.location.pathname === showToastOnPath &&
@@ -267,78 +265,23 @@ export function PwaInstallProvider({
       window.removeEventListener("appinstalled", onInstalled);
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
+      window.removeEventListener("medic:pwa-update-ready", onUpdateReady);
       if (timer) window.clearTimeout(timer);
     };
   }, [delayMs, showToastOnPath, env.iosBrowser]);
 
-  // Service worker registration and automatic updates
-  useEffect(() => {
-    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
-    let cancelled = false;
-
-    const trackInstalling = (worker: ServiceWorker | null) => {
-      if (!worker) return;
-      worker.addEventListener("statechange", () => {
-        // "installed" with an active controller means a new version is waiting.
-        if (worker.state === "installed" && navigator.serviceWorker.controller) setWaiting(worker);
-      });
-    };
-
-    navigator.serviceWorker
-      .register(swUrl, { scope: "/", updateViaCache: "none" })
-      .then((reg) => {
-        if (cancelled) return;
-        regRef.current = reg;
-        if (reg.waiting && navigator.serviceWorker.controller) setWaiting(reg.waiting);
-        trackInstalling(reg.installing);
-        reg.addEventListener("updatefound", () => trackInstalling(reg.installing));
-        void reg.update().catch(() => undefined);
-      })
-      .catch(() => undefined);
-
-    const onControllerChange = () => {
-      if (reloadingRef.current) return;
-      reloadingRef.current = true;
-      window.location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-
-    const check = () => void regRef.current?.update().catch(() => undefined);
-    const interval = window.setInterval(check, UPDATE_INTERVAL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") check();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("online", check);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("online", check);
-    };
-  }, [swUrl]);
-
+  // Update helpers talk to the worker registered by PwaRuntime.
   const applyUpdate = useCallback(() => {
-    if (!waiting) return;
-    setUpdating(true);
-    waiting.postMessage({ type: "SKIP_WAITING" });
-  }, [waiting]);
-
-  // Apply silently when the app goes to the background, so nobody loses
-  // half-filled clinical forms mid-use.
-  useEffect(() => {
-    if (!waiting) return;
-    const onHide = () => {
-      if (document.visibilityState === "hidden") applyUpdate();
-    };
-    document.addEventListener("visibilitychange", onHide);
-    return () => document.removeEventListener("visibilitychange", onHide);
-  }, [waiting, applyUpdate]);
+    if (!("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.getRegistration().then((reg) => {
+      reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
+    });
+  }, []);
 
   const checkForUpdate = useCallback(async () => {
-    await regRef.current?.update().catch(() => undefined);
+    if (!("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg?.update().catch(() => undefined);
   }, []);
 
   const setBadge = useCallback(async (count: number) => {
@@ -404,7 +347,7 @@ export function PwaInstallProvider({
     standalone,
     online,
     canPrompt: Boolean(deferred),
-    updateReady: Boolean(waiting),
+    updateReady,
     promptInstall,
     openGuide,
     dismissToast,
@@ -419,43 +362,6 @@ export function PwaInstallProvider({
   return (
     <PwaInstallContext.Provider value={value}>
       {children}
-
-      {/* Offline bar: app-like status, only in installed mode or when offline */}
-      {!online && (
-        <div
-          role="status"
-          className="fixed inset-x-0 top-0 z-[80] flex items-center justify-center gap-2 bg-amber-500 px-3 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] text-xs font-semibold text-black"
-        >
-          <WifiOff className="h-3.5 w-3.5" aria-hidden="true" /> You are offline. Some features are unavailable.
-        </div>
-      )}
-
-      {/* Automatic update banner */}
-      {waiting && (
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="pwa-update-banner"
-          className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[75] flex items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-2xl sm:inset-x-auto sm:right-6 sm:w-96"
-        >
-          <RefreshCw className={`h-5 w-5 shrink-0 ${updating ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{updating ? "Updating Medic1905…" : "Update ready"}</p>
-            <p className="text-xs text-muted-foreground">
-              {updating ? "The app will restart in a moment." : "Installs automatically when you leave the app."}
-            </p>
-          </div>
-          {!updating && (
-            <button
-              type="button"
-              onClick={applyUpdate}
-              className={`rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground ${focusRing}`}
-            >
-              Update now
-            </button>
-          )}
-        </div>
-      )}
 
       {toastOpen && !standalone && (
         <section
