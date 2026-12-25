@@ -24,6 +24,8 @@ const events: NotificationEvent[] = [
   { kind: "INVESTIGATION_CRITICAL", alertId: id, orderId: id },
   { kind: "INVESTIGATION_CRITICAL_ESCALATED", alertId: id, orderId: id, level: 1 },
   { kind: "INVESTIGATION_OVERDUE", orderId: id },
+  { kind: "PATIENT_RECORD_UPLOADED", recordId: id, recordType: "LAB" },
+  { kind: "PATIENT_RECORD_UPLOADED", recordId: id, recordType: "DOCUMENT" },
 ];
 const roles = ["PATIENT", "DOCTOR", "LAB_SCIENTIST", "ADMIN"] as const;
 

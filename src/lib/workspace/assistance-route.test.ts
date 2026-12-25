@@ -13,6 +13,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 } }));
 vi.mock("@/lib/ai/rate-limit", () => ({ enforceAiRateLimit: mocks.rate, AI_REQUEST_ACTION: "AI_ASSIST_REQUEST" }));
 vi.mock("@/lib/ai/llm", () => ({ completeJson: mocks.provider, AiUnavailableError: class extends Error {} }));
+vi.mock("@/lib/platform/access", () => ({ enforceRequestPolicy: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn().mockResolvedValue(undefined) }));
 import { POST } from "@/app/api/workspace/assistance/route";
 const patientId = "22222222-2222-4222-8222-222222222222";
 const call = (body: object) => POST(new NextRequest("https://care.example/api/workspace/assistance", {

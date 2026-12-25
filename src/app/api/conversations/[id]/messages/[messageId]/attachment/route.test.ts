@@ -20,6 +20,8 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/storage")>()),
   presignView: vi.fn().mockResolvedValue("https://s3.example/signed-view"),
 }));
+vi.mock("@/lib/platform/access", () => ({ enforceRequestPolicy: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn().mockResolvedValue(undefined) }));
 
 import { NextRequest } from "next/server";
 import { GET } from "./route";

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { ageFromDob, formatDate, initials } from "@/lib/format";
+import { buildClinicalWorkspaceHref } from "@/lib/clinical-workspace";
 
 export default async function DoctorPatientsPage() {
   const user = await requirePageRole("DOCTOR");
@@ -59,11 +60,18 @@ export default async function DoctorPatientsPage() {
                     <p className="text-xs text-muted-foreground">In your care since {formatDate(admittedAt)}</p>
                   </div>
                 </div>
-                <Link href={`/patients/${patient.id}`}>
-                  <Button size="sm" variant="outline" className="rounded-lg">
-                    View
-                  </Button>
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={buildClinicalWorkspaceHref(patient.id)}>
+                    <Button size="sm" className="rounded-lg">
+                      Open workspace
+                    </Button>
+                  </Link>
+                  <Link href={`/patients/${patient.id}`}>
+                    <Button size="sm" variant="outline" className="rounded-lg">
+                      View
+                    </Button>
+                  </Link>
+                </div>
               </CardContent>
             </Card>
           );

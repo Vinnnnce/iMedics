@@ -45,6 +45,7 @@ describe("role-aware navigation", () => {
       ["/patient/caregiving", "Care for someone"],
       ["/patient/history", "Health history"],
       ["/patient/results", "Test results"],
+      ["/patient/diagnostics", "Diagnostics"],
       ["/patient/prescriptions", "Prescriptions"],
       ["/patient/reminders", "Medication reminders"],
       ["/patient/documents", "Documents"],

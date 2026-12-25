@@ -52,6 +52,7 @@ const REVIEWED: Record<string, string> = {
   "/api/facility/break-glass DELETE": "own session check, active account required, audited",
   "/api/facility/break-glass GET": "own session check, active account required",
   "/api/facility/his/acceptance GET": "staging-only acceptance switch, refuses production",
+  "/api/auth/mfa-verification GET": "own Clerk session required; strict fresh-second-factor reverification",
   "/api/cron/credential-reminders POST": "x-cron-secret header",
   "/api/cron/credential-monitoring GET": "cron secret in header, read-only monitoring endpoint",
   "/api/cron/workspace GET": "cron secret inside the handler",

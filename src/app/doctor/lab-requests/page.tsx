@@ -5,6 +5,7 @@ import { DoctorHub } from "@/components/investigations/doctor-hub";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatClinicDateTime } from "@/lib/format";
+import { PatientLabVerification } from "@/components/doctor/patient-lab-verification";
 
 const LEGACY_STATUS: Record<string, string> = { ORDERED: "Sent to lab", ACCEPTED: "Accepted", SPECIMEN_PENDING: "Specimen pending", SPECIMEN_REJECTED: "Specimen rejected", IN_PROGRESS: "Processing", AWAITING_VERIFICATION: "Awaiting verification", COMPLETED: "Completed", FINALIZED: "Finalized", SENT_TO_FACILITY: "Report sent", AMENDED: "Amended", CANCELLED: "Cancelled" };
 
@@ -27,6 +28,7 @@ export default async function DoctorResultsAndReportsPage() {
         <p className="mt-1 text-sm text-muted-foreground">What would you like to request for your patient?</p>
       </div>
       <DoctorHub openCriticalCount={openCritical} />
+      <PatientLabVerification />
 
       {legacy.length > 0 && (
         <section className="space-y-2" aria-label="Earlier laboratory requests">

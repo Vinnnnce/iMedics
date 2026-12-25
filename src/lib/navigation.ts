@@ -38,6 +38,7 @@ export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
   { href: "/patient/caregiving", label: "Care for someone", icon: Users },
   { href: "/patient/history", label: "Health history", icon: ClipboardList },
   { href: "/patient/results", label: "Test results", icon: FlaskConical },
+  { href: "/patient/diagnostics", label: "Diagnostics", icon: Stethoscope },
   { href: "/patient/prescriptions", label: "Prescriptions", icon: Pill },
   { href: "/patient/reminders", label: "Medication reminders", icon: Bell },
   { href: "/patient/documents", label: "Documents", icon: FileText },

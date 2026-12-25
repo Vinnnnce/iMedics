@@ -198,6 +198,7 @@ model User {
   verificationsDecided                                        VerificationReview[]          @relation("VerificationReviewer")
   verificationReviews                                         VerificationReview[]          @relation("VerificationSubject")
   wardTransfersRecorded                                       WardTransfer[]
+  recordingConsentsCaptured                                   ConsultationRecordingConsent[] @relation("RecordingConsentCapturedBy")
   operationsCreated                                           Operation[]                   @relation("OperationCreatedBy")
   operationStatusEvents                                       OperationStatusEvent[]
   workspace_delivery                                          workspace_delivery[]
@@ -346,6 +347,7 @@ model DoctorProfile {
   assignments               PatientAssignment[]
   prescriptions             Prescription[]
   subaccount                ProviderSubaccount?
+  consultationSessions      ConsultationSession[] @relation("ConsultationSessionDoctor")
 
   @@index([specialty])
   @@index([verificationStatus])
@@ -643,6 +645,8 @@ model Patient {
   consentRecords          PatientConsentRecord[]      @relation("PatientConsentPatient")
   languagePreferences     PatientLanguagePreference[]
   dataRequests            PatientDataRequest[]
+  consultationSessions    ConsultationSession[] @relation("ConsultationSessionPatient")
+  recordingConsents       ConsultationRecordingConsent[] @relation("RecordingConsentPatient")
   mergedInto              Patient?                    @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id], onDelete: SetNull)
   mergedRecords           Patient[]                   @relation("PatientMerge")
 
@@ -745,6 +749,7 @@ model Appointment {
   consultations     Consultation[]
   payment           Payment?
   workspace_intakes workspace_intakes?
+  consultationSessions ConsultationSession[] @relation("ConsultationSessionAppointment")
 
   @@index([doctorId, scheduledAt])
   @@index([patientId, scheduledAt])
@@ -788,12 +793,89 @@ model Consultation {
   patient               Patient                @relation(fields: [patientId], references: [id])
   prescriptions         Prescription[]
   workspace_followups   workspace_followups[]
+  consultationSession   ConsultationSession?
 
   @@index([patientId])
   @@index([doctorId])
   @@index([doctorId, status, updatedAt])
   @@index([patientId, status, finalizedAt])
   @@map("consultations")
+}
+
+/// A live or completed clinical consultation session. It links the existing
+/// appointment, patient, chat and consultation report models without creating
+/// a parallel consultation workflow.
+model ConsultationSession {
+  id             String             @id @default(uuid()) @db.Uuid
+  patientId      String             @map("patient_id") @db.Uuid
+  doctorId       String             @map("doctor_id") @db.Uuid
+  appointmentId  String?            @map("appointment_id") @db.Uuid
+  conversationId String?            @map("conversation_id") @db.Uuid
+  consultationId String?            @unique @map("consultation_id") @db.Uuid
+  status         ConsultationSessionStatus @default(NOT_STARTED)
+  startedAt      DateTime?          @map("started_at")
+  pausedAt       DateTime?          @map("paused_at")
+  endedAt        DateTime?          @map("ended_at")
+  soapDraft      Json               @default("{}") @map("soap_draft")
+  draftReport    Json               @default("{}") @map("draft_report")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  appointment Appointment? @relation("ConsultationSessionAppointment", fields: [appointmentId], references: [id], onDelete: SetNull)
+  consultation Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  patient     Patient      @relation("ConsultationSessionPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile @relation("ConsultationSessionDoctor", fields: [doctorId], references: [id])
+  consent     ConsultationRecordingConsent?
+  transcripts ConsultationTranscript[]
+
+  @@index([patientId, createdAt])
+  @@index([doctorId, status, startedAt])
+  @@index([appointmentId])
+  @@map("consultation_sessions")
+}
+
+/// Recording and AI-processing consent captured for one consultation session.
+model ConsultationRecordingConsent {
+  id              String                  @id @default(uuid()) @db.Uuid
+  sessionId       String                  @unique @map("session_id") @db.Uuid
+  patientId       String                  @map("patient_id") @db.Uuid
+  capturedById    String                  @map("captured_by_id") @db.Uuid
+  status          ConsultationConsentStatus @default(PENDING)
+  consentVersion  String                  @map("consent_version") @db.VarChar(100)
+  recording       Boolean                 @default(false)
+  aiProcessing    Boolean                 @default(false) @map("ai_processing")
+  capturedAt      DateTime                @default(now()) @map("captured_at")
+  withdrawnAt     DateTime?               @map("withdrawn_at")
+  withdrawalReason String?                 @map("withdrawal_reason") @db.VarChar(1000)
+
+  session   ConsultationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient   Patient             @relation("RecordingConsentPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  capturedBy User               @relation("RecordingConsentCapturedBy", fields: [capturedById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, status, capturedAt])
+  @@map("consultation_recording_consents")
+}
+
+/// Append-only source transcript snapshots. Edited text is separate from the
+/// original so clinical review never destroys the source documentation.
+model ConsultationTranscript {
+  id         String                  @id @default(uuid()) @db.Uuid
+  sessionId  String                  @map("session_id") @db.Uuid
+  version    Int
+  status     ConsultationTranscriptStatus @default(PENDING)
+  provider   String                  @db.VarChar(80)
+  language   String                  @default("en") @db.VarChar(20)
+  originalText String                @map("original_text")
+  editedText   String?               @map("edited_text")
+  startedAt    DateTime?             @map("started_at")
+  stoppedAt    DateTime?             @map("stopped_at")
+  createdAt    DateTime              @default(now()) @map("created_at")
+
+  session ConsultationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, version])
+  @@index([sessionId, createdAt])
+  @@map("consultation_transcripts")
 }
 
 model Prescription {
@@ -5043,6 +5125,28 @@ enum AppointmentStatus {
 enum ConsultationStatus {
   DRAFT
   FINALIZED
+}
+
+enum ConsultationSessionStatus {
+  NOT_STARTED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ConsultationConsentStatus {
+  PENDING
+  GRANTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum ConsultationTranscriptStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
 }
 
 enum RecordStatus {

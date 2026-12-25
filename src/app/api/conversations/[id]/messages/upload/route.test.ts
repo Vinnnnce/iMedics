@@ -22,6 +22,8 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
   presignUpload: vi.fn().mockResolvedValue("https://s3.example/signed-put"),
 }));
 vi.mock("@/lib/uploads", () => ({ newObjectKey: vi.fn().mockReturnValue("chat-attachments/staging/conv-1/user-1/abc") }));
+vi.mock("@/lib/platform/access", () => ({ enforceRequestPolicy: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn().mockResolvedValue(undefined) }));
 
 import { NextRequest } from "next/server";
 import { POST } from "./route";

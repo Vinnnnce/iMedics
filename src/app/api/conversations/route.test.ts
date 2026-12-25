@@ -22,6 +22,8 @@ vi.mock("@/lib/access", () => ({
   findAccessiblePatient: vi.fn(),
   getVerifiedDoctorProfile: vi.fn(),
 }));
+vi.mock("@/lib/platform/access", () => ({ enforceRequestPolicy: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn().mockResolvedValue(undefined) }));
 
 import { NextRequest } from "next/server";
 import { GET } from "./route";

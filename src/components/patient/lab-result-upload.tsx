@@ -1,0 +1,181 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Trash2, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiClient, ApiError } from "@/lib/api-client";
+
+type ValueRow = {
+  name: string;
+  value: string;
+  unit: string;
+  refLow: string;
+  refHigh: string;
+};
+
+const categories = [
+  ["BLOOD", "Haematology / blood"],
+  ["URINE", "Urinalysis"],
+  ["STOOL", "Stool"],
+  ["SWAB", "Microbiology swab"],
+  ["XRAY", "X-ray"],
+  ["CT", "CT"],
+  ["ULTRASOUND", "Ultrasound"],
+  ["MRI", "MRI"],
+  ["OTHER", "Other"],
+] as const;
+
+const field = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
+
+export function LabResultUpload() {
+  const router = useRouter();
+  const [panelType, setPanelType] = useState("");
+  const [category, setCategory] = useState<(typeof categories)[number][0]>("BLOOD");
+  const [testDate, setTestDate] = useState(new Date().toISOString().slice(0, 10));
+  const [labName, setLabName] = useState("");
+  const [rows, setRows] = useState<ValueRow[]>([
+    { name: "", value: "", unit: "", refLow: "", refHigh: "" },
+  ]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const updateRow = (index: number, patch: Partial<ValueRow>) => {
+    setRows((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
+  };
+
+  const submit = async () => {
+    const filled = rows.filter((row) => row.name.trim() && row.value.trim());
+    if (!panelType.trim() || filled.length === 0) {
+      setError("Enter a report name and at least one test result.");
+      return;
+    }
+    const unsupported = files.find((file) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type));
+    if (unsupported) {
+      setError("Only PDF, JPEG, PNG or WebP files are supported.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiClient.post<{ labResultId: string }>("/patient/lab-results", {
+        panelType,
+        category,
+        testDate,
+        labName: labName || undefined,
+        values: filled.map((row) => ({
+          name: row.name,
+          value: row.value,
+          unit: row.unit || undefined,
+          refLow: row.refLow || undefined,
+          refHigh: row.refHigh || undefined,
+        })),
+      });
+
+      for (const file of files.slice(0, 10)) {
+        const upload = await apiClient.post<{ key: string; uploadUrl: string }>(
+          `/patient/lab-results/${result.labResultId}/files`,
+          { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
+        );
+        const response = await fetch(upload.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        });
+        if (!response.ok) throw new Error(`Could not upload ${file.name}`);
+        await apiClient.post(`/patient/lab-results/${result.labResultId}/files/confirm`, {
+          key: upload.key,
+          fileName: file.name,
+          mimeType: file.type,
+        });
+      }
+
+      router.push("/patient/results");
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : caught instanceof Error ? caught.message : "Could not save the laboratory report");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="beeline-card">
+        <CardHeader>
+          <CardTitle className="text-base">Report details</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="lab-panel">Report or panel name</Label>
+            <Input id="lab-panel" value={panelType} onChange={(event) => setPanelType(event.target.value)} placeholder="Full blood count" maxLength={100} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="lab-category">Category</Label>
+            <select id="lab-category" value={category} onChange={(event) => setCategory(event.target.value as (typeof categories)[number][0])} className={field}>
+              {categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="lab-name">Laboratory name</Label>
+            <Input id="lab-name" value={labName} onChange={(event) => setLabName(event.target.value)} placeholder="Source laboratory" maxLength={200} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="lab-date">Test date</Label>
+            <Input id="lab-date" type="date" value={testDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setTestDate(event.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="beeline-card">
+        <CardHeader>
+          <CardTitle className="text-base">Test values</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {rows.map((row, index) => (
+            <div key={index} className="grid grid-cols-2 gap-2 sm:grid-cols-[1.5fr_1fr_1fr_0.8fr_0.8fr_auto]">
+              <Input aria-label="Test name" placeholder="Test name" value={row.name} onChange={(event) => updateRow(index, { name: event.target.value })} maxLength={200} />
+              <Input aria-label="Result" placeholder="Result" value={row.value} onChange={(event) => updateRow(index, { value: event.target.value })} maxLength={100} />
+              <Input aria-label="Unit" placeholder="Unit" value={row.unit} onChange={(event) => updateRow(index, { unit: event.target.value })} maxLength={50} />
+              <Input aria-label="Reference low" placeholder="Ref low" value={row.refLow} onChange={(event) => updateRow(index, { refLow: event.target.value })} maxLength={50} />
+              <Input aria-label="Reference high" placeholder="Ref high" value={row.refHigh} onChange={(event) => updateRow(index, { refHigh: event.target.value })} maxLength={50} />
+              <Button type="button" variant="outline" size="sm" className="rounded-lg" aria-label="Remove test row" onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+          <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => setRows((current) => [...current, { name: "", value: "", unit: "", refLow: "", refHigh: "" }])}>
+            <Plus className="mr-1 h-4 w-4" /> Add test
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="beeline-card">
+        <CardHeader>
+          <CardTitle className="text-base">Source report</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Input
+            type="file"
+            multiple
+            accept=".pdf,.jpg,.jpeg,.png,.webp"
+            onChange={(event) => setFiles(Array.from(event.target.files ?? []).slice(0, 10))}
+          />
+          <p className="text-xs text-muted-foreground">
+            PDF, JPEG, PNG or WebP. The original remains available. Uploaded values remain unverified until a clinician reviews them.
+          </p>
+        </CardContent>
+      </Card>
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <Button type="button" className="w-full rounded-lg bg-foreground text-background" disabled={busy} onClick={submit}>
+        <Upload className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Upload laboratory report"}
+      </Button>
+    </div>
+  );
+}

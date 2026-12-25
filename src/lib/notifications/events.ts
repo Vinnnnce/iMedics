@@ -75,7 +75,8 @@ export type NotificationEvent =
   | { kind: "INVESTIGATION_OVERDUE"; orderId: string }
   | { kind: "DIAGNOSTIC_REPORT_READY"; bookingId: string }
   | { kind: "CLINICAL_DOCUMENT_ACTION_NEEDED"; documentId: string; step: "REVIEW" | "SIGNATURE" }
-  | { kind: "CLINICAL_DOCUMENT_RELEASED"; documentId: string };
+  | { kind: "CLINICAL_DOCUMENT_RELEASED"; documentId: string }
+  | { kind: "PATIENT_RECORD_UPLOADED"; recordId: string; recordType: "LAB" | "DOCUMENT" };
 
 export interface RenderedNotification {
   type: NotificationType;
@@ -94,6 +95,14 @@ const bookingsHref = (role: Role) => (role === "LAB_SCIENTIST" ? "/lab/bookings"
 
 export function renderNotification(event: NotificationEvent, role: Role): RenderedNotification {
   switch (event.kind) {
+    case "PATIENT_RECORD_UPLOADED":
+      return {
+        type: event.recordType === "LAB" ? "LAB_RESULT" : "SYSTEM",
+        title: event.recordType === "LAB" ? "Patient-submitted laboratory report" : "Patient-submitted medical document",
+        body: "A patient in your care uploaded a record for review. Sign in to verify and link it to the case file.",
+        href: "/doctor/patients",
+        data: { recordId: event.recordId, recordType: event.recordType },
+      };
     case "MEDICATION_REMINDER":
       // Deliberately generic: no medication names on lock screens or in email.
       return { type: "MEDICATION_REMINDER", title: "Medication reminder", body: "You have a medication reminder due. Open the app to confirm your dose.", href: "/patient/reminders", data: { reminderId: event.reminderId, doseEventId: event.doseEventId } };

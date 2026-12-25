@@ -8,6 +8,7 @@ import {
   createDocumentSchema, documentStorageKey, auditDocumentAccess,
   DOCUMENT_CATEGORY_LABELS, MAX_DOCUMENT_BYTES,
 } from "@/lib/documents";
+import { queueNotification } from "@/lib/notifications/service";
 
 /**
  * Patient medical documents.
@@ -88,6 +89,22 @@ export const POST = withAuth(["PATIENT", "DOCTOR"], async (req: NextRequest, { u
   });
 
   await auditDocumentAccess(user, document.id, patientId, "DOCUMENT_UPLOAD_CREATED", { category: body.category, sizeBytes: body.sizeBytes });
+
+  if (user.role === "PATIENT") {
+    const assignments = await prisma.patientAssignment.findMany({
+      where: { patientId, status: "ACTIVE" },
+      select: { doctor: { select: { userId: true } } },
+    });
+    await Promise.all(
+      assignments.map(({ doctor }) =>
+        queueNotification(doctor.userId, {
+          kind: "PATIENT_RECORD_UPLOADED",
+          recordId: document.id,
+          recordType: "DOCUMENT",
+        }),
+      ),
+    );
+  }
 
   const uploadUrl = await presignUpload(storageKey, body.mimeType, body.sizeBytes);
   return NextResponse.json({ document, uploadUrl }, { status: 201 });

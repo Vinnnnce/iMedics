@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
 import { aiAnalysisForViewer } from "@/lib/ai-view";
 import { formatDate } from "@/lib/format";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 const FLAG_LABEL: Record<string, string> = { NORMAL: "Normal", LOW: "Low", HIGH: "High", CRITICAL_LOW: "Very low", CRITICAL_HIGH: "Very high" };
 const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -28,8 +30,15 @@ export default async function PatientResultsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
       <div>
-        <h1 className="text-2xl font-bold">Lab Results</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Your test results. Please discuss them with your doctor.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">Lab Results</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Your test results. Please discuss them with your doctor.</p>
+          </div>
+          <Link href="/patient/lab-results/upload" className={buttonVariants({ size: "sm", className: "rounded-lg" })}>
+            Upload laboratory report
+          </Link>
+        </div>
       </div>
 
       {results.length === 0 && <p className="text-sm text-muted-foreground">You have no lab results yet.</p>}
@@ -45,6 +54,11 @@ export default async function PatientResultsPage() {
               <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
                 {r.panelType}
                 <Badge variant="outline" className="rounded-lg text-xs">{formatDate(r.testDate)}</Badge>
+                {r.status !== "VERIFIED" && (
+                  <Badge variant="outline" className="rounded-lg text-xs">
+                    {r.status === "PENDING" ? "Patient-submitted · awaiting verification" : "Processing"}
+                  </Badge>
+                )}
                 {r.labName && <span className="text-xs font-normal text-muted-foreground">{r.labName}</span>}
               </CardTitle>
             </CardHeader>

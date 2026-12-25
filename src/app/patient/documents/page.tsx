@@ -1,7 +1,11 @@
-import { redirect } from "next/navigation";
+import { requirePageRole } from "@/lib/guards";
+import { PatientRecords } from "@/components/patient/records";
 
-// The documents feature moved inside Case reports (as its "Documents" tab).
-// Keep this route working for bookmarks and in-app links.
-export default function PatientDocumentsRedirect() {
-  redirect("/patient/case-reports?tab=documents");
+export default async function PatientDocumentsPage() {
+  await requirePageRole("PATIENT");
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-4 md:px-0">
+      <PatientRecords />
+    </div>
+  );
 }

@@ -10,6 +10,9 @@ import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatClinicDateTime } from "@/lib/format";
 import { visibleToDoctor } from "@/lib/booking";
 import { formatMoney } from "@/lib/money";
+import Link from "next/link";
+import { buildClinicalWorkspaceHref } from "@/lib/clinical-workspace";
+import { buttonVariants } from "@/components/ui/button";
 
 const MODE_LABEL = { VIDEO: "Video", CHAT: "Chat", IN_PERSON: "In person" } as const;
 
@@ -91,6 +94,12 @@ export default async function DoctorBookingRequestsPage() {
           renderCard(
             a,
             <div className="flex flex-wrap items-start justify-end gap-2">
+              <Link
+                href={buildClinicalWorkspaceHref(a.patientId, a.id)}
+                className={buttonVariants({ size: "sm", className: "rounded-lg" })}
+              >
+                Open workspace
+              </Link>
               <ReschedulePanel appointmentId={a.id} doctorId={doctor.id} today={clinicToday()} />
               <AppointmentActions appointmentId={a.id} actions={[{ label: "Cancel", status: "CANCELLED" }]} />
             </div>,

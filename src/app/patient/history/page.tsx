@@ -1,4 +1,4 @@
-import { ClipboardList, FlaskConical, Pill, Stethoscope } from "lucide-react";
+import { ClipboardList, FlaskConical, Image as ImageIcon, Pill, Stethoscope } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
@@ -7,18 +7,18 @@ import { formatDate } from "@/lib/format";
 interface Entry {
   id: string;
   at: Date;
-  kind: "consultation" | "lab" | "prescription";
+  kind: "consultation" | "lab" | "prescription" | "diagnostic";
   title: string;
   detail: string | null;
 }
 
-const ICONS = { consultation: Stethoscope, lab: FlaskConical, prescription: Pill } as const;
+const ICONS = { consultation: Stethoscope, lab: FlaskConical, prescription: Pill, diagnostic: ImageIcon } as const;
 
 export default async function PatientHistoryPage() {
   const user = await requirePageRole("PATIENT");
   const owner = { patient: { userId: user.id, deletedAt: null } };
 
-  const [consultations, labs, prescriptions] = await Promise.all([
+  const [consultations, labs, prescriptions, diagnostics, studies] = await Promise.all([
     prisma.consultation.findMany({
       where: { ...owner, status: "FINALIZED" },
       orderBy: { finalizedAt: "desc" },
@@ -27,6 +27,23 @@ export default async function PatientHistoryPage() {
     }),
     prisma.labResult.findMany({ where: { ...owner, status: { not: "REJECTED" } }, orderBy: { testDate: "desc" }, take: 50, select: { id: true, testDate: true, panelType: true, labName: true } }),
     prisma.prescription.findMany({ where: owner, orderBy: { issuedAt: "desc" }, take: 50, select: { id: true, issuedAt: true, doctor: { select: { user: { select: { name: true } } } }, items: { select: { drugName: true } } } }),
+    prisma.patientDocument.findMany({
+      where: {
+        patient: { userId: user.id, deletedAt: null },
+        deletedAt: null,
+        verifiedAt: { not: null },
+        category: { in: ["LAB_REPORT", "DIAGNOSTIC_REPORT", "IMAGING_REPORT"] },
+      },
+      orderBy: { verifiedAt: "desc" },
+      take: 50,
+      select: { id: true, title: true, category: true, issuingFacility: true, issuedOn: true, verifiedAt: true, createdAt: true },
+    }),
+    prisma.diagnosticStudy.findMany({
+      where: { patient: { userId: user.id, deletedAt: null }, status: "AVAILABLE" },
+      orderBy: { studyDate: { sort: "desc", nulls: "last" } },
+      take: 50,
+      select: { id: true, modality: true, bodyPart: true, description: true, studyDate: true, createdAt: true },
+    }),
   ]);
 
   const entries: Entry[] = [
@@ -44,6 +61,20 @@ export default async function PatientHistoryPage() {
       kind: "prescription" as const,
       title: `Prescription from ${p.doctor.user.name}`,
       detail: p.items.map((i) => i.drugName).join(", ") || null,
+    })),
+    ...diagnostics.map((d) => ({
+      id: d.id,
+      at: d.verifiedAt ?? d.issuedOn ?? d.createdAt,
+      kind: "diagnostic" as const,
+      title: d.category === "LAB_REPORT" ? `Laboratory document: ${d.title}` : `Diagnostic document: ${d.title}`,
+      detail: d.issuingFacility,
+    })),
+    ...studies.map((s) => ({
+      id: s.id,
+      at: s.studyDate ?? s.createdAt,
+      kind: "diagnostic" as const,
+      title: `Imaging study: ${s.modality}${s.bodyPart ? ` · ${s.bodyPart}` : ""}`,
+      detail: s.description,
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 

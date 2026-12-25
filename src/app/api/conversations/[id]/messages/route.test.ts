@@ -19,6 +19,8 @@ vi.mock("@/lib/chat", async (importOriginal) => ({
 }));
 vi.mock("@/lib/uploads", () => ({ finalizeChatImage: vi.fn() }));
 vi.mock("@/lib/notifications/service", () => ({ queueNotification: vi.fn() }));
+vi.mock("@/lib/platform/access", () => ({ enforceRequestPolicy: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn().mockResolvedValue(undefined) }));
 
 import { NextRequest } from "next/server";
 import { POST } from "./route";

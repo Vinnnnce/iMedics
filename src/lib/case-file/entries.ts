@@ -12,7 +12,7 @@ import { classifyCaseFileDocument } from "./folders";
  * clinical documents cannot appear here.
  */
 export async function loadReleasedEntries(patientId: string): Promise<CaseFileEntry[]> {
-  const [documents, labResults, consultations, prescriptions, media, referrals] = await Promise.all([
+  const [documents, patientDocuments, labResults, consultations, prescriptions, media, referrals] = await Promise.all([
     // Released hospital documents only (FINAL or AMENDED, released to patient).
     prisma.clinicalDocument.findMany({ take: 200,
       where: { patientId: patientId, releasedToPatientAt: { not: null }, status: { in: ["FINAL", "AMENDED"] } },
@@ -22,6 +22,25 @@ export async function loadReleasedEntries(patientId: string): Promise<CaseFileEn
         finalizedAt: true, createdAt: true,
         author: { select: { name: true } },
         encounter: { select: { id: true } },
+      },
+    }),
+    prisma.patientDocument.findMany({
+      take: 200,
+      where: {
+        patientId,
+        deletedAt: null,
+        verifiedAt: { not: null },
+        category: { in: ["LAB_REPORT", "DIAGNOSTIC_REPORT", "IMAGING_REPORT"] },
+      },
+      orderBy: { verifiedAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        issuingFacility: true,
+        issuedOn: true,
+        createdAt: true,
+        verifiedAt: true,
       },
     }),
     prisma.labResult.findMany({ take: 200,
@@ -66,6 +85,18 @@ export async function loadReleasedEntries(patientId: string): Promise<CaseFileEn
       date: (d.finalizedAt ?? d.createdAt).toISOString(),
       href: `/patient/documents/${d.id}`,
       pdfHref: `/api/patient/clinical-documents/${d.id}/pdf`,
+    })),
+    ...patientDocuments.map((d): CaseFileEntry => ({
+      id: d.id,
+      kind: "document",
+      title: d.title,
+      folder: d.category === "LAB_REPORT" ? "laboratory" : "radiology",
+      statusLabel: "Clinician verified",
+      statusTone: "final",
+      department: d.issuingFacility ?? undefined,
+      date: (d.verifiedAt ?? d.issuedOn ?? d.createdAt).toISOString(),
+      href: d.category === "LAB_REPORT" ? "/patient/results" : "/patient/diagnostics",
+      pdfHref: `/api/patient/documents/${d.id}?download=1`,
     })),
     ...labResults.map((r): CaseFileEntry => ({
       id: r.id,
