@@ -11,7 +11,7 @@ export const PRIVACY_COMMON: PolicySection[] = [
     id: "who-we-are",
     heading: "1. Who we are",
     paragraphs: [
-      `${LEGAL_META.platformName} ("we", "us") is the telemedicine platform described in these policies, operated by ${LEGAL_META.operatorName}, with its registered office at ${LEGAL_META.operatorAddress} (RC ${LEGAL_META.operatorRc}). The operator's registered details are placeholders until confirmed and inserted.`,
+      `${LEGAL_META.platformName} ("we", "us") is the healthcare technology platform described in these policies, operated by ${LEGAL_META.operatorName}, with its registered office at ${LEGAL_META.operatorAddress} (RC ${LEGAL_META.operatorRc}). The operator's registered details are placeholders until confirmed and inserted.`,
       "Our role depends on what is being processed. For platform account and operational data — your login, bookings, payments and notifications — we are the data controller. For clinical records created in the course of care, the treating provider (or their facility) controls that clinical content and we process it on their behalf, which makes us a data processor for it.",
       `Privacy questions, data requests and complaints: ${LEGAL_META.contactEmail}. You can also complain to the Nigeria Data Protection Commission (NDPC), the national supervisory authority for the Nigeria Data Protection Act 2023.`,
       "This policy explains what data we collect, why, how it is shared and secured, how long we keep it, and your rights. It is written in plain language; it is not legal advice.",
