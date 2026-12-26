@@ -18,10 +18,10 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
   const address = [facility.addressLine, facility.city, facility.state].filter(Boolean).join(", ");
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 md:px-0">
-      <Card className="beeline-card">
-        <CardContent className="space-y-2 p-5">
-          <h1 className="text-xl font-bold">{facility.name}</h1>
+    <div className="mx-auto w-full max-w-6xl space-y-5">
+      <Card className="beeline-card rounded-xl border-border/80 shadow-none">
+        <CardContent className="space-y-2 p-4">
+          <h1 className="text-xl font-semibold tracking-tight">{facility.name}</h1>
           {facility.about && <p className="text-sm text-muted-foreground">{facility.about}</p>}
           {address && (
             <p className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -37,9 +37,9 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
       </Card>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Services and prices</h2>
+        <h2 className="text-base font-semibold">Services and prices</h2>
         {facility.services.map((s) => (
-          <Card key={s.id} className="beeline-card">
+          <Card key={s.id} className="beeline-card rounded-xl border-border/80 shadow-none">
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">

@@ -53,9 +53,10 @@ describe("redesigned homepage rendering", () => {
 
   it("renders the hero, final CTA and a footer with every column", () => {
     const hero = renderToString(<Hero />);
-    expect(hero).toContain("See a doctor online, wherever you are.");
-    expect(hero).toContain("Book a consultation");
-    expect(hero).toContain("How it works");
+    expect(hero).toContain("Find care. Book visits. Manage health.");
+    expect(hero).toContain("Find care");
+    expect(hero).toContain("Explore services");
+    expect(hero).not.toContain("Electronic case file");
     const cta = renderToString(<FinalCta />);
     expect(cta).toContain("Create account");
     const footer = renderToString(<SiteFooter />);
@@ -68,13 +69,13 @@ describe("redesigned homepage rendering", () => {
   });
 });
 
-describe("telemedicine-first homepage", () => {
-  it("leads with telemedicine and lists four facility solutions as coming soon", () => {
+describe("care-discovery homepage", () => {
+  it("leads with care discovery and keeps facility availability labels", () => {
     const html = renderToString(
       <ImedicsHomepage topDoctors={[]} topFacilities={[]} />,
     );
-    expect(html).toContain("See a doctor online, wherever you are.");
-    expect(html).toContain("Book a consultation");
+    expect(html).toContain("Find care. Book visits. Manage health.");
+    expect(html).toContain("Find care");
     expect(html).toContain("Facility solutions in development");
     for (const name of ["Hospital", "Laboratory", "Diagnostic Centre", "Pharmacy"]) {
       expect(html).toContain(`data-testid="coming-soon-${name.toLowerCase().replaceAll(" ", "-")}"`);

@@ -19,6 +19,10 @@ describe("application shell", () => {
     expect(source).toContain('pathname === "/" && !signedIn');
     expect(source).toContain('pathname === "/workspace"');
   });
+  it("uses the shared desktop workspace sidebar on doctor routes", () => {
+    expect(source).toContain("me && sidebarRole && items.length > 0");
+    expect(source).not.toContain('!pathname.startsWith("/doctor/")');
+  });
   it("only links anonymous visitors to routes that exist and are public", () => {
     for (const href of ["/about", "/pricing", "/help", "/contact"]) expect(source).toContain(`href: "${href}"`);
     expect(source).not.toContain('"/services"');

@@ -19,13 +19,13 @@ export async function PublicFacilityDirectory({ directory, typeLabel, pluralLabe
   const facilities = await listPublicFacilities({ directory, q });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 pb-12 md:px-0">
-      <header className="space-y-3 pt-8">
+    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-12 sm:px-6">
+      <header className="space-y-3 pt-5">
         <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
           ← Back to Medic1905
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Find a {typeLabel.toLowerCase()}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Find a {typeLabel.toLowerCase()}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Verified {pluralLabel.toLowerCase()} on Medic1905 — services, transparent prices and online booking.
           </p>
@@ -54,7 +54,7 @@ export async function PublicFacilityDirectory({ directory, typeLabel, pluralLabe
       <div className="grid gap-3">
         {facilities.map((f) => (
           <Link key={f.id} href={`/${directory}/${f.slug}`} className="block">
-            <Card className="beeline-card h-full transition-colors hover:bg-muted/50">
+            <Card className="beeline-card h-full rounded-xl border-border/80 shadow-none transition-colors hover:bg-muted/50">
               <CardContent className="flex items-start gap-3 p-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-foreground/10 text-sm font-bold">
                   {initials(f.laboratoryName ?? "F")}

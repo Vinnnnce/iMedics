@@ -66,8 +66,10 @@ export default async function DoctorClinicalWorkspacePage({
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
-      <WorkspaceHeader title="Clinical consultation workspace">Patient context, live messaging and clinical records.</WorkspaceHeader>
+    <div className="w-full space-y-4">
+      <WorkspaceHeader title="Patient consultation">
+        {patient.firstName} {patient.lastName} · Case {patient.caseNumber}
+      </WorkspaceHeader>
 
       <ClinicalWorkspace
         patient={{

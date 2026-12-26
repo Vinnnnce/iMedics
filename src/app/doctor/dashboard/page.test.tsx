@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/lib/prisma", () => ({ prisma: { ...mocks.prisma, patientAssignment: { ...mocks.prisma.patientAssignment, findMany: mocks.assignments } } }));
 vi.mock("@/lib/guards", () => ({
-  requirePageRole: vi.fn().mockResolvedValue({ id: "user-1", avatarUrl: null }),
+  requirePageRole: vi.fn().mockResolvedValue({ id: "user-1", name: "Dr Patel", avatarUrl: null }),
   getDoctorProfile: vi.fn().mockResolvedValue({ id: "doctor-1", ratingAvg: 0, ratingCount: 0 }),
 }));
 vi.mock("@/lib/data/ai-review", () => ({ countPendingReview: vi.fn().mockResolvedValue(0) }));
@@ -31,13 +31,20 @@ vi.mock("@/components/shared/suggestions-card", () => ({ SuggestionsCard: () => 
 
 import DoctorDashboardPage from "./page";
 
-it("shows the doctor's active patients before the dashboard statistics", async () => {
+it("renders the reference-style overview and keeps secondary practice details available", async () => {
   const html = renderToStaticMarkup(await DoctorDashboardPage());
   expect(mocks.assignments).toHaveBeenCalledWith(expect.objectContaining({
     where: { doctorId: "doctor-1", status: "ACTIVE", patient: { deletedAt: null } },
     take: 5,
   }));
+  expect(mocks.prisma.labResult.findMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ status: "PENDING" }),
+  }));
   expect(html).toContain("Doctor workspace");
+  expect(html).toContain("Good morning, Dr Patel");
+  expect(html).toContain("Clinical tasks");
+  expect(html).toContain("Results to review");
+  expect(html).toContain("More workspace details");
   expect(html).toContain('href="/doctor/schedule"');
   expect(html).toContain("Sample Patient");
   expect(html).toContain('href="/patients/p1"');

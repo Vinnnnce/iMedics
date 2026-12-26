@@ -103,10 +103,10 @@ export function PatientConsents() {
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-5">
+    <Card className="rounded-xl border-border/80 shadow-none">
+      <CardContent className="space-y-4 p-4">
         <div>
-          <h2 className="text-lg font-semibold">Consent records</h2>
+          <h2 className="text-base font-semibold">Consent records</h2>
           <p className="mt-1 text-sm text-muted-foreground">Capture and withdraw consent for treatment, disclosure, record release, or media release.</p>
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

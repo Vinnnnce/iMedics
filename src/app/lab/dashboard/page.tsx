@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   AlertCircle, BedDouble, Bell, Activity, Users,
-  Wallet, ClipboardList, Settings, Award, TrendingUp, CheckCircle2,
+  Wallet, ClipboardList, Settings, Award, TrendingUp, CheckCircle2, type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,12 +10,12 @@ import { prisma } from "@/lib/prisma";
 import { requireFacilityPortalPage } from "@/lib/guards";
 import type { FacilityStaffStatus, AccountType } from "@prisma/client";
 import { clinicInstant, clinicToday } from "@/lib/clinic-time";
-import { resolveFacilityForPortalUser } from "@/lib/facility-auth";
+import { resolveFacilityForPortalUser, resolveFacilityPermissions } from "@/lib/facility-auth";
 import { ProfileCompletenessCard } from "@/components/shared/profile-completeness-card";
 import { facilityCompleteness } from "@/lib/profile-completeness";
-import { FacilityHeader } from "@/components/facility/facility-header";
 import { SuggestionsCard } from "@/components/shared/suggestions-card";
 import { facilitySuggestions } from "@/lib/suggestions";
+import { OperationsOverview } from "@/components/facility/operations-overview";
 
 /** Credentials expiring within 90 days (or already expired) for the facility. */
 async function credentialAlertCount(facilityId: string): Promise<number> {
@@ -99,6 +99,22 @@ async function departmentActivity(facilityId: string) {
     .slice(0, 5);
 }
 
+function MetricCard({ label, value, icon: Icon }: { label: string; value: number; icon: LucideIcon }) {
+  return (
+    <Card className="beeline-card rounded-xl border-border/80 shadow-none">
+      <CardContent className="flex items-center justify-between gap-4 p-4">
+        <div>
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+        </div>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        </span>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default async function FacilityDashboardPage() {
   const user = await requireFacilityPortalPage();
   const profile = await resolveFacilityForPortalUser(user);
@@ -107,14 +123,16 @@ export default async function FacilityDashboardPage() {
   const today = clinicToday();
   const kind = await facilityKindOf(profile);
   const facilityId = profile.id;
+  const { permissions } = await resolveFacilityPermissions(user, facilityId);
+  const operationsKind = kind === "HOSPITAL" || kind === "LABORATORY" || kind === "DIAGNOSTIC_CENTRE" || kind === "PHARMACY" ? kind : null;
 
   const [
     newOrders, inProgress, submittedToday, referralInbox, credentialAlerts, activeServices,
     totalPatients, newPatients, staffData, outstanding, departments,
     inpatients, criticalAlerts, recentDischarges, openEncounters,
   ] = await Promise.all([
-    prisma.labOrder.count({ where: { OR: [{ performingFacilityId: facilityId, status: "ORDERED" }, { performingFacilityId: null, status: "ORDERED" }] } }),
-    prisma.labOrder.count({ where: { OR: [{ performingFacilityId: facilityId, status: "IN_PROGRESS" }, { performingFacilityId: null, status: "IN_PROGRESS" }] } }),
+    kind === "LABORATORY" && permissions.includes("PROCESS_ORDERS") ? prisma.labOrder.count({ where: { OR: [{ performingFacilityId: facilityId, status: "ORDERED" }, { performingFacilityId: null, status: "ORDERED" }] } }) : Promise.resolve(0),
+    kind === "LABORATORY" && permissions.includes("PROCESS_ORDERS") ? prisma.labOrder.count({ where: { performingFacilityId: facilityId, status: "IN_PROGRESS" } }) : Promise.resolve(0),
     prisma.labResult.count({ where: { uploadedById: user.id, createdAt: { gte: clinicInstant(today, 0), lt: clinicInstant(today, 24 * 60) } } }),
     prisma.facilityReferral.count({ where: { facilityId: profile.id, status: "PENDING" } }),
     credentialAlertCount(profile.id),
@@ -147,6 +165,28 @@ export default async function FacilityDashboardPage() {
     activeServices,
   });
 
+  const operationsMetrics = [
+    { label: "New orders", value: newOrders, icon: ClipboardList },
+    { label: "In progress", value: inProgress, icon: Activity },
+    { label: "Submitted today", value: submittedToday, icon: CheckCircle2 },
+    { label: "Active services", value: activeServices, icon: TrendingUp },
+    { label: "Pending payments", value: outstanding.count, icon: Wallet },
+  ];
+  const organizationMetrics = [
+    { label: "Total patients", value: totalPatients, icon: Users },
+    { label: "New patients · 30 days", value: newPatients, icon: Users },
+    { label: "Total staff", value: staffData.total, icon: Users },
+    { label: "Doctors", value: staffData.doctors, icon: Users },
+    { label: "Nurses", value: staffData.nurses, icon: Users },
+    { label: "Suspended staff", value: staffData.suspended, icon: AlertCircle },
+  ];
+  const hospitalMetrics = [
+    { label: "Current inpatients", value: inpatients, icon: BedDouble },
+    { label: "Critical alerts", value: criticalAlerts, icon: Bell },
+    { label: "Recent discharges", value: recentDischarges, icon: CheckCircle2 },
+    { label: "Open encounters", value: openEncounters, icon: Activity },
+  ];
+
   // Critical alerts
   const criticalItems = [];
   if (credentialAlerts > 0) criticalItems.push({ type: "credential", count: credentialAlerts, label: "Staff credentials expiring" });
@@ -156,20 +196,13 @@ export default async function FacilityDashboardPage() {
 
   return (
     <>
-      <FacilityHeader
-        facilityName={profile.laboratoryName || "Facility"}
-        facilityType={kind || "Healthcare Facility"}
-        totalStaff={staffData.total}
-        activeServices={activeServices}
-        verificationStatus={profile.verificationStatus}
-      />
-      <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:py-8">
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:py-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
-            <h1 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{profile.laboratoryName || "Facility"}</h1>
-            <p className="text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground">Facility workspace <span aria-hidden="true">/</span> Overview</p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight">{profile.laboratoryName || "Facility overview"}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
               {kind === "HOSPITAL" ? "Hospital Operations" : kind === "LABORATORY" ? "Laboratory Management" : kind === "DIAGNOSTIC_CENTRE" ? "Diagnostic Center" : kind === "PHARMACY" ? "Pharmacy Management" : "Facility Management"}
             </p>
           </div>
@@ -190,14 +223,18 @@ export default async function FacilityDashboardPage() {
           </div>
         </div>
 
-        <ProfileCompletenessCard completeness={completeness} title="Complete your public profile" />
+        {operationsKind && <OperationsOverview facilityId={facilityId} kind={operationsKind} permissions={permissions} />}
 
-        {/* Account-specific suggestions */}
-        <SuggestionsCard items={suggestionItems} />
+        <details className="space-y-5">
+          <summary className="cursor-pointer text-sm font-semibold">More facility details</summary>
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <ProfileCompletenessCard completeness={completeness} title="Complete your public profile" />
+          <SuggestionsCard items={suggestionItems} />
+        </div>
 
         {/* Critical Alerts */}
         {criticalItems.length > 0 && (
-          <Card className="border-destructive/30 bg-destructive/5">
+          <Card className="rounded-xl border-destructive/30 bg-destructive/5 shadow-none">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
@@ -217,133 +254,18 @@ export default async function FacilityDashboardPage() {
         )}
 
         {/* Primary Operations KPIs */}
-        <div>
-          <h2 className="text-lg font-semibold mb-3">Operations at a Glance</h2>
-          <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 lg:grid-cols-5">
-            {/* New Orders */}
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">New Orders</p>
-                    <p className="text-2xl font-bold">{newOrders}</p>
-                  </div>
-                  <ClipboardList className="h-8 w-8 text-blue-500 opacity-50" />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* In Progress */}
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">In Progress</p>
-                    <p className="text-2xl font-bold">{inProgress}</p>
-                  </div>
-                  <Activity className="h-8 w-8 text-yellow-500 opacity-50" />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Submitted Today */}
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Submitted Today</p>
-                    <p className="text-2xl font-bold">{submittedToday}</p>
-                  </div>
-                  <CheckCircle2 className="h-8 w-8 text-green-500 opacity-50" />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Active Services */}
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Active Services</p>
-                    <p className="text-2xl font-bold">{activeServices}</p>
-                  </div>
-                  <TrendingUp className="h-8 w-8 text-purple-500 opacity-50" />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Outstanding Payments */}
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Pending Payments</p>
-                    <p className="text-2xl font-bold">{outstanding.count}</p>
-                  </div>
-                  <Wallet className="h-8 w-8 text-orange-500 opacity-50" />
-                </div>
-              </CardContent>
-            </Card>
+        {kind === "LABORATORY" && permissions.includes("PROCESS_ORDERS") && <div>
+          <h2 className="mb-3 text-base font-semibold">Operations at a glance</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {operationsMetrics.map((metric) => <MetricCard key={metric.label} {...metric} />)}
           </div>
-        </div>
+        </div>}
 
         {/* Organization Overview */}
         <div>
-          <h2 className="text-lg font-semibold mb-3">Organization Overview</h2>
-          <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Patients</p>
-                  <p className="text-2xl font-bold">{totalPatients}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">New (30 days)</p>
-                  <p className="text-2xl font-bold">{newPatients}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Staff</p>
-                  <p className="text-2xl font-bold">{staffData.total}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Doctors</p>
-                  <p className="text-2xl font-bold">{staffData.doctors}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Nurses</p>
-                  <p className="text-2xl font-bold">{staffData.nurses}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="beeline-card">
-              <CardContent className="p-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Suspended</p>
-                  <p className="text-2xl font-bold text-orange-600">{staffData.suspended}</p>
-                </div>
-              </CardContent>
-            </Card>
+          <h2 className="mb-3 text-base font-semibold">Organization overview</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            {organizationMetrics.map((metric) => <MetricCard key={metric.label} {...metric} />)}
           </div>
         </div>
 
@@ -351,79 +273,33 @@ export default async function FacilityDashboardPage() {
         {kind === "HOSPITAL" && (
           <>
             <div>
-              <h2 className="text-lg font-semibold mb-3">Hospital Operations</h2>
-              <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 xl:grid-cols-4">
-                <Card className="beeline-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Current Inpatients</p>
-                        <p className="text-2xl font-bold">{inpatients}</p>
-                      </div>
-                      <BedDouble className="h-8 w-8 text-blue-500 opacity-50" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="beeline-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Critical Alerts</p>
-                        <p className="text-2xl font-bold">{criticalAlerts}</p>
-                      </div>
-                      <Bell className="h-8 w-8 text-red-500 opacity-50" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="beeline-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Recent Discharges</p>
-                        <p className="text-2xl font-bold">{recentDischarges}</p>
-                      </div>
-                      <CheckCircle2 className="h-8 w-8 text-green-500 opacity-50" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="beeline-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Open Encounters</p>
-                        <p className="text-2xl font-bold">{openEncounters}</p>
-                      </div>
-                      <Activity className="h-8 w-8 text-purple-500 opacity-50" />
-                    </div>
-                  </CardContent>
-                </Card>
+              <h2 className="mb-3 text-base font-semibold">Hospital operations</h2>
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                {hospitalMetrics.map((metric) => <MetricCard key={metric.label} {...metric} />)}
               </div>
             </div>
 
             {/* Department Activity */}
-              <Card className="beeline-card">
-                <CardHeader>
-                  <CardTitle className="text-lg">Department Activity (Last 7 Days)</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {departments.length === 0 && <p className="text-sm text-muted-foreground">No department activity in the last 7 days.</p>}
-                  {departments.map((d) => (
-                    <div key={d.name} className="flex items-center justify-between p-2 border-b last:border-0">
-                      <p className="font-medium">{d.name}</p>
-                      <Badge variant="outline">{d.count} encounters</Badge>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
+            <Card className="beeline-card rounded-xl border-border/80 shadow-none">
+              <CardHeader>
+                <CardTitle className="text-base">Department activity · last 7 days</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {departments.length === 0 && <p className="text-sm text-muted-foreground">No department activity in the last 7 days.</p>}
+                {departments.map((d) => (
+                  <div key={d.name} className="flex items-center justify-between border-b p-2 last:border-0">
+                    <p className="font-medium">{d.name}</p>
+                    <Badge variant="outline">{d.count} encounters</Badge>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
           </>
         )}
 
         {/* Quick Access Links */}
         <div>
-          <h2 className="text-lg font-semibold mb-3">Quick Access</h2>
+          <h2 className="mb-3 text-base font-semibold">Quick access</h2>
           <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:grid-cols-4">
             <Link href="/lab/staff-management" className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
                 <Users className="h-4 w-4 mr-2" />
@@ -443,6 +319,7 @@ export default async function FacilityDashboardPage() {
             </Link>
           </div>
         </div>
+        </details>
       </div>
     </>
   );

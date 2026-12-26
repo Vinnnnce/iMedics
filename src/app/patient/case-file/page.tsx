@@ -69,19 +69,19 @@ export default async function PatientCaseFilePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-xl font-semibold tracking-tight">
           {patient.firstName} {patient.lastName}
         </h1>
-        <p className="mt-2 text-muted-foreground">Your health record and released documents</p>
+        <p className="mt-1 text-sm text-muted-foreground">Your health record and released documents</p>
       </div>
 
       <nav aria-label="More health information" className="space-y-3">
-        <h2 className="text-xl font-semibold">Explore your health</h2>
+        <h2 className="text-base font-semibold">Explore your health</h2>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {PATIENT_HEALTH_LINKS.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 w-full justify-start rounded-2xl whitespace-normal")}>
+            <Link key={href} href={href} className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 w-full justify-start rounded-lg whitespace-normal")}>
               <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
             </Link>
@@ -89,9 +89,9 @@ export default async function PatientCaseFilePage() {
         </div>
       </nav>
 
-      <Card className="rounded-3xl border-border/80 shadow-none">
+      <Card className="rounded-xl border-border/80 shadow-none">
         <CardHeader>
-          <CardTitle className="text-lg">Personal details</CardTitle>
+          <CardTitle className="text-base">Personal details</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
           {details.map(([label, value]) => (
@@ -103,9 +103,9 @@ export default async function PatientCaseFilePage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-3xl border-border/80 shadow-none">
+      <Card className="rounded-xl border-border/80 shadow-none">
         <CardHeader>
-          <CardTitle className="text-lg">Health summary</CardTitle>
+          <CardTitle className="text-base">Health summary</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div>
@@ -119,9 +119,9 @@ export default async function PatientCaseFilePage() {
         </CardContent>
       </Card>
 
-      <Card className="rounded-3xl border-border/80 shadow-none">
+      <Card className="rounded-xl border-border/80 shadow-none">
         <CardHeader>
-          <CardTitle className="text-lg">Your care team</CardTitle>
+          <CardTitle className="text-base">Your care team</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {careTeam.length === 0 && <p className="text-muted-foreground">No doctors yet. Book an appointment to get started.</p>}

@@ -41,15 +41,16 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
   const current = { q, specialty, rating: minRating, fee: maxFee, sort: sort === "rating" ? undefined : sort };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
-      <div>
-        <h1 className="text-2xl font-bold">Find Doctors</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
+      <header className="space-y-1">
+        <p className="text-xs text-muted-foreground">Directory <span aria-hidden="true">/</span> Doctors</p>
+        <h1 className="text-xl font-semibold tracking-tight">Find doctors</h1>
+        <p className="text-sm text-muted-foreground">
           Verified doctors accepting new patients
         </p>
-      </div>
+      </header>
 
-      <form className="space-y-2" action="/doctors" aria-label="Search and filter doctors">
+      <form className="space-y-3 rounded-xl border border-border/80 bg-card p-4" action="/doctors" aria-label="Search and filter doctors">
         <div className="flex gap-2">
           <input
             name="q"
@@ -101,7 +102,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
       <div className="space-y-3">
         {doctors.map((d) => (
           <Link key={d.id} href={`/doctors/${d.id}`}>
-            <Card className="beeline-card transition-colors hover:bg-muted/50">
+            <Card className="beeline-card rounded-xl border-border/80 shadow-none transition-colors hover:bg-muted/50">
               <CardContent className="flex items-start gap-3 p-4">
                 {d.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

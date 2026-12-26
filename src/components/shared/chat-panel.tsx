@@ -38,6 +38,7 @@ interface Props {
   contacts: ChatContact[];
   /** Which id the server expects when starting a conversation. */
   startKey: "patientId" | "doctorId";
+  layout?: "split" | "stacked";
 }
 
 const POLL_MS = 5000;
@@ -96,7 +97,7 @@ function ImageMessage({ conversationId, messageId }: { conversationId: string; m
 }
 
 /** Text chat between a doctor and a patient in their care. Polls for new messages. */
-export function ChatPanel({ contacts, startKey }: Props) {
+export function ChatPanel({ contacts, startKey, layout = "split" }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -272,7 +273,7 @@ export function ChatPanel({ contacts, startKey }: Props) {
   const startable = contacts.filter((c) => !conversations.some((conv) => (startKey === "patientId" ? conv.patientId : conv.doctorId) === c.id));
 
   return (
-    <div className="grid gap-4 md:grid-cols-[260px_1fr]">
+    <div className={`grid gap-4 ${layout === "stacked" ? "grid-cols-1" : "md:grid-cols-[260px_minmax(0,1fr)]"}`}>
       <div className="space-y-2">
         {conversations.map((c) => (
           <button

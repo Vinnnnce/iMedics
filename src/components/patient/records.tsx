@@ -196,21 +196,22 @@ export function PatientRecords() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="w-full space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Medical records</h1>
-          <p className="mt-2 text-muted-foreground">
+          <p className="text-xs text-muted-foreground">Patient workspace <span aria-hidden="true">/</span> Medical records</p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">Medical records</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Your reports live in secure private storage. Sharing is granted and revoked by you alone.
           </p>
         </div>
-        <Button className="rounded-full" onClick={() => setShowUpload((s) => !s)} data-testid="button-upload-toggle">
+        <Button className="rounded-lg" onClick={() => setShowUpload((s) => !s)} data-testid="button-upload-toggle">
           <Upload className="h-4 w-4" aria-hidden="true" /> {showUpload ? "Close" : "Upload a document"}
         </Button>
       </div>
 
       {showUpload && (
-        <Card className="rounded-3xl border-border/80 shadow-none">
+        <Card className="rounded-xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <div className="space-y-1">
               <Label htmlFor="doc-file">File (PDF, JPEG, PNG or WebP, up to 20 MB)</Label>
@@ -249,20 +250,20 @@ export function PatientRecords() {
 
       {loading && <p role="status" className="text-sm text-muted-foreground">Loading your documents…</p>}
       {!loading && loadError && (
-        <div role="alert" className="space-y-3 rounded-3xl border border-border p-6 text-sm">
+        <div role="alert" className="space-y-3 rounded-xl border border-border p-5 text-sm">
           <p>Could not load your documents.</p>
-          <Button variant="outline" className="rounded-full" onClick={() => void load()}>Try again</Button>
+          <Button variant="outline" className="rounded-lg" onClick={() => void load()}>Try again</Button>
         </div>
       )}
       {!loading && !loadError && filtered.length === 0 && (
-        <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
           {query || category !== "ALL" ? "No documents match your search or filter." : "No documents yet. Upload lab reports, prescriptions, discharge summaries and other medical documents."}
         </p>
       )}
 
       {!loadError && <div className="space-y-3">
         {filtered.map((doc) => (
-          <Card key={doc.id} className="rounded-3xl border-border/80 shadow-none">
+          <Card key={doc.id} className="rounded-xl border-border/80 shadow-none">
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap items-start gap-3">
                 <FileText className="mt-1 h-5 w-5 text-muted-foreground" aria-hidden="true" />
@@ -315,7 +316,7 @@ export function PatientRecords() {
       </div>}
 
       {shareTarget && (
-        <Card className="rounded-3xl border-border/80 shadow-none">
+        <Card className="rounded-xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <p className="font-medium">Share “{shareTarget.title}”</p>
 

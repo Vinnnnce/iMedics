@@ -42,11 +42,11 @@ export default async function PatientAppointmentsPage() {
   const past = appointments.filter((a) => !isUpcoming(a));
 
   const row = (a: (typeof appointments)[number], cancellable: boolean) => (
-    <Card key={a.id} className="rounded-3xl border-border/80 shadow-none">
-      <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+    <Card key={a.id} className="rounded-xl border-border/80 shadow-none">
+      <CardContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-muted">
-            <Calendar className="h-6 w-6" aria-hidden="true" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <Calendar className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +70,7 @@ export default async function PatientAppointmentsPage() {
         {cancellable && (
           <div className="flex flex-col items-start gap-2 sm:items-end">
             {a.payment && isPayable(a.payment) && (
-              <Link href={`/payments/${a.payment.id}`} className={buttonVariants({ size: "sm", className: "rounded-full" })}>Pay now</Link>
+              <Link href={`/payments/${a.payment.id}`} className={buttonVariants({ size: "sm", className: "rounded-lg" })}>Pay now</Link>
             )}
             <div className="flex flex-wrap items-start gap-2 sm:justify-end">
               <ReschedulePanel appointmentId={a.id} doctorId={a.doctor.id} today={clinicToday()} />
@@ -83,24 +83,25 @@ export default async function PatientAppointmentsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+    <div className="mx-auto w-full max-w-7xl space-y-5">
+      <header className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">My Appointments</h1>
-          <p className="mt-2 text-muted-foreground">Your bookings and past visits</p>
+          <p className="text-xs text-muted-foreground">Patient workspace <span aria-hidden="true">/</span> Appointments</p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">My appointments</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Your bookings and past visits</p>
         </div>
-        <Link href="/doctors" className={buttonVariants({ className: "h-12 rounded-full px-6" })}>Book an appointment</Link>
-      </div>
+        <Link href="/doctors" className={buttonVariants({ className: "h-10 rounded-lg px-4" })}>Book an appointment</Link>
+      </header>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Upcoming ({upcoming.length})</h2>
-        {upcoming.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No upcoming appointments.</p>}
+        <h2 className="text-base font-semibold">Upcoming ({upcoming.length})</h2>
+        {upcoming.length === 0 && <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">No upcoming appointments.</p>}
         {upcoming.map((a) => row(a, true))}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Past ({past.length})</h2>
-        {past.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">Nothing here yet.</p>}
+        <h2 className="text-base font-semibold">Past ({past.length})</h2>
+        {past.length === 0 && <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Nothing here yet.</p>}
         {past.map((a) => row(a, false))}
       </section>
     </div>

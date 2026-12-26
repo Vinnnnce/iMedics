@@ -24,17 +24,6 @@ const PUBLIC_LINKS = [
   { href: "/contact", label: "Contact Us" },
 ] as const;
 
-const PATIENT_HEALTH_PATHS = [
-  "/patient/case-file",
-  "/patient/cases",
-  "/patient/history",
-  "/patient/results",
-  "/patient/prescriptions",
-  "/patient/case-reports",
-  "/patient/documents",
-  "/patient/records",
-];
-
 /** Pages that render their own complete shell (header, navigation). */
 function hasOwnShell(pathname: string, signedIn: boolean): boolean {
   if (pathname === "/" && !signedIn) return true; // the public homepage has its own header
@@ -42,9 +31,6 @@ function hasOwnShell(pathname: string, signedIn: boolean): boolean {
 }
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/patient/case-file") {
-    return PATIENT_HEALTH_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-  }
   const path = href.split("?")[0].split("#")[0];
   if (!path || path === "/") return pathname === "/";
   return pathname === path || pathname.startsWith(`${path}/`);
@@ -84,7 +70,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
   const prefetchFor = (href: string) => (me || isPublicPageHref(href) ? undefined : false);
 
   const linkClass = (active: boolean) =>
-    `rounded-xl px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
+    `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -179,13 +165,13 @@ export function Navbar({ children }: { children?: ReactNode }) {
         )}
       </header>
 
-      <div className={me && sidebarRole && items.length > 0 && !pathname.startsWith("/doctor/") ? "mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6" : "flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6"}>
-        {me && sidebarRole && items.length > 0 && !pathname.startsWith("/doctor/") && (
-          <aside className="hidden w-60 shrink-0 lg:block">
+      <div className={me && sidebarRole && items.length > 0 ? "mx-auto flex w-full max-w-7xl flex-1 gap-5 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:pb-6" : "flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6"}>
+        {me && sidebarRole && items.length > 0 && (
+          <aside className="hidden w-52 shrink-0 lg:block">
             <div className="sticky top-20 flex max-h-[calc(100dvh-6rem)] flex-col gap-3 overflow-y-auto">
               <nav
                 aria-label={`${staffOnly ? "Staff" : ROLE_POLICY[me.role].label} navigation`}
-                className="rounded-2xl border border-border bg-card p-2"
+                className="rounded-xl border-0 bg-transparent p-0"
               >
                 <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {staffOnly ? "Staff" : ROLE_POLICY[me.role].label} workspace

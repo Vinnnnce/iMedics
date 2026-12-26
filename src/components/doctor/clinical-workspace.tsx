@@ -45,27 +45,34 @@ type Props = {
 
 function SummaryPanel({ patient }: { patient: WorkspacePatient }) {
   return (
-    <Card className="beeline-card h-full">
-      <CardHeader>
-        <CardTitle className="text-lg">Patient information</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4 text-sm">
-        <div>
-          <p className="font-semibold">{patient.name}</p>
-          <p className="text-xs text-muted-foreground">
-            Case {patient.caseNumber} · Age {patient.age} · {patient.gender}
-          </p>
-        </div>
-
-        <WorkspaceSummary label="Allergies" values={patient.allergies} fallback="No known allergies recorded" />
-        <WorkspaceSummary label="Medical conditions" values={patient.conditions} fallback="None recorded" />
-        <WorkspaceSummary label="Current medications" values={patient.medications} fallback="None recorded" />
-
-        <Button asChild variant="outline" className="w-full rounded-lg">
-          <Link href={`/patients/${patient.id}/case-file`}>Open full case file</Link>
-        </Button>
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <Card className="beeline-card rounded-xl">
+        <CardHeader className="border-b px-4 py-3">
+          <CardTitle className="text-base">Patient history</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 p-4 text-sm">
+          <div>
+            <p className="font-semibold">{patient.name}</p>
+            <p className="text-xs text-muted-foreground">
+              Case {patient.caseNumber} · Age {patient.age} · {patient.gender}
+            </p>
+          </div>
+          <WorkspaceSummary label="Allergies" values={patient.allergies} fallback="No known allergies recorded" />
+          <WorkspaceSummary label="Medical conditions" values={patient.conditions} fallback="None recorded" />
+          <Button asChild variant="outline" className="w-full rounded-lg">
+            <Link href={`/patients/${patient.id}/case-file`}>Open full case file</Link>
+          </Button>
+        </CardContent>
+      </Card>
+      <Card className="beeline-card rounded-xl">
+        <CardHeader className="border-b px-4 py-3">
+          <CardTitle className="text-base">Medications</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 text-sm">
+          <WorkspaceSummary label="Current medications" values={patient.medications} fallback="None recorded" />
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
@@ -380,15 +387,14 @@ function SessionControls({ patientId, appointmentId }: { patientId: string; appo
 function DocumentationPanel({
   patient,
   consultations,
-  labResults,
   appointmentId,
-}: Pick<Props, "patient" | "consultations" | "labResults" | "appointmentId">) {
+}: Pick<Props, "patient" | "consultations" | "appointmentId">) {
   return (
-    <Card className="beeline-card h-full">
-      <CardHeader>
-        <CardTitle className="text-lg">Clinical documentation</CardTitle>
+    <Card className="beeline-card h-full rounded-xl">
+      <CardHeader className="border-b px-4 py-3">
+        <CardTitle className="text-base">Visit notes</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4 text-sm">
+      <CardContent className="space-y-4 p-4 text-sm">
         <SessionControls patientId={patient.id} appointmentId={appointmentId} />
         <div className="grid grid-cols-2 gap-2">
           <Link href={`/doctor/consultations?patientId=${patient.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg" })}>
@@ -415,21 +421,28 @@ function DocumentationPanel({
           )}
         </div>
 
-        <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Recent laboratory results</p>
-          {labResults.length === 0 ? (
-            <p className="text-muted-foreground">No laboratory results recorded.</p>
-          ) : (
-            <div className="space-y-2">
-              {labResults.map((item) => (
-                <div key={item.id} className="rounded-lg border p-2">
-                  <p className="font-medium">{item.title}</p>
-                  <p className="text-xs text-muted-foreground">{item.status} · {item.date}</p>
-                </div>
-              ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LaboratoryResultsPanel({ results }: { results: WorkspaceResult[] }) {
+  return (
+    <Card className="beeline-card rounded-xl border-border/80 shadow-none">
+      <CardHeader className="border-b px-4 py-3">
+        <CardTitle className="text-base">Recent lab results</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 p-4 text-sm">
+        {results.length === 0 ? (
+          <p className="text-muted-foreground">No laboratory results recorded.</p>
+        ) : (
+          results.map((item) => (
+            <div key={item.id} className="rounded-lg border p-2">
+              <p className="font-medium">{item.title}</p>
+              <p className="text-xs text-muted-foreground">{item.status} · {item.date}</p>
             </div>
-          )}
-        </div>
+          ))
+        )}
       </CardContent>
     </Card>
   );
@@ -444,23 +457,26 @@ export function ClinicalWorkspace({
 }: Props) {
   const patientPanel = <SummaryPanel patient={patient} />;
   const chatPanel = (
-    <Card className="beeline-card h-full">
-      <CardHeader>
-        <CardTitle className="text-lg">Consultation</CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        {appointmentId && (
-          <p className="px-4 pb-3 text-xs text-muted-foreground">Linked appointment: {appointmentId}</p>
-        )}
-        <ChatPanel startKey="patientId" contacts={contacts} />
-      </CardContent>
-    </Card>
+    <div className="min-w-0 space-y-4">
+      <Card className="beeline-card rounded-xl">
+        <CardHeader className="border-b px-4 py-3">
+          <CardTitle className="text-base">Consultation messages</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <p className="px-4 pt-3 text-xs text-muted-foreground">Secure messaging is available. Video consultations are not available yet.</p>
+          {appointmentId && (
+            <p className="px-4 pb-3 text-xs text-muted-foreground">Linked appointment: {appointmentId}</p>
+          )}
+          <ChatPanel startKey="patientId" contacts={contacts} layout="stacked" />
+        </CardContent>
+      </Card>
+      <LaboratoryResultsPanel results={labResults} />
+    </div>
   );
   const documentationPanel = (
     <DocumentationPanel
       patient={patient}
       consultations={consultations}
-      labResults={labResults}
       appointmentId={appointmentId}
     />
   );
@@ -468,22 +484,22 @@ export function ClinicalWorkspace({
   return (
     <>
       <div className="grid grid-cols-1 gap-4 xl:hidden">
-        <Tabs defaultValue="chat" className="w-full">
+        <Tabs defaultValue="notes" className="w-full">
           <TabsList variant="line" className="grid w-full grid-cols-3">
-            <TabsTrigger value="patient">Patient</TabsTrigger>
-            <TabsTrigger value="chat">Chat</TabsTrigger>
-            <TabsTrigger value="reports">Reports</TabsTrigger>
+            <TabsTrigger value="patient">History</TabsTrigger>
+            <TabsTrigger value="notes">Visit notes</TabsTrigger>
+            <TabsTrigger value="chat">Consultation</TabsTrigger>
           </TabsList>
           <TabsContent value="patient">{patientPanel}</TabsContent>
           <TabsContent value="chat">{chatPanel}</TabsContent>
-          <TabsContent value="reports">{documentationPanel}</TabsContent>
+          <TabsContent value="notes">{documentationPanel}</TabsContent>
         </Tabs>
       </div>
 
-      <div className="hidden min-h-[680px] grid-cols-[minmax(0,260px)_minmax(0,1fr)_minmax(0,300px)] gap-4 xl:grid">
+      <div className="hidden min-h-[680px] grid-cols-[minmax(0,240px)_minmax(0,1fr)_minmax(0,300px)] items-start gap-4 xl:grid">
         {patientPanel}
-        {chatPanel}
         {documentationPanel}
+        {chatPanel}
       </div>
     </>
   );

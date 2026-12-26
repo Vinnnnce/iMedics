@@ -141,10 +141,10 @@ export function PatientDataRequests() {
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-5 p-5">
+    <Card className="rounded-xl border-border/80 shadow-none">
+      <CardContent className="space-y-5 p-4">
         <div>
-          <h2 className="text-lg font-semibold">Requests about my health records</h2>
+          <h2 className="text-base font-semibold">Requests about my health records</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Ask a facility connected to your records for access, a correction, or a history of disclosures.
           </p>

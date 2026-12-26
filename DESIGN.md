@@ -2,6 +2,16 @@
 
 This upgrade extends the existing brand and component system rather than replacing it. Authentication and onboarding use an inviting healthcare illustration, while clinical workspaces and legal reading prioritise restraint, predictable controls and legible information.
 
+## Figma product reference
+
+The [Medic1905 Figma board](https://www.figma.com/design/htXZvuZjWRk46wcnesTHJV/Medic1905) is the source of truth for the public home page and the patient, doctor and facility screens shown there. Match each frame's page composition, navigation, typography, spacing, borders, colors and imagery; do not treat existing components or a generic monochrome treatment as substitutes for the reference.
+
+- Workspace screens use a compact left navigation rail, a restrained utility header, white/light surfaces, thin neutral borders and compact information cards.
+- Use dark primary actions and muted status colors only where the frame calls for them. Avoid oversized rounded cards, decorative gradients and floating preview panels unless they appear in the reference.
+- Preserve the existing route behavior, authorization, real data and accessibility while changing presentation.
+- Facility overviews show facility-scoped worklists and counts only where the corresponding permissions allow them; missing operational data must never be replaced with mock figures.
+- Patient consultation summaries show only finalized, patient-owned reports, and result details retain existing review and release restrictions. Do not depict an active video consultation unless one is actually available.
+
 ## Visual foundations
 
 - Typography: existing Inter family and Tailwind sizing. Input text is at least 16px on authentication screens to avoid unwanted mobile zoom.

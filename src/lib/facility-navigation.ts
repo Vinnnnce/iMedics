@@ -27,7 +27,8 @@ const staff: NavItem = { href: "/lab/staff-management", label: "Staff & access",
 const settings: NavItem = { href: "/settings", label: "Account settings", icon: Settings };
 
 export const HOSPITAL_NAVIGATION: readonly NavItem[] = [
-  { href: "/lab/his", label: "Hospital overview", icon: LayoutDashboard },
+  { href: "/lab/dashboard", label: "Hospital overview", icon: LayoutDashboard },
+  { href: "/lab/his", label: "Hospital information system", icon: LayoutDashboard },
   { href: "/lab/registration", label: "Patients & registration", icon: ClipboardList },
   { href: "/lab/admissions", label: "Admissions", icon: BedDouble },
   { href: "/lab/encounters", label: "Encounters & queues", icon: Activity },

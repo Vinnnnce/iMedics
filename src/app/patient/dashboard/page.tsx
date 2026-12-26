@@ -32,11 +32,12 @@ export default async function PatientDashboard() {
     );
   }
 
+  const now = new Date();
   // Fetch upcoming appointments
   const upcomingAppointments = await prisma.appointment.findMany({
     where: {
       patient: { userId: user.id, deletedAt: null },
-      scheduledAt: { gte: new Date() },
+      scheduledAt: { gte: now },
       status: { in: ["BOOKED", "CONFIRMED"] },
     },
     orderBy: { scheduledAt: "asc" },
@@ -48,7 +49,7 @@ export default async function PatientDashboard() {
 
   // Fetch recent lab results
   const recentResults = await prisma.labResult.findMany({
-    where: { patient: { userId: user.id, deletedAt: null } },
+    where: { patient: { userId: user.id, deletedAt: null }, status: { not: "REJECTED" } },
     orderBy: { testDate: "desc" },
     take: 3,
     include: {
@@ -107,7 +108,7 @@ export default async function PatientDashboard() {
   });
 
   // Fetch payment info for suggestions
-  const [unpaidPayments, failedPayments, pendingResults] = await Promise.all([
+  const [unpaidPayments, failedPayments, pendingResults, appointmentCount, prescriptionCount, resultCount, careTeamCount, recentConsultation] = await Promise.all([
     prisma.payment.count({
       where: { payeeId: user.id, status: "PENDING" },
     }),
@@ -116,6 +117,15 @@ export default async function PatientDashboard() {
     }),
     prisma.labResult.count({
       where: { patient: { userId: user.id, deletedAt: null }, status: "PENDING" },
+    }),
+    prisma.appointment.count({ where: { patient: { userId: user.id, deletedAt: null }, scheduledAt: { gte: now }, status: { in: ["BOOKED", "CONFIRMED"] } } }),
+    prisma.prescription.count({ where: { patient: { userId: user.id, deletedAt: null }, status: "ACTIVE" } }),
+    prisma.labResult.count({ where: { patient: { userId: user.id, deletedAt: null }, status: { not: "REJECTED" } } }),
+    prisma.patientAssignment.count({ where: { patientId: patient.id, status: "ACTIVE" } }),
+    prisma.consultation.findFirst({
+      where: { patientId: patient.id, status: "FINALIZED" },
+      orderBy: { finalizedAt: "desc" },
+      select: { id: true, chiefComplaint: true, diagnosis: true, finalizedAt: true, doctor: { select: { user: { select: { name: true } } } } },
     }),
   ]);
 
@@ -129,43 +139,41 @@ export default async function PatientDashboard() {
   });
 
   const summary = [
-    { label: "Upcoming appointments", value: upcomingAppointments.length, note: upcomingAppointments[0] ? `Next visit · ${formatDate(upcomingAppointments[0].scheduledAt)}` : "No visits booked", icon: CalendarDays },
-    { label: "Active prescriptions", value: activePrescriptions.length, note: "View and manage your medicines", icon: Pill },
-    { label: "Recent test results", value: recentResults.length, note: "Your latest reports", icon: FileText },
-    { label: "Active care episodes", value: activeCases.length, note: "Your care, in one place", icon: Stethoscope },
+    { label: "Upcoming appointments", value: appointmentCount, note: upcomingAppointments[0] ? `Next visit · ${formatDate(upcomingAppointments[0].scheduledAt)}` : "No visits booked", icon: CalendarDays },
+    { label: "Active prescriptions", value: prescriptionCount, note: "View and manage your medicines", icon: Pill },
+    { label: "Lab results", value: resultCount, note: "Your available reports", icon: FileText },
+    { label: "Your care team", value: careTeamCount, note: "Doctors currently in your care team", icon: Stethoscope },
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-8 p-4 sm:p-6">
+    <div className="w-full space-y-5">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Good morning, {patient.firstName}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Good morning, {patient.firstName}</h1>
           <p className="mt-2 text-muted-foreground">Your care, appointments and health records. All in one place.</p>
         </div>
-        <Button asChild className="h-12 rounded-full px-6">
+        <Button asChild className="h-10 rounded-lg px-5">
           <Link href="/patient/find-care">Find care <ArrowRight className="ml-2 h-4 w-4" /></Link>
         </Button>
       </header>
 
       <section aria-label="Health overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summary.map(({ label, value, note, icon: Icon }) => (
-          <Card key={label} className="rounded-3xl border-border/80 shadow-none">
-            <CardContent className="p-5 sm:p-6">
+          <Card key={label} className="rounded-xl border-border/80 shadow-none">
+            <CardContent className="p-4">
               <div className="flex items-start justify-between gap-4">
                 <p className="text-sm text-muted-foreground">{label}</p>
                 <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </div>
-              <p className="mt-4 text-4xl font-semibold tracking-tight">{value}</p>
+              <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
               <p className="mt-2 text-sm text-muted-foreground">{note}</p>
             </CardContent>
           </Card>
         ))}
       </section>
 
-      <SuggestionsCard items={suggestionItems} />
-
       {activeAdmission && (
-        <Card className="rounded-3xl border-amber-200 bg-amber-50/70 shadow-none">
+        <Card className="rounded-xl border-amber-200 bg-amber-50/70 shadow-none">
           <CardContent className="p-5">
             <p className="font-semibold text-amber-950">Currently admitted</p>
             <p className="mt-1 text-sm text-amber-900">
@@ -178,7 +186,7 @@ export default async function PatientDashboard() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.9fr)]">
         <div className="space-y-6">
-          <Card className="rounded-3xl border-border/80 shadow-none">
+          <Card className="rounded-xl border-border/80 shadow-none">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
               <div>
                 <CardTitle className="text-xl">Your appointments</CardTitle>
@@ -194,7 +202,7 @@ export default async function PatientDashboard() {
                   {upcomingAppointments.map((appointment, index) => (
                     <div
                       key={appointment.id}
-                      className={`flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${index === 0 ? "bg-muted/70" : "border border-border/70"}`}
+                      className={`flex flex-col gap-4 rounded-lg p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${index === 0 ? "bg-muted/70" : "border border-border/70"}`}
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -215,7 +223,7 @@ export default async function PatientDashboard() {
                   ))}
                 </>
               ) : (
-                <div className="rounded-2xl bg-muted/60 p-5">
+                <div className="rounded-lg bg-muted/60 p-5">
                   <p className="font-medium">No upcoming appointments</p>
                   <p className="mt-1 text-sm text-muted-foreground">When you book a visit, it will appear here.</p>
                   <Button asChild variant="outline" className="mt-4 rounded-full">
@@ -223,10 +231,22 @@ export default async function PatientDashboard() {
                   </Button>
                 </div>
               )}
+              {recentConsultation && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                  <div>
+                    <p className="text-xs font-medium uppercase text-muted-foreground">Recent consultation</p>
+                    <p className="mt-1 text-sm font-medium">{recentConsultation.diagnosis || recentConsultation.chiefComplaint || "Consultation report"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{recentConsultation.doctor.user.name}{recentConsultation.finalizedAt ? ` · ${formatDate(recentConsultation.finalizedAt)}` : ""}</p>
+                  </div>
+                  <Button asChild variant="outline" size="sm" className="rounded-full">
+                    <Link href={`/patient/consult/${recentConsultation.id}`}>View summary <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-border/80 shadow-none">
+          <Card className="rounded-xl border-border/80 shadow-none">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
               <div>
                 <CardTitle className="text-xl">Latest results</CardTitle>
@@ -241,7 +261,7 @@ export default async function PatientDashboard() {
                 <ul className="divide-y divide-border">
                   {recentResults.map((result) => (
                     <li key={result.id}>
-                      <Link href="/patient/results" className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                      <Link href={`/patient/results?result=${encodeURIComponent(result.id)}`} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="font-medium">{result.panelType}</p>
                           <p className="mt-1 text-sm text-muted-foreground">
@@ -261,7 +281,7 @@ export default async function PatientDashboard() {
           </Card>
 
           {activeCases.length > 0 && (
-            <Card className="rounded-3xl border-border/80 shadow-none">
+            <Card className="rounded-xl border-border/80 shadow-none">
               <CardHeader className="flex flex-row items-center justify-between gap-4">
                 <CardTitle className="text-xl">Your care episodes</CardTitle>
                 <Button asChild variant="ghost" size="sm" className="rounded-full">
@@ -270,7 +290,7 @@ export default async function PatientDashboard() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {activeCases.map((caseItem) => (
-                  <Link key={caseItem.id} href={`/patient/cases/${caseItem.id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-muted/60 p-4">
+                  <Link key={caseItem.id} href={`/patient/cases/${caseItem.id}`} className="flex items-center justify-between gap-4 rounded-lg bg-muted/60 p-4">
                     <div>
                       <p className="font-medium">{caseItem.type}</p>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -286,13 +306,13 @@ export default async function PatientDashboard() {
         </div>
 
         <aside className="space-y-6">
-          <Card className="rounded-3xl border-border/80 shadow-none">
+          <Card className="rounded-xl border-border/80 shadow-none">
             <CardHeader>
               <CardTitle className="text-xl">Your health at a glance</CardTitle>
               <p className="text-sm text-muted-foreground">Health information on your record.</p>
             </CardHeader>
             <CardContent>
-              <div className="rounded-2xl bg-muted/60 p-5">
+              <div className="rounded-lg bg-muted/60 p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Blood type</p>
                 <p className="mt-2 text-3xl font-semibold">{patient.bloodGroup || "Not recorded"}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -305,7 +325,7 @@ export default async function PatientDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-border/80 shadow-none">
+          <Card className="rounded-xl border-border/80 shadow-none">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
               <CardTitle className="text-xl">Active prescriptions</CardTitle>
               <Button asChild variant="ghost" size="sm" className="rounded-full">
@@ -332,7 +352,7 @@ export default async function PatientDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-border/80 shadow-none">
+          <Card className="rounded-xl border-border/80 shadow-none">
             <CardHeader className="flex flex-row items-center justify-between gap-4">
               <CardTitle className="text-xl">Medication reminders</CardTitle>
               <Button asChild variant="ghost" size="sm" className="rounded-full">
@@ -342,7 +362,7 @@ export default async function PatientDashboard() {
             <CardContent className="space-y-3">
               {medicationReminders.length > 0 ? (
                 medicationReminders.map((reminder) => (
-                  <div key={reminder.id} className="rounded-2xl bg-muted/60 p-4">
+                  <div key={reminder.id} className="rounded-lg bg-muted/60 p-4">
                     <p className="font-medium">{reminder.label}</p>
                     <p className="mt-1 text-sm text-muted-foreground">{reminder.times?.join(", ") || "Set times"}</p>
                   </div>
@@ -356,7 +376,7 @@ export default async function PatientDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-border/80 bg-muted/40 shadow-none">
+          <Card className="rounded-xl border-border/80 bg-muted/40 shadow-none">
             <CardContent className="p-5">
               <div className="flex items-center gap-2">
                 <Heart className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -370,6 +390,8 @@ export default async function PatientDashboard() {
           </Card>
         </aside>
       </div>
+
+      <SuggestionsCard items={suggestionItems} />
 
       <section aria-label="Quick access" className="flex flex-wrap gap-3 border-t border-border pt-6">
         <Button asChild variant="outline" className="rounded-full"><Link href="/patient/appointments"><Calendar className="mr-2 h-4 w-4" />Appointments</Link></Button>

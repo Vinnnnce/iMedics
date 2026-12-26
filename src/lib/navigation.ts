@@ -53,14 +53,16 @@ export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
  * or PATIENT_ACCOUNT_NAVIGATION.
  */
 export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
-  // Blueprint §5: the patient sidebar stays focused on six destinations. Everything else
-  // (appointments, results, documents, ...) is reached inside the case-file workspace.
   PATIENT: [
+    { href: "/patient/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: "/patient/appointments", label: "Appointments", icon: Calendar },
+    { href: "/patient/case-file", label: "My health record", icon: FolderOpen },
     { href: "/patient/consult", label: "Consultations", icon: MessageSquare },
+    { href: "/patient/results", label: "Results & reports", icon: FlaskConical },
+    { href: "/patient/prescriptions", label: "Prescriptions", icon: Pill },
     { href: "/patient/my-doctor", label: "My doctor", icon: Stethoscope },
     { href: "/patient/find-care", label: "Find care", icon: Search },
     { href: "/pharmacies", label: "Pharmacy", icon: Store },
-    { href: "/patient/prescriptions", label: "Prescription", icon: Pill },
     { href: "/patient/orders", label: "Order", icon: ClipboardList },
   ],
   DOCTOR: [

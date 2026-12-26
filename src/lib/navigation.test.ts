@@ -13,13 +13,16 @@ describe("role-aware navigation", () => {
     expect(getRoleNavigation("ADMIN").some(item => item.href.startsWith("/patient") || item.href === "/dashboard")).toBe(false);
   });
   it("keeps the patient menu focused and groups supporting links under My Health or Account", () => {
-    // Blueprint §5 sidebar, in order.
     const primary = [
+      ["/patient/dashboard", "Overview"],
+      ["/patient/appointments", "Appointments"],
+      ["/patient/case-file", "My health record"],
       ["/patient/consult", "Consultations"],
+      ["/patient/results", "Results & reports"],
+      ["/patient/prescriptions", "Prescriptions"],
       ["/patient/my-doctor", "My doctor"],
       ["/patient/find-care", "Find care"],
       ["/pharmacies", "Pharmacy"],
-      ["/patient/prescriptions", "Prescription"],
       ["/patient/orders", "Order"],
     ];
     const bottom = [
@@ -55,8 +58,7 @@ describe("role-aware navigation", () => {
     ]);
   });
   it.each(["PATIENT", "DOCTOR", "LAB_SCIENTIST", "ADMIN"] as const)("has real desktop and mobile routes for %s", role => {
-    // The blueprint's patient sidebar has no "Home" entry: home is the case file, reached from the
-    // logo and the first bottom-navigation item.
+    // The patient dashboard is an explicit overview; the existing case-file home remains unchanged.
     if (role !== "PATIENT") expect(getRoleNavigation(role)[0].href).toBe(ROLE_POLICY[role].dashboard);
     expect(getBottomNavigation(role)[0].href).toBe(ROLE_POLICY[role].dashboard);
     for (const item of [

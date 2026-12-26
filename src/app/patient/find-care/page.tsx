@@ -34,7 +34,7 @@ function hrefFor(params: Params, overrides: Params): string {
   return text ? `/patient/find-care?${text}` : "/patient/find-care";
 }
 
-const FIELD = "h-11 min-w-0 rounded-xl border border-input bg-background px-3 text-sm";
+const FIELD = "h-11 min-w-0 rounded-lg border border-input bg-background px-3 text-sm";
 const SELECT = `${FIELD} w-full`;
 
 export default async function FindCarePage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -93,10 +93,11 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
   const specialties = "specialties" in options ? options.specialties : [];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 p-4 sm:p-6">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Find Healthcare Services</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
+      <header className="space-y-1">
+        <p className="text-xs text-muted-foreground">Patient workspace <span aria-hidden="true">/</span> Find care</p>
+        <h1 className="text-xl font-semibold tracking-tight">Find healthcare services</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
           Discover verified doctors, hospitals, laboratories, diagnostic centres and pharmacies. You do not need a
           hospital registration or an existing doctor to use this directory.
         </p>
@@ -110,7 +111,7 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
               key={tab.value}
               href={hrefFor(raw, { type: tab.value === "ALL" ? undefined : tab.value, page: undefined })}
               aria-current={active ? "page" : undefined}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}
             >
               {tab.label}
             </Link>
@@ -118,7 +119,7 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
         })}
       </nav>
 
-      <form action="/patient/find-care" className="space-y-4 rounded-3xl border border-border/80 bg-card p-5 sm:p-6">
+      <form action="/patient/find-care" className="space-y-4 rounded-xl border border-border/80 bg-card p-4">
         {type && <input type="hidden" name="type" value={type} />}
         {coordinates && (
           <>
@@ -136,7 +137,7 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
             placeholder="Search by provider name, specialty or service"
             className={`${FIELD} flex-1`}
           />
-          <button className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          <button className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90">
             <Search className="h-4 w-4" aria-hidden="true" /> Search
           </button>
         </div>
@@ -224,13 +225,13 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
       {ranked.total > PAGE_SIZE && (
         <nav aria-label="Search result pages" className="flex items-center justify-between gap-2">
           {page > 1 ? (
-            <Link href={hrefFor(raw, { page: String(page - 1) })} className="rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-accent">
+            <Link href={hrefFor(raw, { page: String(page - 1) })} className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent">
               Previous
             </Link>
           ) : <span />}
           <span className="text-xs text-muted-foreground">Page {page}</span>
           {ranked.hasMore ? (
-            <Link href={hrefFor(raw, { page: String(page + 1) })} className="rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-accent">
+            <Link href={hrefFor(raw, { page: String(page + 1) })} className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent">
               Next
             </Link>
           ) : <span />}

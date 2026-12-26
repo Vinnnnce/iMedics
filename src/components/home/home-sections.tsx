@@ -49,14 +49,14 @@ export interface HeroContent {
 }
 
 const HERO_DEFAULTS: HeroContent = {
-  eyebrow: "Telemedicine",
-  heading: "See a doctor online, wherever you are.",
+  eyebrow: "",
+  heading: "Find care. Book visits. Manage health.",
   subheading:
-    "Medic1905 connects you with verified healthcare professionals through secure video and chat consultations, follow-up care and prescriptions where supported — no travel required.",
-  primaryLabel: "Book a consultation",
+    "Find the right doctor, book appointments, and keep your health information together in one secure place.",
+  primaryLabel: "Find care",
   primaryHref: "/doctors",
-  secondaryLabel: "How it works",
-  secondaryHref: "#how-it-works",
+  secondaryLabel: "Explore services",
+  secondaryHref: "#services",
   imageUrl: "/home/hero-consultation.jpg",
   imageAlt: "A doctor speaking with a patient during a video consultation",
 };
@@ -65,16 +65,15 @@ const HERO_DEFAULTS: HeroContent = {
 export function Hero({ content }: { content?: Partial<HeroContent> }) {
   const hero = { ...HERO_DEFAULTS, ...Object.fromEntries(Object.entries(content ?? {}).filter(([, v]) => typeof v === "string" && v.length > 0)) };
   return (
-    <section aria-labelledby="welcome-heading" className="relative overflow-hidden border-b border-border/60">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_85%_0%,rgba(16,185,129,0.10),transparent),radial-gradient(40%_40%_at_0%_100%,rgba(14,165,233,0.08),transparent)]" />
-      <div className={`${SECTION} relative grid items-center gap-12 pb-16 pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-24 lg:pt-20`}>
+    <section aria-labelledby="welcome-heading" className="overflow-hidden border-b border-border">
+      <div className={`${SECTION} grid items-center gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:py-14`}>
         <div>
           {hero.eyebrow && (
             <p className="mb-4 inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {hero.eyebrow}
             </p>
           )}
-          <h1 id="welcome-heading" className="text-4xl font-extrabold leading-[1.05] tracking-tight text-balance sm:text-5xl xl:text-6xl">
+          <h1 id="welcome-heading" className="max-w-[13ch] text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">
             {hero.heading}
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -93,7 +92,7 @@ export function Hero({ content }: { content?: Partial<HeroContent> }) {
         </div>
 
         <div className="relative mx-auto w-full max-w-xl">
-          <div className="relative aspect-4/5 overflow-hidden rounded-3xl border border-border shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)] sm:aspect-5/4 lg:aspect-4/5">
+          <div className="relative aspect-4/5 overflow-hidden rounded-xl border border-border sm:aspect-5/4 lg:aspect-4/5">
             {/^https?:\/\//.test(hero.imageUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- administrator-supplied remote URLs are not in next.config remotePatterns
               <img src={hero.imageUrl} alt={hero.imageAlt} className="h-full w-full object-cover" />
@@ -107,24 +106,6 @@ export function Hero({ content }: { content?: Partial<HeroContent> }) {
                 className="object-cover"
               />
             )}
-          </div>
-          {/* Illustrative platform preview: labels only, no patient data or statistics. */}
-          <div
-            aria-label="Platform preview: one case file connecting consultations, results, imaging and prescriptions"
-            role="img"
-            className="absolute -bottom-6 left-3 right-3 rounded-2xl border border-border bg-background/95 p-4 shadow-xl backdrop-blur sm:left-auto sm:right-[-1.5rem] sm:w-72"
-          >
-            <p className="flex items-center gap-2 text-xs font-semibold">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Electronic case file
-            </p>
-            <ul className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-medium text-muted-foreground" aria-hidden="true">
-              {["Consultations", "Lab results", "Imaging", "Prescriptions"].map((item, i) => (
-                <li key={item} className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${["bg-sky-500", "bg-amber-500", "bg-rose-500", "bg-teal-500"][i]}`} />
-                  {item}
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </div>

@@ -10,10 +10,10 @@ const kinds = ["HOSPITAL", "LABORATORY", "DIAGNOSTIC_CENTRE", "PHARMACY"] as con
 
 describe("facility workspaces", () => {
   it("starts every workspace at its own command page", () => {
-    expect(FACILITY_NAVIGATION.HOSPITAL[0].href).toBe("/lab/his");
-    for (const kind of ["LABORATORY", "DIAGNOSTIC_CENTRE", "PHARMACY"] as const) {
+    for (const kind of kinds) {
       expect(FACILITY_NAVIGATION[kind][0].href).toBe("/lab/dashboard");
     }
+    expect(FACILITY_NAVIGATION.HOSPITAL.map((item) => item.href)).toContain("/lab/his");
   });
 
   it("links only to pages that exist", () => {

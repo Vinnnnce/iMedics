@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, LogOut, Settings } from "lucide-react";
+import { BadgeCheck, Bell, ClipboardList, LogOut, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,43 +29,41 @@ export function FacilityHeader({
 }: FacilityHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex items-center justify-between gap-4 px-4 py-3 md:px-6">
-        {/* Left: Facility Info */}
-        <div className="hidden md:block min-w-0">
-          <h1 className="text-lg font-semibold truncate">{facilityName}</h1>
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5 md:px-6">
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold">{facilityName}</h1>
           <p className="text-xs text-muted-foreground">{facilityType}</p>
         </div>
 
-        {/* Center: Status Badges */}
-        <div className="flex items-center gap-2 flex-wrap justify-center">
+        <div className="hidden flex-wrap items-center justify-center gap-2 sm:flex">
           {verificationStatus === "VERIFIED" && (
-            <Badge className="bg-green-100 text-green-800 hidden sm:inline-flex">✓ Verified</Badge>
+            <Badge className="gap-1 rounded-lg bg-green-100 text-green-800">
+              <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
+            </Badge>
           )}
-          <Badge variant="outline" className="hidden sm:inline-flex">
-            👥 {totalStaff} staff
+          <Badge variant="outline" className="gap-1 rounded-lg">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" /> {totalStaff} staff
           </Badge>
-          <Badge variant="outline" className="hidden sm:inline-flex">
-            📋 {activeServices} services
+          <Badge variant="outline" className="gap-1 rounded-lg">
+            <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> {activeServices} services
           </Badge>
         </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 ml-auto">
-          {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-5 w-5" />
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+            <Bell className="h-4 w-4" aria-hidden="true" />
           </Button>
 
           {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
+              <Button variant="ghost" size="sm" className="gap-2 rounded-lg">
                 <div className="hidden sm:block text-right">
                   <p className="text-sm font-medium">Admin</p>
                   <p className="text-xs text-muted-foreground">Facility</p>
                 </div>
-                <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                  <span className="text-xs font-semibold">⚙️</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Settings className="h-4 w-4" aria-hidden="true" />
                 </div>
               </Button>
             </DropdownMenuTrigger>

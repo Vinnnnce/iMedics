@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
     }),
   },
   appointment: {
+    count: vi.fn().mockResolvedValue(1),
     findMany: vi.fn().mockResolvedValue([{
       id: "appointment-1",
       scheduledAt: new Date("2026-12-21T09:30:00.000Z"),
@@ -31,6 +32,7 @@ const mocks = vi.hoisted(() => ({
     count: vi.fn().mockResolvedValue(0),
   },
   prescription: {
+    count: vi.fn().mockResolvedValue(1),
     findMany: vi.fn().mockResolvedValue([{
       id: "prescription-1",
       issuedAt: new Date("2026-11-20T09:10:00.000Z"),
@@ -41,6 +43,8 @@ const mocks = vi.hoisted(() => ({
   medicationReminder: { findMany: vi.fn().mockResolvedValue([]) },
   admission: { findFirst: vi.fn().mockResolvedValue(null) },
   payment: { count: vi.fn().mockResolvedValue(0) },
+  patientAssignment: { count: vi.fn().mockResolvedValue(1) },
+  consultation: { findFirst: vi.fn().mockResolvedValue(null) },
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: mocks }));
@@ -102,6 +106,10 @@ it("presents the patient overview using the patient's available records", async 
   expect(html).not.toContain("128/80");
   expect(html).toContain('href="/patient/find-care"');
   expect(html).toContain('href="/patient/results"');
+  expect(html).toContain('href="/patient/results?result=result-1"');
+  expect(mocks.labResult.findMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: { patient: { userId: "user-1", deletedAt: null }, status: { not: "REJECTED" } },
+  }));
 });
 
 it("shows helpful empty states without inventing health records", async () => {
