@@ -5,10 +5,10 @@ import { LEGAL_META } from "./types";
 
 /** A release is immutable once accepted. Material changes require a new version. */
 export const POLICY_RELEASE = {
-  version: "2026-11.1-draft",
+  version: "2026-12.0-draft",
   status: "DRAFT" as "DRAFT" | "PUBLISHED",
   effectiveDate: null as string | null,
-  updatedAt: "2026-11-04",
+  updatedAt: "2026-12-26",
   jurisdiction: "Nigeria",
   documents: {
     privacy: { title: "Privacy Policy", common: PRIVACY_COMMON, audiences: PRIVACY_AUDIENCES },
