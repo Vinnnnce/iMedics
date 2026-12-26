@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 
 interface AlertRow {
@@ -15,8 +16,17 @@ interface AlertRow {
 
 export function CriticalAlerts() {
   const [alerts, setAlerts] = useState<AlertRow[] | null>(null);
-  useEffect(() => { apiClient.get<{ alerts: AlertRow[] }>("/facility/investigations/alerts").then((r) => setAlerts(r.alerts)).catch(() => setAlerts([])); }, []);
-  if (!alerts) return <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden />Loading...</div>;
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    apiClient.get<{ alerts: AlertRow[] }>("/facility/investigations/alerts")
+      .then((r) => { if (active) setAlerts(r.alerts); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  if (failed) return <div className="space-y-3"><p role="alert" className="text-sm text-destructive">Could not load critical-result alerts.</p><Button variant="outline" size="sm" onClick={() => { setFailed(false); setAttempt((n) => n + 1); }}>Try again</Button></div>;
+  if (!alerts) return <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden />Loading alerts...</div>;
   if (alerts.length === 0) return <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">No critical-result alerts.</p>;
   return (
     <div className="space-y-3">

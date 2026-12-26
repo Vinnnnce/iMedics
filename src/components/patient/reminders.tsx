@@ -48,6 +48,7 @@ export function PatientReminders() {
   const [doses, setDoses] = useState<Dose[]>([]);
   const [adherence, setAdherence] = useState<Adherence | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [label, setLabel] = useState("");
   const [times, setTimes] = useState<string[]>(["08:00"]);
@@ -55,12 +56,14 @@ export function PatientReminders() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const data = await apiClient.get<{ reminders: Reminder[]; doses: Dose[]; adherence: Adherence }>("/patient/reminders");
       setReminders(data.reminders);
       setDoses(data.doses);
       setAdherence(data.adherence);
     } catch (error) {
+      setLoadError(true);
       toast.error(error instanceof Error ? error.message : "Could not load reminders");
     } finally {
       setLoading(false);
@@ -127,21 +130,21 @@ export function PatientReminders() {
   const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold">Medication reminders</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Medication reminders</h1>
+          <p className="mt-2 text-muted-foreground">
             Reminders are gentle nudges only. Opening a reminder never marks a dose as taken — you confirm each dose yourself.
           </p>
         </div>
-        <Button onClick={() => setShowNew((s) => !s)} data-testid="button-new-reminder">
+        <Button className="rounded-full" onClick={() => setShowNew((s) => !s)} data-testid="button-new-reminder">
           <Plus className="h-4 w-4" aria-hidden="true" /> {showNew ? "Close" : "New reminder"}
         </Button>
       </div>
 
       {showNew && (
-        <Card className="beeline-card">
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <div className="space-y-1">
               <Label htmlFor="rem-label">Reminder name</Label>
@@ -153,6 +156,8 @@ export function PatientReminders() {
                 {SCHEDULE_SLOTS.map((slot) => (
                   <button
                     key={slot.time}
+                    type="button"
+                    aria-pressed={times.includes(slot.time)}
                     onClick={() => toggleTime(slot.time)}
                     className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${times.includes(slot.time) ? "border-foreground bg-foreground/10" : "border-border hover:bg-muted"}`}
                   >
@@ -176,8 +181,8 @@ export function PatientReminders() {
         </Card>
       )}
 
-      {adherence && (
-        <Card className="beeline-card">
+      {!loading && !loadError && adherence && (
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
             <span className="font-medium">Last 30 days</span>
             <span>Taken: {adherence.taken}</span>
@@ -188,11 +193,20 @@ export function PatientReminders() {
         </Card>
       )}
 
-      {loading && <p className="text-sm text-muted-foreground">Loading your reminders…</p>}
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading your reminders…</p>}
+      {!loading && loadError && (
+        <div role="alert" className="space-y-3 rounded-3xl border p-6 text-sm">
+          <p>Could not load your reminders.</p>
+          <Button variant="outline" className="rounded-full" onClick={() => void load()}>Try again</Button>
+        </div>
+      )}
+      {!loading && !loadError && reminders.length === 0 && (
+        <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No reminders yet. Create one to keep track of your medication schedule.</p>
+      )}
 
       {/* Today&#x27;s doses */}
-      {doses.length > 0 && (
-        <Card className="beeline-card">
+      {!loading && !loadError && doses.length > 0 && (
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <p className="flex items-center gap-2 font-medium"><BellRing className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Today&#x27;s doses</p>
             {doses.map((dose) => {
@@ -202,7 +216,7 @@ export function PatientReminders() {
                   <span className="text-sm font-medium">{fmtTime(dose.scheduledFor)}</span>
                   <span className="text-sm text-muted-foreground">{reminder?.label}</span>
                   <Badge variant={STATUS_BADGE[dose.status]} className="rounded-lg">{dose.status.toLowerCase()}</Badge>
-                  <div className="ml-auto flex gap-1">
+                  <div className="ml-auto flex flex-wrap gap-1">
                     {dose.status === "SCHEDULED" && (
                       <Button variant="outline" size="sm" onClick={() => recordDose(dose, "ACKNOWLEDGED")}>Acknowledge</Button>
                     )}
@@ -224,8 +238,8 @@ export function PatientReminders() {
 
       {/* Reminder list */}
       <div className="space-y-3">
-        {reminders.map((reminder) => (
-          <Card key={reminder.id} className="beeline-card">
+        {!loading && !loadError && reminders.map((reminder) => (
+          <Card key={reminder.id} className="rounded-3xl border-border/80 shadow-none">
             <CardContent className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{reminder.label}</p>

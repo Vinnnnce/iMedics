@@ -39,9 +39,10 @@ export default async function ExaminationsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Examinations</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Diagnostic workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Examinations</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Record examinations, draft reports, verify and sign them, and return
           them to the requesting hospital. Finalized reports are corrected only
@@ -50,9 +51,9 @@ export default async function ExaminationsPage() {
       </div>
 
       {bookings.length === 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Stethoscope className="h-4 w-4" /> No examinations booked yet.
-        </div>
+        <Card><CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+          <Stethoscope className="h-5 w-5 shrink-0" aria-hidden="true" /> No examinations booked yet.
+        </CardContent></Card>
       )}
 
       {bookings.map((b) => {

@@ -26,13 +26,18 @@ export function ReportsCentre() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const [r, d] = await Promise.all([api<{ catalogue: Catalogue[]; recent: Recent[] }>("/api/facility/analytics/reports"), api<{ definitions: Definition[] }>("/api/facility/analytics/definitions")]);
       setCatalogue(r.catalogue); setRecent(r.recent); setDefs(d.definitions);
       setReportKey((k) => k || r.catalogue[0]?.reports[0]?.key || "");
-    } catch (e) { setError((e as Error).message); }
+      setLoaded(true);
+    } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, []);
   // Initial load of server data.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -46,9 +51,11 @@ export function ReportsCentre() {
 
   return (
     <div className="space-y-6">
-      <div><h1 className="text-xl font-semibold">Management reports</h1><p className="text-sm text-muted-foreground">Every report states its period, data scope, comparison basis and calculation definitions. Exports are recorded in the audit trail.</p></div>
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Management reports</h1><p className="mt-1 text-sm text-muted-foreground">Every report states its period, data scope, comparison basis and calculation definitions. Exports are recorded in the audit trail.</p></div>
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading reports…</p>}
+      {error && <div className="space-y-2"><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">{error}{loaded ? " Displayed information may be out of date." : ""}</p><button type="button" onClick={() => void load()} className="rounded-md border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Try again</button></div>}
       {message && <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">{message}</div>}
+      {loaded && <>
       <section className="rounded-xl border bg-card p-4">
         <h2 className="text-sm font-semibold">Generate a report</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -74,6 +81,7 @@ export function ReportsCentre() {
             <tbody>{recent.map((r) => <tr key={r.id} className="border-b last:border-0"><td className="py-1.5 pr-3">{r.title}</td><td className="pr-3">{r.periodStart.slice(0, 10)} → {r.periodEnd.slice(0, 10)}</td><td className="pr-3 tabular-nums">{r.rowCount}</td><td className="pr-3">{r.trigger.toLowerCase()}</td><td className="pr-3">{new Date(r.createdAt).toLocaleString()}</td><td className="space-x-2">{(["pdf", "xlsx", "csv"] as const).map((f) => <a key={f} className="text-blue-600 hover:underline" href={`/api/facility/analytics/reports/${r.id}?format=${f}`}>{f === "xlsx" ? "Excel" : f.toUpperCase()}</a>)}</td></tr>)}</tbody></table></div>
         )}
       </section>
+      </>}
     </div>
   );
 }

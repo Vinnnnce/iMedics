@@ -37,6 +37,8 @@ it("shows the doctor's active patients before the dashboard statistics", async (
     where: { doctorId: "doctor-1", status: "ACTIVE", patient: { deletedAt: null } },
     take: 5,
   }));
+  expect(html).toContain("Doctor workspace");
+  expect(html).toContain('href="/doctor/schedule"');
   expect(html).toContain("Sample Patient");
   expect(html).toContain('href="/patients/p1"');
   expect(html.indexOf("My Patients")).toBeLessThan(html.indexOf("Patient Rating"));

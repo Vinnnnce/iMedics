@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Trash2, AlertTriangle, ShieldAlert, Search, Stethoscope, Ban, RefreshCw, Printer } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, ShieldAlert, Search, Ban, RefreshCw, Printer } from "lucide-react";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -275,13 +276,10 @@ export function DoctorPrescriptions({ patients }: { patients: PatientOption[] })
   const hasHighAlerts = useMemo(() => alerts.some((a) => a.severity === "HIGH"), [alerts]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><Stethoscope className="h-6 w-6 text-muted-foreground" aria-hidden="true" /> Prescriptions</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Prescriptions">
           Structured, clinically appropriate prescribing with safety checks. Alerts assist you — they never replace your judgment.
-        </p>
-      </div>
+      </WorkspaceHeader>
 
       <Card className="beeline-card">
         <CardContent className="space-y-3 p-4">
@@ -291,6 +289,7 @@ export function DoctorPrescriptions({ patients }: { patients: PatientOption[] })
               <option value="">Choose an assigned patient…</option>
               {patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
+            {patients.length === 0 && <p className="text-sm text-muted-foreground">No patients are available for prescribing yet.</p>}
           </div>
           {patientId && (allergies.length > 0 || currentMeds.length > 0) && (
             <div className="grid gap-3 sm:grid-cols-2 text-sm">

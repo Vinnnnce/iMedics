@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Calendar, FileText, Pill, AlertCircle, Heart } from "lucide-react";
+import { ArrowRight, Calendar, CalendarDays, FileText, Heart, Pill, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -128,296 +128,255 @@ export default async function PatientDashboard() {
     hasBloodGroup: Boolean(patient.bloodGroup),
   });
 
+  const summary = [
+    { label: "Upcoming appointments", value: upcomingAppointments.length, note: upcomingAppointments[0] ? `Next visit · ${formatDate(upcomingAppointments[0].scheduledAt)}` : "No visits booked", icon: CalendarDays },
+    { label: "Active prescriptions", value: activePrescriptions.length, note: "View and manage your medicines", icon: Pill },
+    { label: "Recent test results", value: recentResults.length, note: "Your latest reports", icon: FileText },
+    { label: "Active care episodes", value: activeCases.length, note: "Your care, in one place", icon: Stethoscope },
+  ];
+
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">Welcome back, {patient.firstName}!</h1>
-        <p className="text-muted-foreground mt-1">Here&apos;s your health overview</p>
-      </div>
+    <div className="mx-auto max-w-[1440px] space-y-8 p-4 sm:p-6">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Good morning, {patient.firstName}</h1>
+          <p className="mt-2 text-muted-foreground">Your care, appointments and health records. All in one place.</p>
+        </div>
+        <Button asChild className="h-12 rounded-full px-6">
+          <Link href="/patient/find-care">Find care <ArrowRight className="ml-2 h-4 w-4" /></Link>
+        </Button>
+      </header>
 
-      {/* Health Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {/* Blood Group */}
-        <Card className="beeline-card">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Blood Type</p>
-                <p className="text-2xl font-bold">{patient.bloodGroup || "—"}</p>
+      <section aria-label="Health overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {summary.map(({ label, value, note, icon: Icon }) => (
+          <Card key={label} className="rounded-3xl border-border/80 shadow-none">
+            <CardContent className="p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm text-muted-foreground">{label}</p>
+                <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </div>
-              <Heart className="h-8 w-8 text-red-500 opacity-50" />
-            </div>
-          </CardContent>
-        </Card>
+              <p className="mt-4 text-4xl font-semibold tracking-tight">{value}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{note}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
 
-        {/* Active Appointments */}
-        <Card className="beeline-card">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Upcoming Appointments</p>
-                <p className="text-2xl font-bold">{upcomingAppointments.length}</p>
-              </div>
-              <Calendar className="h-8 w-8 text-blue-500 opacity-50" />
-            </div>
-          </CardContent>
-        </Card>
+      <SuggestionsCard items={suggestionItems} />
 
-        {/* Active Prescriptions */}
-        <Card className="beeline-card">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Active Medications</p>
-                <p className="text-2xl font-bold">{activePrescriptions.length}</p>
-              </div>
-              <Pill className="h-8 w-8 text-green-500 opacity-50" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Active Cases */}
-        <Card className="beeline-card">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Active Cases</p>
-                <p className="text-2xl font-bold">{activeCases.length}</p>
-              </div>
-              <FileText className="h-8 w-8 text-purple-500 opacity-50" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Active Admission Alert */}
       {activeAdmission && (
-        <Card className="border-blue-200 bg-blue-50">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="font-semibold text-blue-900">Currently Admitted</p>
-                <p className="text-sm text-blue-800">
-                  {activeAdmission.facility?.laboratoryName} • {activeAdmission.ward} {activeAdmission.bed && `• Bed ${activeAdmission.bed}`}
-                </p>
-              </div>
-            </div>
+        <Card className="rounded-3xl border-amber-200 bg-amber-50/70 shadow-none">
+          <CardContent className="p-5">
+            <p className="font-semibold text-amber-950">Currently admitted</p>
+            <p className="mt-1 text-sm text-amber-900">
+              {activeAdmission.facility?.laboratoryName} · {activeAdmission.ward}
+              {activeAdmission.bed && ` · Bed ${activeAdmission.bed}`}
+            </p>
           </CardContent>
         </Card>
       )}
 
-      {/* Account-specific suggestions */}
-      <SuggestionsCard items={suggestionItems} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Upcoming Appointments */}
-        <div className="lg:col-span-2">
-          <Card className="beeline-card">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-lg">Upcoming Appointments</CardTitle>
-              <Link href="/patient/appointments">
-                <Button variant="ghost" size="sm">
-                  View all <ArrowRight className="h-4 w-4 ml-1" />
-                </Button>
-              </Link>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,0.9fr)]">
+        <div className="space-y-6">
+          <Card className="rounded-3xl border-border/80 shadow-none">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <div>
+                <CardTitle className="text-xl">Your appointments</CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">A little planning, better care.</p>
+              </div>
+              <Button asChild variant="ghost" size="sm" className="shrink-0 rounded-full">
+                <Link href="/patient/appointments">View all <ArrowRight className="ml-1 h-4 w-4" /></Link>
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
               {upcomingAppointments.length > 0 ? (
-                upcomingAppointments.map((apt) => (
-                  <div key={apt.id} className="flex items-start justify-between p-3 border rounded-lg hover:bg-muted/50 transition">
-                    <div className="flex items-start gap-3 flex-1">
-                      <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-                      <div className="flex-1">
-                        <p className="font-medium">{apt.doctor?.user?.name || "Doctor"}</p>
-                        <p className="text-sm text-muted-foreground">{apt.doctor?.specialty || "Consultation"}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{formatClinicDateTime(apt.scheduledAt)}</p>
+                <>
+                  {upcomingAppointments.map((appointment, index) => (
+                    <div
+                      key={appointment.id}
+                      className={`flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${index === 0 ? "bg-muted/70" : "border border-border/70"}`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {index === 0 ? "Next visit" : "Upcoming visit"}
+                        </p>
+                        <p className="mt-2 font-semibold">{formatClinicDateTime(appointment.scheduledAt)}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {appointment.doctor?.user?.name || "Doctor"} · {appointment.doctor?.specialty || "Consultation"}
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">{appointment.mode}</p>
                       </div>
+                      {index === 0 && (
+                        <Button asChild variant="outline" className="shrink-0 rounded-full">
+                          <Link href="/patient/appointments">Manage booking</Link>
+                        </Button>
+                      )}
                     </div>
-                    <Badge variant="outline">{apt.mode}</Badge>
+                  ))}
+                </>
+              ) : (
+                <div className="rounded-2xl bg-muted/60 p-5">
+                  <p className="font-medium">No upcoming appointments</p>
+                  <p className="mt-1 text-sm text-muted-foreground">When you book a visit, it will appear here.</p>
+                  <Button asChild variant="outline" className="mt-4 rounded-full">
+                    <Link href="/patient/appointments">View appointments</Link>
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-3xl border-border/80 shadow-none">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <div>
+                <CardTitle className="text-xl">Latest results</CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">Recent reports in your health record.</p>
+              </div>
+              <Button asChild variant="ghost" size="sm" className="shrink-0 rounded-full">
+                <Link href="/patient/results">Open results <ArrowRight className="ml-1 h-4 w-4" /></Link>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {recentResults.length > 0 ? (
+                <ul className="divide-y divide-border">
+                  {recentResults.map((result) => (
+                    <li key={result.id}>
+                      <Link href="/patient/results" className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="font-medium">{result.panelType}</p>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Collected {formatDate(result.testDate)}
+                            {result.values.length > 0 && ` · ${result.values.length} test values`}
+                          </p>
+                        </div>
+                        <Badge variant={result.status === "VERIFIED" ? "success" : "secondary"}>{result.status}</Badge>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-2 text-sm text-muted-foreground">No lab results are available yet.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {activeCases.length > 0 && (
+            <Card className="rounded-3xl border-border/80 shadow-none">
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardTitle className="text-xl">Your care episodes</CardTitle>
+                <Button asChild variant="ghost" size="sm" className="rounded-full">
+                  <Link href="/patient/cases">View all <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {activeCases.map((caseItem) => (
+                  <Link key={caseItem.id} href={`/patient/cases/${caseItem.id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-muted/60 p-4">
+                    <div>
+                      <p className="font-medium">{caseItem.type}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {caseItem.primaryDoctor?.user?.name ? `With ${caseItem.primaryDoctor.user.name} · ` : ""}{caseItem.caseNumber}
+                      </p>
+                    </div>
+                    <Badge variant="secondary">{caseItem.status}</Badge>
+                  </Link>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          <Card className="rounded-3xl border-border/80 shadow-none">
+            <CardHeader>
+              <CardTitle className="text-xl">Your health at a glance</CardTitle>
+              <p className="text-sm text-muted-foreground">Health information on your record.</p>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-2xl bg-muted/60 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Blood type</p>
+                <p className="mt-2 text-3xl font-semibold">{patient.bloodGroup || "Not recorded"}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {patient.bloodGroup ? "Listed in your patient profile." : "Add this information to your health record if known."}
+                </p>
+              </div>
+              <Button asChild variant="outline" className="mt-4 w-full rounded-full">
+                <Link href="/patient/records">Manage health record</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-3xl border-border/80 shadow-none">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <CardTitle className="text-xl">Active prescriptions</CardTitle>
+              <Button asChild variant="ghost" size="sm" className="rounded-full">
+                <Link href="/patient/prescriptions">View all <ArrowRight className="ml-1 h-4 w-4" /></Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {activePrescriptions.length > 0 ? (
+                activePrescriptions.map((prescription) => (
+                  <div key={prescription.id} className="border-b border-border pb-4 last:border-0 last:pb-0">
+                    <p className="font-medium">
+                      {prescription.items[0]?.drugName || "Prescription"}
+                      {prescription.items.length > 1 && ` +${prescription.items.length - 1}`}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {prescription.items[0]?.dose && `${prescription.items[0].dose} · `}
+                      {prescription.items[0]?.frequency || "As directed"}
+                    </p>
                   </div>
                 ))
               ) : (
-                <p className="text-muted-foreground text-sm py-4">No upcoming appointments</p>
+                <p className="text-sm text-muted-foreground">No active prescriptions.</p>
               )}
-              <Link href="/patient/appointments">
-                <Button className="w-full mt-2" variant="outline">
-                  Schedule Appointment
-                </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-3xl border-border/80 shadow-none">
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+              <CardTitle className="text-xl">Medication reminders</CardTitle>
+              <Button asChild variant="ghost" size="sm" className="rounded-full">
+                <Link href="/patient/reminders" aria-label="Manage medication reminders"><ArrowRight className="h-4 w-4" /></Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {medicationReminders.length > 0 ? (
+                medicationReminders.map((reminder) => (
+                  <div key={reminder.id} className="rounded-2xl bg-muted/60 p-4">
+                    <p className="font-medium">{reminder.label}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{reminder.times?.join(", ") || "Set times"}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No active medication reminders.</p>
+              )}
+              <Button asChild variant="outline" className="w-full rounded-full">
+                <Link href="/patient/reminders">Manage reminders</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-3xl border-border/80 bg-muted/40 shadow-none">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-2">
+                <Heart className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <p className="font-semibold">Care, connected.</p>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">One secure workspace for your health information.</p>
+              <Link href="/contact" className="mt-4 inline-flex items-center text-sm font-medium">
+                Get support <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Medication Reminders */}
-        <Card className="beeline-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-lg">Medication Reminders</CardTitle>
-            <Link href="/patient/reminders">
-              <Button variant="ghost" size="sm">
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {medicationReminders.length > 0 ? (
-              medicationReminders.map((reminder) => (
-                <div key={reminder.id} className="p-2 border rounded bg-muted/30">
-                  <p className="text-sm font-medium">{reminder.label}</p>
-                  <p className="text-xs text-muted-foreground">{reminder.times?.join(", ") || "Set times"}</p>
-                </div>
-              ))
-            ) : (
-              <p className="text-muted-foreground text-sm py-4">No active reminders</p>
-            )}
-            <Link href="/patient/reminders">
-              <Button className="w-full" variant="outline" size="sm">
-                Manage
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+        </aside>
       </div>
 
-      {/* Recent Results & Active Prescriptions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Lab Results */}
-        <Card className="beeline-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-lg">Recent Lab Results</CardTitle>
-            <Link href="/patient/results">
-              <Button variant="ghost" size="sm">
-                View all <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {recentResults.length > 0 ? (
-              recentResults.map((result) => (
-                <Link key={result.id} href={`/patient/results`}>
-                  <div className="p-3 border rounded-lg hover:bg-muted/50 transition cursor-pointer">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="font-medium text-sm">{result.panelType}</p>
-                      <Badge variant={result.status === "VERIFIED" ? "success" : "secondary"}>{result.status}</Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{formatDate(result.testDate)}</p>
-                    {result.values.length > 0 && (
-                      <p className="text-xs text-muted-foreground mt-1">{result.values.length} test values</p>
-                    )}
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <p className="text-muted-foreground text-sm py-4">No lab results yet</p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Active Prescriptions */}
-        <Card className="beeline-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-lg">Active Prescriptions</CardTitle>
-            <Link href="/patient/prescriptions">
-              <Button variant="ghost" size="sm">
-                View all <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {activePrescriptions.length > 0 ? (
-              activePrescriptions.map((rx) => (
-                <Link key={rx.id} href={`/patient/prescriptions`}>
-                  <div className="p-3 border rounded-lg hover:bg-muted/50 transition cursor-pointer">
-                    <div className="mb-1">
-                      <p className="font-medium text-sm">
-                        {rx.items[0]?.drugName || "Prescription"}
-                        {rx.items.length > 1 && ` +${rx.items.length - 1}`}
-                      </p>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {rx.items[0]?.dose && `${rx.items[0].dose} • `}
-                      {rx.items[0]?.frequency || "As directed"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">Issued {formatDate(rx.issuedAt)}</p>
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <p className="text-muted-foreground text-sm py-4">No active prescriptions</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Active Care Cases */}
-      {activeCases.length > 0 && (
-        <Card className="beeline-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-lg">Active Cases</CardTitle>
-            <Link href="/patient/cases">
-              <Button variant="ghost" size="sm">
-                View all <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {activeCases.map((caseItem) => (
-                <Link key={caseItem.id} href={`/patient/cases/${caseItem.id}`}>
-                  <div className="p-3 border rounded-lg hover:bg-muted/50 transition cursor-pointer">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-medium text-sm">{caseItem.caseNumber}</p>
-                        <p className="text-xs text-muted-foreground">{caseItem.type}</p>
-                        {caseItem.primaryDoctor && (
-                          <p className="text-xs text-muted-foreground">with {caseItem.primaryDoctor.user?.name}</p>
-                        )}
-                      </div>
-                      <Badge>{caseItem.status}</Badge>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Quick Links */}
-      <Card className="beeline-card bg-muted/30">
-        <CardHeader>
-          <CardTitle className="text-lg">Quick Access</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <Link href="/patient/appointments">
-              <Button variant="ghost" className="w-full justify-start">
-                <Calendar className="h-4 w-4 mr-2" />
-                Appointments
-              </Button>
-            </Link>
-            <Link href="/patient/prescriptions">
-              <Button variant="ghost" className="w-full justify-start">
-                <Pill className="h-4 w-4 mr-2" />
-                Medications
-              </Button>
-            </Link>
-            <Link href="/patient/results">
-              <Button variant="ghost" className="w-full justify-start">
-                <FileText className="h-4 w-4 mr-2" />
-                Results
-              </Button>
-            </Link>
-            <Link href="/patient/documents">
-              <Button variant="ghost" className="w-full justify-start">
-                <FileText className="h-4 w-4 mr-2" />
-                Documents
-              </Button>
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+      <section aria-label="Quick access" className="flex flex-wrap gap-3 border-t border-border pt-6">
+        <Button asChild variant="outline" className="rounded-full"><Link href="/patient/appointments"><Calendar className="mr-2 h-4 w-4" />Appointments</Link></Button>
+        <Button asChild variant="outline" className="rounded-full"><Link href="/patient/prescriptions"><Pill className="mr-2 h-4 w-4" />Prescriptions</Link></Button>
+        <Button asChild variant="outline" className="rounded-full"><Link href="/patient/results"><FileText className="mr-2 h-4 w-4" />Results &amp; reports</Link></Button>
+        <Button asChild variant="outline" className="rounded-full"><Link href="/patient/documents"><FileText className="mr-2 h-4 w-4" />Documents</Link></Button>
+      </section>
     </div>
   );
 }

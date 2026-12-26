@@ -41,7 +41,7 @@ export default async function AdmissionDetailPage({ params }: { params: Promise<
   const isActive = admission.status === "ACTIVE";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/lab/admissions" className="hover:underline">Admissions</Link>
         <span>/</span>
@@ -49,7 +49,7 @@ export default async function AdmissionDetailPage({ params }: { params: Promise<
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold">
+        <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">
           {admission.patient.firstName} {admission.patient.lastName}
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">

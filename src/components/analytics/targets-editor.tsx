@@ -19,13 +19,18 @@ export function TargetsEditor({ canManage }: { canManage: boolean }) {
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const [m, t] = await Promise.all([api<{ metrics: Metric[] }>("/api/facility/analytics/metrics"), api<{ targets: Target[] }>("/api/facility/analytics/targets")]);
       const targetable = m.metrics.filter((x) => x.targetable);
       setMetrics(targetable); setTargets(t.targets); setMetricKey((k) => k || targetable[0]?.key || "");
-    } catch (e) { setError((e as Error).message); }
+      setLoaded(true);
+    } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, []);
   // Initial load of server data.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -36,8 +41,10 @@ export function TargetsEditor({ canManage }: { canManage: boolean }) {
   const name = (k: string) => metrics.find((m) => m.key === k)?.name ?? k;
   return (
     <div className="space-y-4">
-      <div><h1 className="text-xl font-semibold">Performance targets</h1><p className="text-sm text-muted-foreground">Set the targets your facility holds itself to. Dashboards show actual performance against them. Targets are yours: Medic1905 does not impose benchmarks.</p></div>
-      {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+      <div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Performance targets</h1><p className="mt-1 text-sm text-muted-foreground">Set the targets your facility holds itself to. Dashboards show actual performance against them. Targets are yours: Medic1905 does not impose benchmarks.</p></div>
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading targets…</p>}
+      {error && <div className="space-y-2"><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">{error}{loaded ? " Displayed information may be out of date." : ""}</p><button type="button" onClick={() => void load()} className="rounded-md border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Try again</button></div>}
+      {loaded && <>
       {canManage ? (
         <section className="rounded-xl border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">
@@ -52,6 +59,7 @@ export function TargetsEditor({ canManage }: { canManage: boolean }) {
       <section className="rounded-xl border bg-card p-4">
         {targets.length === 0 ? <p className="text-sm text-muted-foreground">No targets set yet.</p> : <ul className="divide-y text-sm">{targets.map((t) => <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><strong>{name(t.metricKey)}</strong> {t.direction === "AT_LEAST" ? "≥" : "≤"} {t.targetValue}{t.departmentId ? " (department)" : ""}{t.note ? <span className="text-muted-foreground"> — {t.note}</span> : null}</span>{canManage && <button onClick={() => remove(t)} className="text-xs text-red-600 hover:underline">Remove</button>}</li>)}</ul>}
       </section>
+      </>}
     </div>
   );
 }

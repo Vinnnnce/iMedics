@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Inbox, Search, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +51,7 @@ export function DoctorReferrals({
 }) {
   const [direction, setDirection] = useState<Direction>(initialDirection);
   const [referrals, setReferrals] = useState<Referral[]>(initialReferrals[initialDirection]);
+  const [referralsByDirection, setReferralsByDirection] = useState(initialReferrals);
   const [loaded, setLoaded] = useState<Record<Direction, boolean>>({ incoming: true, outgoing: true });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +73,7 @@ export function DoctorReferrals({
     try {
       const data = await apiClient.get<{ referrals: Referral[] }>(`/doctors/me/referrals?direction=${next}`);
       setReferrals(data.referrals);
+      setReferralsByDirection((current) => ({ ...current, [next]: data.referrals }));
       setLoaded((current) => ({ ...current, [next]: true }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load referrals");
@@ -87,7 +89,7 @@ export function DoctorReferrals({
       void load(next);
       return;
     }
-    // Already-loaded directions keep their last server state until an action refreshes them.
+    setReferrals(referralsByDirection[next]);
   };
 
   const toggleForm = () => {
@@ -161,8 +163,8 @@ export function DoctorReferrals({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2" role="tablist" aria-label="Referral direction">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid grid-cols-2 gap-2 sm:flex" role="tablist" aria-label="Referral direction">
           {(["incoming", "outgoing"] as const).map((value) => (
             <Button
               key={value}
@@ -171,24 +173,25 @@ export function DoctorReferrals({
               aria-selected={direction === value}
               variant={direction === value ? "default" : "outline"}
               size="sm"
-              className="rounded-lg capitalize"
+              className="w-full rounded-lg capitalize sm:w-auto"
               onClick={() => switchDirection(value)}
             >
               {value}
             </Button>
           ))}
         </div>
-        <Button type="button" className="rounded-lg bg-foreground text-background" onClick={toggleForm}>
+        <Button type="button" className="w-full rounded-lg bg-foreground text-background sm:w-auto" onClick={toggleForm}>
           {showForm ? "Close referral form" : "Refer a patient"}
         </Button>
       </div>
 
       {showForm && (
         <Card className="beeline-card">
-          <CardHeader>
+          <CardHeader className="border-b bg-muted/20 px-5 py-4">
             <CardTitle className="text-lg">Refer a patient to a colleague</CardTitle>
+            <p className="text-sm text-muted-foreground">Share the patient identifier and clinical reason with a verified doctor.</p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-5">
             <form onSubmit={send} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="referral-patient">Patient in your care</Label>
@@ -218,7 +221,7 @@ export function DoctorReferrals({
                       }
                     }}
                   />
-                  <Button type="button" variant="outline" className="rounded-lg" disabled={searching} onClick={() => void searchDoctors()}>
+                  <Button type="button" variant="outline" className="shrink-0 rounded-lg" disabled={searching} onClick={() => void searchDoctors()}>
                     <Search className="h-4 w-4" aria-hidden="true" />
                     <span className="sr-only">Search doctors</span>
                   </Button>
@@ -248,7 +251,7 @@ export function DoctorReferrals({
                 <p className="text-xs text-muted-foreground">Do not include details the patient has not consented to share.</p>
               </div>
 
-              <Button type="submit" disabled={busy} className="rounded-lg bg-foreground text-background">
+              <Button type="submit" disabled={busy} className="w-full rounded-lg bg-foreground text-background sm:w-auto">
                 Send referral
               </Button>
             </form>
@@ -256,24 +259,36 @@ export function DoctorReferrals({
         </Card>
       )}
 
-      {message && <p role="status" className="text-sm text-success">{message}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {message && <p role="status" aria-live="polite" className="text-sm text-success">{message}</p>}
+      {error && <p role="alert" aria-live="assertive" className="text-sm text-destructive">{error}</p>}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading referrals…</p>
+        <Card className="beeline-card">
+          <CardContent className="p-5 text-sm text-muted-foreground" role="status">Loading referrals…</CardContent>
+        </Card>
       ) : referrals.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {direction === "incoming" ? "No referrals have been sent to you yet." : "You have not sent any referrals yet."}
-        </p>
+        <Card className="beeline-card border-dashed">
+          <CardContent className="flex flex-col items-center px-6 py-10 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+              {direction === "incoming" ? <Inbox className="h-5 w-5" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
+            </div>
+            <h2 className="mt-4 text-base font-semibold">
+              {direction === "incoming" ? "No incoming referrals" : "No referrals sent yet"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {direction === "incoming" ? "Referrals from colleagues will appear here." : "Referrals you send to colleagues will appear here."}
+            </p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="space-y-3">
           {referrals.map((referral) => {
             const actions = direction === "incoming" ? allowedDoctorReferralActions(referral.status) : [];
             return (
               <Card key={referral.id} className="beeline-card">
-                <CardContent className="space-y-3 p-4">
+                <CardContent className="space-y-4 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold">
                         {referral.patient.firstName} {referral.patient.lastName} · case {referral.patient.caseNumber}
                       </p>
@@ -292,7 +307,7 @@ export function DoctorReferrals({
                   {referral.responseNote && <p className="text-sm">Response: {referral.responseNote}</p>}
                   {referral.case && <p className="text-xs text-muted-foreground">Care episode {referral.case.caseNumber}</p>}
                   {actions.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 border-t pt-4">
                       {actions.includes("ACCEPT") && (
                         <Button size="sm" className="rounded-lg" disabled={busy} onClick={() => void act(referral.id, "ACCEPT")}>
                           Accept referral

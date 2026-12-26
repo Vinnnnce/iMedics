@@ -27,10 +27,10 @@ export default async function ClinicalDocumentPage({ params }: { params: Promise
     take: 200,
   });
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground"><Link href="/lab/clinical-documents" className="hover:underline">Medical documents</Link> / <Link href={`/lab/patients/${view.patient.id}`} className="hover:underline">{view.patient.name}</Link> / {view.documentNumber}</nav>
       <div>
-        <h1 className="text-2xl font-bold">{view.title}</h1>
+        <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{view.title}</h1>
         <p className="text-sm text-muted-foreground">{view.documentNumber} · rev {view.revision} · {view.groupTitle} · {view.patient.name} ({view.patient.caseNumber}) · author {view.author.name}{view.releasedToPatientAt ? " · released to patient" : ""}</p>
       </div>
       <DocumentEditor key={doc.id} view={view} mediaOptions={mediaOptions} isAuthor={doc.authorId === user.id} perms={{ author: can("AUTHOR_DOCUMENTS"), review: can("REVIEW_DOCUMENTS"), sign: can("SIGN_DOCUMENTS"), approve: can("APPROVE_DOCUMENTS"), release: can("RELEASE_DOCUMENTS") }} />

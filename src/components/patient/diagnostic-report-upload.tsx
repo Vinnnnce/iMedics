@@ -64,7 +64,7 @@ export function DiagnosticReportUpload() {
   };
 
   return (
-    <Card className="beeline-card">
+    <Card className="rounded-3xl border-border/80 shadow-none">
       <CardHeader>
         <CardTitle className="text-base">Report details</CardTitle>
       </CardHeader>
@@ -102,8 +102,8 @@ export function DiagnosticReportUpload() {
             PDF or standard image, up to 20 MB. AI interpretation is not performed on uploaded images.
           </p>
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="button" className="w-full rounded-lg bg-foreground text-background" disabled={busy} onClick={submit}>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button type="button" className="w-full rounded-full" disabled={busy} onClick={submit}>
           <Upload className="mr-1 h-4 w-4" /> {busy ? "Uploading…" : "Upload diagnostic document"}
         </Button>
       </CardContent>

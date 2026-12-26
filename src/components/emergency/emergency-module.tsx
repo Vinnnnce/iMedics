@@ -22,7 +22,7 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
 
   if (!mod) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:py-12">
         <h1 className="text-xl font-bold">Module not found</h1>
         <Link href="/emergency" className="text-sm underline">Back to the learning centre</Link>
       </div>
@@ -40,9 +40,9 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-7 px-4 py-8 sm:py-12 lg:px-8">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/emergency" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/emergency" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Learning centre
         </Link>
         {completed.includes(mod.id) && (
@@ -50,45 +50,46 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
         )}
       </div>
 
-      <div>
+      <header className="rounded-3xl border border-border bg-card p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-border bg-muted/50 sm:h-28 sm:w-28">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-accent sm:h-24 sm:w-24">
             <EmergencyIllustration id={mod.id} className="h-16 w-16 sm:h-20 sm:w-20" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{mod.title}</h1>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{mod.title}</h1>
               <Badge variant="outline" className="rounded-lg">{mod.track === "BLS" ? "Basic life support" : "Advanced (professionals)"}</Badge>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{mod.summary}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mod.summary}</p>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="flex items-start gap-3 rounded-xl border-2 border-destructive/40 bg-destructive/10 p-4" role="alert">
+      <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-5" role="alert">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-        <p className="text-sm text-muted-foreground">{EMERGENCY_BANNER.body}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{EMERGENCY_BANNER.body}</p>
       </div>
 
       {/* Numbered steps */}
-      <ol className="space-y-3">
+      <ol className="grid gap-4 md:grid-cols-2">
         {mod.steps.map((step, index) => (
           <li key={index}>
-            <Card className={`beeline-card ${step.professionalOnly ? "border-dashed" : ""}`}>
-              <CardContent className="space-y-2 p-4">
+            <Card className={`h-full rounded-2xl border-border bg-card ${step.professionalOnly ? "border-dashed" : ""}`}>
+              <CardContent className="space-y-3 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold">
-                    <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background">{index + 1}</span>
+                  <h2 className="flex items-center text-sm font-semibold">
+                    <span className="mr-2 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background">{index + 1}</span>
                     {step.title}
                   </h2>
                   {step.professionalOnly && (
                     <Badge variant="outline" className="rounded-lg text-[10px] shrink-0">Healthcare professionals</Badge>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">{step.body}</p>
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <p className="text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+                <label className="flex min-h-10 items-center gap-2 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
+                    className="h-4 w-4 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     checked={checkedSteps.includes(index)}
                     onChange={(e) =>
                       setCheckedSteps((prev) => (e.target.checked ? [...prev, index] : prev.filter((i) => i !== index)))
@@ -104,14 +105,14 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
 
       {/* Checklist */}
       {mod.checklist && (
-        <Card className="beeline-card">
+        <Card className="rounded-2xl border-border bg-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base"><ListChecks className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Checklist</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {mod.checklist.map((item) => (
-              <label key={item} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" aria-label={item} />
+              <label key={item} className="flex min-h-10 items-center gap-3 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={item} />
                 <span className="text-muted-foreground">{item}</span>
               </label>
             ))}
@@ -121,7 +122,7 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
 
       {/* Quiz */}
       {mod.quiz && mod.quiz.length > 0 && (
-        <Card className="beeline-card">
+        <Card className="rounded-2xl border-border bg-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base"><Award className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Knowledge check</CardTitle>
           </CardHeader>
@@ -136,7 +137,7 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
                       <button
                         key={oi}
                         onClick={() => setQuizAnswers((prev) => ({ ...prev, [qi]: oi }))}
-                        className={`block w-full rounded-lg border p-2 text-left text-sm transition-colors ${
+                        className={`block min-h-11 w-full rounded-xl border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                           answered && oi === q.correctIndex
                             ? "border-emerald-500 bg-emerald-500/10"
                             : quizAnswers[qi] === oi
@@ -149,7 +150,7 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
                     ))}
                   </div>
                   {answered && (
-                    <p className="text-xs text-muted-foreground">{q.explanation}</p>
+                    <p className="rounded-xl bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">{q.explanation}</p>
                   )}
                 </div>
               );
@@ -158,14 +159,14 @@ export function EmergencyModuleView({ moduleId }: { moduleId: string }) {
         </Card>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
         <Button onClick={markComplete} disabled={allQuizCorrect === false && (mod.quiz?.length ?? 0) > 0}>
           Mark this mod as complete
         </Button>
         <Button variant="outline" onClick={() => router.push("/emergency")}>Back to all modules</Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="rounded-2xl border border-border bg-muted/30 p-5 text-xs leading-relaxed text-muted-foreground">
         Sources: {GUIDELINE_SOURCE}. Last reviewed {LAST_REVIEWED}. Educational content only — not a substitute for certified training or local emergency protocols.
       </p>
     </div>

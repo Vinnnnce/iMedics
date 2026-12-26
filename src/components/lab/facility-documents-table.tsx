@@ -152,8 +152,8 @@ export function FacilityDocumentsTable({
           No documents match. Documents your facility issues, and documents patients share with you, appear here.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm" data-testid="table-facility-documents">
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-[32rem] text-sm" data-testid="table-facility-documents">
             <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 font-medium">Document</th>

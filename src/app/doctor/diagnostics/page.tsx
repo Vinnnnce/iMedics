@@ -5,6 +5,7 @@ import { NoteForm } from "@/components/doctor/note-form";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatClinicDateTime } from "@/lib/format";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 const TYPE_LABEL = { PROGRESS: "Progress note", ASSESSMENT: "Assessment", PLAN: "Plan" } as const;
 
@@ -28,17 +29,14 @@ export default async function DoctorClinicalNotesPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Clinical Notes</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Write progress notes and assessments. Only notes you choose to share are visible to the patient.</p>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Clinical Notes">Write progress notes and assessments. Only notes you choose to share are visible to the patient.</WorkspaceHeader>
 
       <NoteForm patients={assignments.map((a) => ({ id: a.patient.id, name: `${a.patient.firstName} ${a.patient.lastName}`, caseNumber: a.patient.caseNumber }))} />
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-muted-foreground">Your recent notes</h2>
-        {notes.length === 0 && <p className="text-sm text-muted-foreground">No notes yet.</p>}
+        {notes.length === 0 && <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">No notes yet.</p>}
         {notes.map((n) => (
           <Card key={n.id} className="beeline-card">
             <CardContent className="space-y-1 p-4 text-sm">

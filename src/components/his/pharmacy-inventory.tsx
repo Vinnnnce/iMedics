@@ -131,6 +131,7 @@ export function PharmacyInventory() {
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive" data-testid="text-pharmacy-error">{error}</p>}
+      {error && batches === null && <Button type="button" size="sm" variant="outline" onClick={() => void load()}>Retry loading inventory</Button>}
       {message && <p className="text-sm text-emerald-600" data-testid="text-pharmacy-message">{message}</p>}
 
       {tab === "stock" && (
@@ -170,7 +171,7 @@ export function PharmacyInventory() {
             </select>
           </div>
 
-          {batches === null ? <p className="text-sm text-muted-foreground">Loading stock…</p> : batches.length === 0 ? (
+          {batches === null ? !error && <p role="status" className="text-sm text-muted-foreground">Loading stock…</p> : batches.length === 0 ? (
             <Card className="rounded-2xl"><CardContent className="py-8 text-center text-sm text-muted-foreground">No stock batches tracked yet. Receive your first batch above.</CardContent></Card>
           ) : (
             <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -210,7 +211,7 @@ export function PharmacyInventory() {
               </form>
             </CardContent>
           </Card>
-          {suppliers === null ? <p className="text-sm text-muted-foreground">Loading suppliers…</p> : suppliers.length === 0 ? (
+          {suppliers === null ? !error && <p role="status" className="text-sm text-muted-foreground">Loading suppliers…</p> : suppliers.length === 0 ? (
             <Card className="rounded-2xl"><CardContent className="py-8 text-center text-sm text-muted-foreground">No suppliers yet.</CardContent></Card>
           ) : (
             <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -235,7 +236,7 @@ export function PharmacyInventory() {
       {tab === "orders" && (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">Purchase orders flow draft → submitted → received. Receiving requires batch numbers and expiry dates, and creates the corresponding stock batches.</p>
-          {orders === null ? <p className="text-sm text-muted-foreground">Loading purchase orders…</p> : orders.length === 0 ? (
+          {orders === null ? !error && <p role="status" className="text-sm text-muted-foreground">Loading purchase orders…</p> : orders.length === 0 ? (
             <Card className="rounded-2xl"><CardContent className="py-8 text-center text-sm text-muted-foreground">No purchase orders yet. Create them from the formulary workflow.</CardContent></Card>
           ) : (
             <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -260,7 +261,7 @@ export function PharmacyInventory() {
       {tab === "controlled" && (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">Legally required register for controlled medicines: every receipt, dispense, return, destruction and adjustment, with the acting staff member and patient.</p>
-          {controlled === null ? <p className="text-sm text-muted-foreground">Loading register…</p> : controlled.length === 0 ? (
+          {controlled === null ? !error && <p role="status" className="text-sm text-muted-foreground">Loading register…</p> : controlled.length === 0 ? (
             <Card className="rounded-2xl"><CardContent className="py-8 text-center text-sm text-muted-foreground">No controlled-medicine events recorded.</CardContent></Card>
           ) : (
             <div className="overflow-x-auto rounded-2xl border bg-card">

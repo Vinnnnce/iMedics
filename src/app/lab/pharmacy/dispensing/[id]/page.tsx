@@ -25,11 +25,11 @@ export default async function DispensingDetailPage({ params }: { params: Promise
   await writeAudit({ userId: user.id, actorRole: user.role, facilityId: facility.id, patientId: request.patientId, action: "PHARMACY_FULFILMENT_VIEWED", resourceType: "PrescriptionFulfilment", resourceId: id });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <Link href="/lab/pharmacy/dispensing" className="text-xs text-muted-foreground hover:underline print:hidden">← All requests</Link>
-          <h1 className="text-2xl font-bold">{request.patient.firstName} {request.patient.lastName}</h1>
+          <h1 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{request.patient.firstName} {request.patient.lastName}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{request.patient.caseNumber} · prescribed by {request.prescription.doctor.user.name} · sent {formatDate(request.requestedAt)}</p>
         </div>
         <Badge variant={request.status === "DISPENSED" ? "secondary" : "outline"} className="rounded-lg">{FULFILMENT_STATUS_LABEL[request.status]}</Badge>
@@ -44,8 +44,8 @@ export default async function DispensingDetailPage({ params }: { params: Promise
         </CardContent></Card>
       )}
 
-      <Card className="beeline-card"><CardContent className="p-4">
-        <table className="w-full text-sm">
+      <Card className="beeline-card"><CardContent className="overflow-x-auto p-4">
+        <table className="w-full min-w-[28rem] text-sm">
           <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 font-medium">Medicine</th><th className="py-2 text-right font-medium">Prescribed</th><th className="py-2 text-right font-medium">Dispensed</th></tr></thead>
           <tbody>
             {request.items.map((i) => {

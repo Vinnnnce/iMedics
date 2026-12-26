@@ -1,4 +1,4 @@
-import { Calendar } from "lucide-react";
+import { Calendar, CalendarCheck, CalendarClock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,13 +33,13 @@ export default async function DoctorBookingRequestsPage() {
 
   const renderCard = (a: (typeof appointments)[number], actions: React.ReactNode) => (
     <Card key={a.id} className="beeline-card">
-      <CardContent className="p-4">
-        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-foreground/10">
-              <Calendar className="h-6 w-6 text-foreground" />
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Calendar className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-semibold">
                   {a.patient.firstName} {a.patient.lastName}
@@ -55,24 +55,41 @@ export default async function DoctorBookingRequestsPage() {
               {a.reason && <p className="mt-1 text-xs text-muted-foreground">Reason: {a.reason}</p>}
             </div>
           </div>
-          {actions}
+          <div className="w-full md:w-auto">{actions}</div>
         </div>
       </CardContent>
     </Card>
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
-      <div>
-        <h1 className="text-2xl font-bold">Booking Requests</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Accepting a request also admits the patient to your care, so you can see their record.
-        </p>
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-start sm:p-6">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <CalendarClock className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Doctor workspace</p>
+          <h1 className="mt-1 text-2xl font-bold">Booking Requests</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Review upcoming appointments. Accepting a request also admits the patient to your care, so you can see their record.
+          </p>
+        </div>
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">Awaiting your reply ({requests.length})</h2>
-        {requests.length === 0 && <p className="text-sm text-muted-foreground">No pending requests.</p>}
+        <div className="flex items-center gap-2">
+          <CalendarClock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <h2 className="text-sm font-semibold">Awaiting your reply</h2>
+          <Badge variant="outline" className="rounded-lg">{requests.length}</Badge>
+        </div>
+        {requests.length === 0 && (
+          <Card className="beeline-card border-dashed">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-5">
+              <CalendarClock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">No pending requests. New booking requests will appear here.</p>
+            </CardContent>
+          </Card>
+        )}
         {requests.map((a) =>
           renderCard(
             a,
@@ -88,8 +105,19 @@ export default async function DoctorBookingRequestsPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">Confirmed ({confirmed.length})</h2>
-        {confirmed.length === 0 && <p className="text-sm text-muted-foreground">No confirmed appointments.</p>}
+        <div className="flex items-center gap-2">
+          <CalendarCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <h2 className="text-sm font-semibold">Confirmed</h2>
+          <Badge variant="outline" className="rounded-lg">{confirmed.length}</Badge>
+        </div>
+        {confirmed.length === 0 && (
+          <Card className="beeline-card border-dashed">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-5">
+              <CalendarCheck className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">No confirmed appointments yet.</p>
+            </CardContent>
+          </Card>
+        )}
         {confirmed.map((a) =>
           renderCard(
             a,

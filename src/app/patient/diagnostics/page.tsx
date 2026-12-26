@@ -90,14 +90,14 @@ export default async function PatientDiagnosticsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Diagnostics</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Released reports, imaging records and clinician diagnoses</p>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Diagnostics</h1>
+            <p className="mt-2 text-muted-foreground">Released reports, imaging records and clinician diagnoses</p>
           </div>
-          <Link href="/patient/diagnostics/upload" className={buttonVariants({ size: "sm", className: "rounded-lg" })}>
+          <Link href="/patient/diagnostics/upload" className={buttonVariants({ className: "rounded-full" })}>
             Upload diagnostic report
           </Link>
         </div>
@@ -105,12 +105,12 @@ export default async function PatientDiagnosticsPage() {
 
       <section className="space-y-3" aria-labelledby="released-diagnostics-heading">
         <h2 id="released-diagnostics-heading" className="text-lg font-semibold">Released diagnostic reports</h2>
-        {bookings.length === 0 && <p className="text-sm text-muted-foreground">No released diagnostic reports yet.</p>}
+        {bookings.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No released diagnostic reports yet.</p>}
         {bookings.map((booking) => {
           const report = booking.diagnosticReport;
           if (!report) return null;
           return (
-            <Card key={booking.id} className="beeline-card">
+            <Card key={booking.id} className="rounded-3xl border-border/80 shadow-none">
               <CardContent className="space-y-2 p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{booking.serviceName}</p>
@@ -136,9 +136,9 @@ export default async function PatientDiagnosticsPage() {
 
       <section className="space-y-3" aria-labelledby="imaging-studies-heading">
         <h2 id="imaging-studies-heading" className="text-lg font-semibold">Imaging studies</h2>
-        {studies.length === 0 && <p className="text-sm text-muted-foreground">No imaging studies are available.</p>}
+        {studies.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No imaging studies are available.</p>}
         {studies.map((study) => (
-          <Card key={study.id} className="beeline-card">
+          <Card key={study.id} className="rounded-3xl border-border/80 shadow-none">
             <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
               <div>
                 <p className="font-semibold">{study.modality}{study.bodyPart ? ` · ${study.bodyPart}` : ""}</p>
@@ -158,9 +158,9 @@ export default async function PatientDiagnosticsPage() {
 
       <section className="space-y-3" aria-labelledby="patient-diagnostic-documents-heading">
         <h2 id="patient-diagnostic-documents-heading" className="text-lg font-semibold">Patient-submitted diagnostic documents</h2>
-        {suppliedDocuments.length === 0 && <p className="text-sm text-muted-foreground">No patient-submitted diagnostic documents.</p>}
+        {suppliedDocuments.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No patient-submitted diagnostic documents.</p>}
         {suppliedDocuments.map((document) => (
-          <Card key={document.id} className="beeline-card">
+          <Card key={document.id} className="rounded-3xl border-border/80 shadow-none">
             <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
               <div>
                 <p className="font-semibold">{document.title}</p>
@@ -178,10 +178,11 @@ export default async function PatientDiagnosticsPage() {
         ))}
       </section>
 
-      {consultations.length === 0 && notes.length === 0 && <p className="text-sm text-muted-foreground">Nothing has been shared with you yet.</p>}
+      <h2 className="text-lg font-semibold">Clinician diagnoses and notes</h2>
+      {consultations.length === 0 && notes.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No diagnoses or notes have been shared with you yet.</p>}
 
       {consultations.map((c) => (
-        <Card key={c.id} className="beeline-card">
+        <Card key={c.id} className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-1 p-4 text-sm">
             <p className="font-semibold">{c.diagnosis}</p>
             {c.treatmentPlan && <p className="text-muted-foreground">Plan: {c.treatmentPlan}</p>}
@@ -194,7 +195,7 @@ export default async function PatientDiagnosticsPage() {
       ))}
 
       {notes.map((n) => (
-        <Card key={n.id} className="beeline-card">
+        <Card key={n.id} className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-1 p-4 text-sm">
             <p className="whitespace-pre-wrap">{n.content}</p>
             <p className="text-xs text-muted-foreground">

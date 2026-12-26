@@ -33,7 +33,7 @@ export function InventoryInsights() {
       <Card>
         <CardHeader><CardTitle className="text-sm">Ask about your stock</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
             <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. What expires in the next 60 days?" className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" aria-label="Inventory question" maxLength={300} />
             <Button type="submit" size="sm" disabled={question.trim().length < 3}>Ask</Button>
           </form>
@@ -47,18 +47,19 @@ export function InventoryInsights() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader className="flex-row items-center justify-between pb-2">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
           <CardTitle className="text-sm">Recommendations {recs.data && !recs.data.enabled ? "(switched off)" : ""}</CardTitle>
           <Button size="sm" variant="outline" onClick={run} disabled={recs.data?.enabled === false}>Re-run analysis</Button>
         </CardHeader>
         <CardContent className="space-y-2">
+          {recs.loading && <p role="status" className="text-sm text-muted-foreground">Loading recommendations…</p>}
           {recs.data?.recommendations.length === 0 && <p className="text-sm text-muted-foreground">Nothing to review. Recommendations appear once there is dispensing history to learn from.</p>}
           {recs.data?.recommendations.map((r) => (
             <div key={r.id} className="rounded-lg border border-border p-3 text-sm">
               <p className="font-medium">{r.kind.replace(/_/g, " ")} · {r.summary}</p>
               <p className="text-xs text-muted-foreground">Confidence: {r.payload.confidence ?? "n/a"}{r.payload.forecast ? ` · 14-day demand ${r.payload.forecast.expectedUnits14d} (range ${r.payload.forecast.low}–${r.payload.forecast.high})` : ""}</p>
               <p className="mt-1 text-xs">{r.payload.explanation}</p>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => decide(r.id, "APPROVED")}>Approve</Button>
                 <Button size="sm" variant="outline" onClick={() => decide(r.id, "OVERRIDDEN")}>Override</Button>
                 <Button size="sm" variant="ghost" onClick={() => decide(r.id, "REJECTED")}>Reject</Button>

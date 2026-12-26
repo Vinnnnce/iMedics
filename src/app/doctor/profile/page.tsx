@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { ProfessionalProfileForm } from "@/components/doctor/professional-profile-form";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 export default async function DoctorProfilePage() {
   const user = await requirePageRole("DOCTOR");
@@ -11,13 +12,10 @@ export default async function DoctorProfilePage() {
   const cvFile = doctor.cvFileId ? await prisma.doctorFile.findUnique({ where: { id: doctor.cvFileId }, select: { fileName: true } }) : null;
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-4 md:px-0">
-      <div>
-        <h1 className="text-2xl font-bold">Professional profile</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Professional profile">
           What patients see on your public profile. Nothing is published until you provide it.
-        </p>
-      </div>
+      </WorkspaceHeader>
       <ProfessionalProfileForm
         initial={{
           professionalTitle: doctor.professionalTitle,

@@ -199,14 +199,20 @@ export default async function DoctorDashboardPage() {
   ];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto p-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         {/* Header with Practice Info */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-5 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Doctor workspace</p>
             <h1 className="text-3xl font-bold">{doctorData.specialty ? `${doctorData.specialty} Specialist` : "Doctor"}</h1>
-            <p className="text-muted-foreground mt-1">Welcome to your dashboard</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your practice, patients, and care activities at a glance.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/doctor/schedule">
+              <Button variant="outline" size="sm">
+                <Calendar className="mr-2 h-4 w-4" /> View schedule
+              </Button>
+            </Link>
             {doctorData.verificationStatus === "VERIFIED" && (
               <Badge className="bg-green-100 text-green-800 rounded-lg">
                 <BadgeCheck className="h-3 w-3 mr-1" /> Verified
@@ -230,27 +236,27 @@ export default async function DoctorDashboardPage() {
           </div>
         </div>
 
-        <Card className="beeline-card">
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <Card className="beeline-card overflow-hidden">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b bg-muted/20 px-5 py-4">
             <CardTitle className="text-lg">My Patients</CardTitle>
             <Link href="/doctor/patients" className="text-sm font-medium text-primary hover:underline">View all patients</Link>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
             {myPatients.length === 0 && <p className="text-sm text-muted-foreground">No active patients yet.</p>}
             {myPatients.map(({ patient }) => (
-              <Link key={patient.id} href={`/patients/${patient.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm hover:bg-muted/50">
-                <span className="font-medium">{patient.firstName} {patient.lastName}</span>
-                <span className="text-muted-foreground">Case: {patient.caseNumber}</span>
+              <Link key={patient.id} href={`/patients/${patient.id}`} className="flex min-w-0 flex-col gap-1 rounded-xl border p-3 text-sm transition-colors hover:bg-muted/50">
+                <span className="truncate font-medium">{patient.firstName} {patient.lastName}</span>
+                <span className="truncate text-xs text-muted-foreground">Case: {patient.caseNumber}</span>
               </Link>
             ))}
           </CardContent>
         </Card>
 
         {/* Practice Statistics */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {/* Rating */}
           <Card className="beeline-card">
-            <CardContent className="p-4">
+            <CardContent className="flex min-h-24 items-center justify-between p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Patient Rating</p>
@@ -266,7 +272,7 @@ export default async function DoctorDashboardPage() {
 
           {/* Active Patients */}
           <Card className="beeline-card">
-            <CardContent className="p-4">
+            <CardContent className="flex min-h-24 items-center justify-between p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Active Patients</p>
@@ -279,7 +285,7 @@ export default async function DoctorDashboardPage() {
 
           {/* Total Consultations */}
           <Card className="beeline-card">
-            <CardContent className="p-4">
+            <CardContent className="flex min-h-24 items-center justify-between p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Consultations</p>
@@ -292,7 +298,7 @@ export default async function DoctorDashboardPage() {
 
           {/* Services */}
           <Card className="beeline-card">
-            <CardContent className="p-4">
+            <CardContent className="flex min-h-24 items-center justify-between p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Active Services</p>
@@ -368,6 +374,7 @@ export default async function DoctorDashboardPage() {
         </Card>
       )}
 
+      <div className="grid gap-4 lg:grid-cols-2">
       {/* Today's appointments */}
       <Card className="beeline-card">
         <CardHeader>
@@ -416,6 +423,7 @@ export default async function DoctorDashboardPage() {
           ))}
         </CardContent>
       </Card>
+      </div>
 
       <div className="grid gap-3 md:grid-cols-2">
         {/* Follow-up patients */}

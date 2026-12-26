@@ -11,6 +11,7 @@ import { StatusChip } from "@/components/shared/status-chip";
 import { DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from "@/lib/documents";
 import { documentTrust } from "@/lib/documents/shared";
 import { VerifyDocumentButton } from "@/components/doctor/verify-document-button";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 /**
  * Case reports for the doctor: one section per care episode for their patients,
@@ -30,13 +31,10 @@ export default async function DoctorCaseReportsPage({ searchParams }: { searchPa
   const tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as "reports" | "documents") : "reports";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Case reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Results and reports for the care episodes of your patients.</p>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Case reports">Results and reports for the care episodes of your patients.</WorkspaceHeader>
 
-      <nav className="flex gap-2" aria-label="Case report sections">
+      <nav className="flex flex-wrap gap-2" aria-label="Case report sections">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -78,7 +76,7 @@ async function CaseReports({ doctorId }: { doctorId: string }) {
   });
 
   if (cases.length === 0) {
-    return <p className="text-sm text-muted-foreground" data-testid="text-no-doctor-cases">No case reports yet.</p>;
+    return <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground" data-testid="text-no-doctor-cases">No case reports yet.</p>;
   }
 
   return (
@@ -142,7 +140,7 @@ async function DocumentsTab({ doctorId, userId }: { doctorId: string; userId: st
   return (
     <div className="space-y-3">
       {documents.length === 0 && shared.length === 0 && (
-        <p className="text-sm text-muted-foreground">No documents available yet.</p>
+        <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">No documents available yet.</p>
       )}
       {documents.map((doc) => (
         <Card key={doc.id} className="beeline-card">

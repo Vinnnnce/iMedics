@@ -28,14 +28,14 @@ export default async function PatientConsultPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Consultation</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Message the doctors who are caring for you</p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Consultation</h1>
+        <p className="mt-2 text-muted-foreground">Message the doctors who are caring for you</p>
       </div>
 
-      <Card className="beeline-card">
-        <CardContent className="p-3 text-xs text-muted-foreground">
+      <Card className="rounded-3xl border-border/80 bg-muted/40 shadow-none">
+        <CardContent className="p-5 text-sm text-muted-foreground">
           Chat is for non-urgent questions. If you think you are having a medical emergency, contact your local emergency services or go to the nearest hospital.
           Video consultations are not available yet.
         </CardContent>
@@ -43,9 +43,9 @@ export default async function PatientConsultPage() {
 
       <section aria-labelledby="reports-heading" className="space-y-3">
         <h2 id="reports-heading" className="text-lg font-semibold">Consultation reports</h2>
-        {reports.length === 0 && <p className="text-sm text-muted-foreground">No consultation reports yet. Your doctors&apos; finalized reports appear here.</p>}
+        {reports.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">No consultation reports yet. Your doctors&apos; finalized reports appear here.</p>}
         {reports.map((r) => (
-          <Card key={r.id} className="beeline-card" data-testid={`row-report-${r.id}`}>
+          <Card key={r.id} className="rounded-3xl border-border/80 shadow-none" data-testid={`row-report-${r.id}`}>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
               <div className="min-w-0">
                 <p className="font-medium">{r.diagnosis || r.chiefComplaint || "Consultation report"}</p>

@@ -3,5 +3,5 @@ import { PatientSafety } from "@/components/patient/safety";
 
 export default async function PatientSafetyPage() {
   await requirePageRole("PATIENT");
-  return <PatientSafety />;
+  return <div className="p-4 sm:p-6"><PatientSafety /></div>;
 }

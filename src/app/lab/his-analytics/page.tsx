@@ -42,9 +42,10 @@ export default async function HisAnalyticsPage() {
   const avgHours = finalized.length ? (finalized.reduce((s, d) => s + (d.finalizedAt!.getTime() - d.createdAt.getTime()), 0) / finalized.length / 3_600_000).toFixed(1) : "—";
   const unsigned = docsByStatus.filter((d) => d.status === "PENDING_SIGNATURE" || d.status === "PENDING_REVIEW").reduce((s, d) => s + d._count._all, 0);
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Operational analytics</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Operational analytics</h1>
         <p className="mt-1 text-sm text-muted-foreground">Aggregated counts for the last 30 days (documents and coverage: current totals). No patient-level information is shown.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">

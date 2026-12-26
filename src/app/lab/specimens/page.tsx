@@ -46,9 +46,10 @@ export default async function SpecimensPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Specimens</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Laboratory workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Specimens</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Register, accession and track specimens; rejections require a documented reason.
         </p>
@@ -60,9 +61,9 @@ export default async function SpecimensPage() {
       </Card>
 
       {specimens.length === 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <FlaskConical className="h-4 w-4" /> No specimens registered yet.
-        </div>
+        <Card><CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+          <FlaskConical className="h-5 w-5 shrink-0" aria-hidden="true" /> No specimens registered yet.
+        </CardContent></Card>
       )}
 
       {specimens.map((s) => (

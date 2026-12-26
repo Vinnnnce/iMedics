@@ -5,6 +5,7 @@ import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import Link from "next/link";
 import { buildClinicalWorkspaceHref } from "@/lib/clinical-workspace";
 import { buttonVariants } from "@/components/ui/button";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 export default async function DoctorChatPage() {
   const user = await requirePageRole("DOCTOR");
@@ -18,11 +19,9 @@ export default async function DoctorChatPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Patient Chat</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Message patients who are in your care</p>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Patient Chat">Message patients who are in your care.</WorkspaceHeader>
+      {patients.length === 0 && <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">No active patients are available to message yet.</p>}
       <div className="flex flex-wrap gap-2">
         {patients.slice(0, 8).map(({ patient }) => (
           <Link

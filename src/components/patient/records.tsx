@@ -37,6 +37,7 @@ export function PatientRecords() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [shareTarget, setShareTarget] = useState<DocumentRow | null>(null);
@@ -51,11 +52,13 @@ export function PatientRecords() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams({ ...(query ? { q: query } : {}) });
       const data = await apiClient.get<{ documents: DocumentRow[] }>(`/patient/documents?${params}`);
       setDocuments(data.documents);
     } catch (error) {
+      setLoadError(true);
       toast.error(error instanceof Error ? error.message : "Could not load documents");
     } finally {
       setLoading(false);
@@ -193,21 +196,21 @@ export function PatientRecords() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold">Medical records</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Medical records</h1>
+          <p className="mt-2 text-muted-foreground">
             Your reports live in secure private storage. Sharing is granted and revoked by you alone.
           </p>
         </div>
-        <Button onClick={() => setShowUpload((s) => !s)} data-testid="button-upload-toggle">
+        <Button className="rounded-full" onClick={() => setShowUpload((s) => !s)} data-testid="button-upload-toggle">
           <Upload className="h-4 w-4" aria-hidden="true" /> {showUpload ? "Close" : "Upload a document"}
         </Button>
       </div>
 
       {showUpload && (
-        <Card className="beeline-card">
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <div className="space-y-1">
               <Label htmlFor="doc-file">File (PDF, JPEG, PNG or WebP, up to 20 MB)</Label>
@@ -227,7 +230,7 @@ export function PatientRecords() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <div className="relative flex-1 min-w-52">
+        <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by title" className="pl-9" aria-label="Search documents" />
         </div>
@@ -244,14 +247,22 @@ export function PatientRecords() {
         </select>
       </div>
 
-      {loading && <p className="text-sm text-muted-foreground">Loading your documents…</p>}
-      {!loading && filtered.length === 0 && (
-        <p className="text-sm text-muted-foreground">No documents yet. Upload lab reports, prescriptions, discharge summaries and other medical documents.</p>
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading your documents…</p>}
+      {!loading && loadError && (
+        <div role="alert" className="space-y-3 rounded-3xl border border-border p-6 text-sm">
+          <p>Could not load your documents.</p>
+          <Button variant="outline" className="rounded-full" onClick={() => void load()}>Try again</Button>
+        </div>
+      )}
+      {!loading && !loadError && filtered.length === 0 && (
+        <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">
+          {query || category !== "ALL" ? "No documents match your search or filter." : "No documents yet. Upload lab reports, prescriptions, discharge summaries and other medical documents."}
+        </p>
       )}
 
-      <div className="space-y-3">
+      {!loadError && <div className="space-y-3">
         {filtered.map((doc) => (
-          <Card key={doc.id} className="beeline-card">
+          <Card key={doc.id} className="rounded-3xl border-border/80 shadow-none">
             <CardContent className="space-y-3 p-4">
               <div className="flex flex-wrap items-start gap-3">
                 <FileText className="mt-1 h-5 w-5 text-muted-foreground" aria-hidden="true" />
@@ -301,10 +312,10 @@ export function PatientRecords() {
             </CardContent>
           </Card>
         ))}
-      </div>
+      </div>}
 
       {shareTarget && (
-        <Card className="beeline-card">
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <p className="font-medium">Share “{shareTarget.title}”</p>
 

@@ -28,6 +28,7 @@ export function IcuCommand() {
   return (
     <div className="space-y-4" data-testid="icu-command">
       {(command.error || alerts.error || message) && <p role="alert" className="text-sm text-destructive">{command.error ?? alerts.error ?? message}</p>}
+      {(command.loading || alerts.loading) && <p role="status" className="text-sm text-muted-foreground">Loading ICU information…</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {command.data?.units.map((u) => (
           <Card key={u.id}>
@@ -41,8 +42,8 @@ export function IcuCommand() {
         {command.data?.units.length === 0 && <p className="text-sm text-muted-foreground">No ICU units yet. Create the central ICU first.</p>}
       </div>
       <Card>
-        <CardHeader className="flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm">Alerts — {command.data?.openAlerts.CRITICAL ?? 0} critical, {command.data?.openAlerts.WARNING ?? 0} warning</CardTitle>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
+          <CardTitle className="text-sm">Alerts{command.data && ` — ${command.data.openAlerts.CRITICAL ?? 0} critical, ${command.data.openAlerts.WARNING ?? 0} warning`}</CardTitle>
           <Button size="sm" variant="outline" onClick={() => { alerts.reload(); command.reload(); }}>Refresh</Button>
         </CardHeader>
         <CardContent className="space-y-2">

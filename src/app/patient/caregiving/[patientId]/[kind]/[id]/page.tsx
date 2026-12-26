@@ -22,16 +22,16 @@ export default async function SharedRecordDetailPage({ params }: { params: Promi
   const text = (v: unknown) => (typeof v === "string" && v ? v : null);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-3xl space-y-8 p-4 sm:p-6">
       <div>
         <Link href={`/patient/caregiving/${patientId}`} className="text-xs text-muted-foreground hover:underline">← Back to shared record</Link>
-        <h1 className="text-2xl font-bold">{String(d.title)}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{[text(d.doctor) ?? text(d.source), d.date ? formatDate(d.date as Date) : null].filter(Boolean).join(" · ")}</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{String(d.title)}</h1>
+        <p className="mt-2 text-muted-foreground">{[text(d.doctor) ?? text(d.source), d.date ? formatDate(d.date as Date) : null].filter(Boolean).join(" · ")}</p>
       </div>
 
       {kind === "lab" && (
-        <Card className="beeline-card"><CardContent className="p-4">
-          <table className="w-full text-sm">
+        <Card className="rounded-3xl border-border/80 shadow-none"><CardContent className="overflow-x-auto p-5">
+          <table className="w-full min-w-[28rem] text-sm">
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 font-medium">Test</th><th className="py-2 font-medium">Result</th><th className="py-2 font-medium">Normal range</th></tr></thead>
             <tbody>
               {(d.values as Row[]).map((v) => (
@@ -47,7 +47,7 @@ export default async function SharedRecordDetailPage({ params }: { params: Promi
       )}
 
       {kind === "consultation" && (
-        <Card className="beeline-card"><CardContent className="space-y-3 p-4 text-sm">
+        <Card className="rounded-3xl border-border/80 shadow-none"><CardContent className="space-y-3 p-5 text-sm">
           {text(d.diagnosis) && <p><span className="font-medium">Diagnosis: </span>{text(d.diagnosis)}</p>}
           {text(d.plan) && <p><span className="font-medium">Plan: </span>{text(d.plan)}</p>}
           {text(d.advice) && <p><span className="font-medium">Advice: </span>{text(d.advice)}</p>}
@@ -58,7 +58,7 @@ export default async function SharedRecordDetailPage({ params }: { params: Promi
       {kind === "prescription" && (
         <div className="space-y-2">
           {(d.items as Item[]).map((i) => (
-            <Card key={i.drugName} className="beeline-card"><CardContent className="p-4 text-sm">
+            <Card key={i.drugName} className="rounded-3xl border-border/80 shadow-none"><CardContent className="p-5 text-sm">
               <p className="font-medium">{i.drugName}{i.strength ? ` ${i.strength}` : ""}{i.formulation ? ` (${i.formulation})` : ""}</p>
               <p className="text-xs text-muted-foreground">{[i.dose, i.route, i.frequencyText ?? i.frequency, i.duration ? `for ${i.duration}` : null].filter(Boolean).join(" · ")}</p>
             </CardContent></Card>

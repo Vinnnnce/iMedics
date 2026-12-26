@@ -49,20 +49,28 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
     : [];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-4">
         {windows.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            You have no published availability. Patients cannot book you until you add at least one window.
-          </p>
+          <Card className="beeline-card border-dashed">
+            <CardContent className="flex flex-col items-center px-6 py-10 text-center">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Plus className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-base font-semibold">No availability windows yet</h2>
+              <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                Patients cannot book you until you add and publish at least one weekly window.
+              </p>
+            </CardContent>
+          </Card>
         )}
 
         {windows.map((w, index) => (
           <Card key={index} className="beeline-card">
-            <CardContent className="flex flex-wrap items-end gap-3 p-4">
-              <label className="text-xs text-muted-foreground">
+            <CardContent className="grid items-end gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(8rem,1.3fr)_repeat(2,minmax(7rem,1fr))_minmax(8rem,1fr)_auto]">
+              <label className="w-full text-xs text-muted-foreground">
                 Day
-                <select className={`${field} mt-1 block`} value={w.dayOfWeek} onChange={(e) => update(index, { dayOfWeek: Number(e.target.value) })}>
+                <select className={`${field} mt-1 block w-full`} value={w.dayOfWeek} onChange={(e) => update(index, { dayOfWeek: Number(e.target.value) })}>
                   {DAY_NAMES.map((name, day) => (
                     <option key={name} value={day}>
                       {name}
@@ -70,17 +78,17 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
                   ))}
                 </select>
               </label>
-              <label className="text-xs text-muted-foreground">
+              <label className="w-full text-xs text-muted-foreground">
                 From
-                <input type="time" className={`${field} mt-1 block`} value={w.startTime} onChange={(e) => update(index, { startTime: e.target.value })} />
+                <input type="time" className={`${field} mt-1 block w-full`} value={w.startTime} onChange={(e) => update(index, { startTime: e.target.value })} />
               </label>
-              <label className="text-xs text-muted-foreground">
+              <label className="w-full text-xs text-muted-foreground">
                 To
-                <input type="time" className={`${field} mt-1 block`} value={w.endTime} onChange={(e) => update(index, { endTime: e.target.value })} />
+                <input type="time" className={`${field} mt-1 block w-full`} value={w.endTime} onChange={(e) => update(index, { endTime: e.target.value })} />
               </label>
-              <label className="text-xs text-muted-foreground">
+              <label className="w-full text-xs text-muted-foreground">
                 Slot length
-                <select className={`${field} mt-1 block`} value={w.slotMinutes} onChange={(e) => update(index, { slotMinutes: Number(e.target.value) })}>
+                <select className={`${field} mt-1 block w-full`} value={w.slotMinutes} onChange={(e) => update(index, { slotMinutes: Number(e.target.value) })}>
                   {[15, 20, 30, 45, 60].map((m) => (
                     <option key={m} value={m}>
                       {m} min
@@ -88,7 +96,14 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
                   ))}
                 </select>
               </label>
-              <Button type="button" variant="outline" size="sm" className="ml-auto rounded-lg" onClick={() => setWindows((c) => c.filter((_, i) => i !== index))}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full rounded-lg xl:w-auto"
+                onClick={() => setWindows((c) => c.filter((_, i) => i !== index))}
+                aria-label={`Remove ${DAY_NAMES[w.dayOfWeek]} availability window`}
+              >
                 <Trash2 className="h-4 w-4 mr-1" /> Remove
               </Button>
             </CardContent>
@@ -107,12 +122,20 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
           <Button type="button" className="bg-foreground text-background rounded-lg" disabled={pending} onClick={save}>
             {pending ? "Publishing…" : "Publish availability"}
           </Button>
-          {message && <p className={`text-sm ${message.type === "ok" ? "text-muted-foreground" : "text-destructive"}`}>{message.text}</p>}
+          {message && (
+            <p
+              role={message.type === "ok" ? "status" : "alert"}
+              aria-live={message.type === "ok" ? "polite" : "assertive"}
+              className={`text-sm ${message.type === "ok" ? "text-muted-foreground" : "text-destructive"}`}
+            >
+              {message.text}
+            </p>
+          )}
         </div>
         <p className="text-xs text-muted-foreground">Times are in West Africa Time (WAT). Appointments that are already booked are not affected.</p>
       </div>
 
-      <Card className="beeline-card h-fit">
+      <Card className="beeline-card h-fit xl:sticky xl:top-6">
         <CardContent className="space-y-3 p-4">
           <div>
             <h2 className="text-sm font-semibold">Calendar preview</h2>

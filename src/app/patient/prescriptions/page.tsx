@@ -33,20 +33,20 @@ export default async function PatientPrescriptionsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold">Prescriptions</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Medicines prescribed by your doctors</p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Prescriptions</h1>
+          <p className="mt-2 text-muted-foreground">Medicines prescribed by your doctors</p>
         </div>
         <PrintButton label="Print prescriptions" />
       </div>
 
-      {prescriptions.length === 0 && <p className="text-sm text-muted-foreground">You have no prescriptions yet.</p>}
+      {prescriptions.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">You have no prescriptions yet.</p>}
 
       {prescriptions.map((p) => (
-        <Card key={p.id} className="beeline-card">
-          <CardContent className="space-y-3 p-4">
+        <Card key={p.id} className="rounded-3xl border-border/80 shadow-none">
+          <CardContent className="space-y-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">
                 {p.doctor.user.name} <span className="font-normal text-muted-foreground">— {formatDate(p.issuedAt)}</span>
@@ -56,8 +56,8 @@ export default async function PatientPrescriptionsPage() {
               </Badge>
             </div>
             {p.items.map((item) => (
-              <div key={item.id} className="flex items-start gap-3 border-b border-border/60 pb-3 text-sm last:border-0 last:pb-0">
-                <Pill className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <div key={item.id} className="flex flex-wrap items-start gap-3 border-b border-border/60 pb-3 text-sm last:border-0 last:pb-0">
+                <Pill className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{item.drugName}{item.strength ? ` (${item.strength})` : ""}</p>
                   <p className="text-xs text-muted-foreground">

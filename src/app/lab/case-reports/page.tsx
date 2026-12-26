@@ -42,9 +42,10 @@ export default async function FacilityCaseReportsPage({ searchParams }: { search
   const activeTab = visibleTabs.some((t) => t.key === tab) ? tab : "reports";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Case reports</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Case reports</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Clinical case reports your facility issued, with the patient documents and document templates they are built from.
         </p>
@@ -55,7 +56,7 @@ export default async function FacilityCaseReportsPage({ searchParams }: { search
           <Link
             key={t.key}
             href={`/lab/case-reports${t.key === "reports" ? "" : `?tab=${t.key}`}`}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${activeTab === t.key ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+            className={`rounded-lg border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${activeTab === t.key ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             aria-current={activeTab === t.key ? "page" : undefined}
           >
             {t.label}
@@ -97,7 +98,7 @@ async function ReportsTab({ facilityId, userId, canReview }: { facilityId: strin
   }
 
   if (documents.length === 0) {
-    return <p className="text-sm text-muted-foreground" data-testid="text-no-case-reports">No case reports have been issued yet.</p>;
+    return <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground" data-testid="text-no-case-reports">No case reports have been issued yet.</p>;
   }
 
   return (
@@ -111,7 +112,7 @@ async function ReportsTab({ facilityId, userId, canReview }: { facilityId: strin
               <span className="ml-2 font-normal text-muted-foreground">{patient.caseNumber}</span>
             </h2>
             <div className="overflow-x-auto rounded-xl border bg-card">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[28rem] text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr><th className="p-2">Report</th><th className="p-2">Status</th><th className="p-2">Updated</th></tr>
                 </thead>

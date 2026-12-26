@@ -46,9 +46,10 @@ export default async function CriticalAlertsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Critical result alerts</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Critical result alerts</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Critical findings must be acknowledged by the responsible clinician.
           Unacknowledged alerts first escalate after {escalationWindowMinutes()} minutes.
@@ -57,9 +58,9 @@ export default async function CriticalAlertsPage() {
       </div>
 
       {alerts.length === 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <AlertTriangle className="h-4 w-4" /> No critical-result alerts.
-        </div>
+        <Card><CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" /> No critical-result alerts.
+        </CardContent></Card>
       )}
 
       {alerts.map((a) => {

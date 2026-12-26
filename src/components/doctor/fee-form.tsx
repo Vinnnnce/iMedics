@@ -54,10 +54,11 @@ export function FeeForm({ initial }: { initial: Fees }) {
 
   return (
     <Card className="beeline-card">
-      <CardHeader>
+      <CardHeader className="border-b bg-muted/20 px-5 py-4">
         <CardTitle className="text-lg">Consultation fees</CardTitle>
+        <p className="text-sm text-muted-foreground">These prices apply to new bookings.</p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-5">
         <form onSubmit={save} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="currency">Currency</Label>
@@ -100,9 +101,9 @@ export function FeeForm({ initial }: { initial: Fees }) {
             {!hasFollowUp && <p className="text-xs text-muted-foreground">Without one, follow-up visits are charged the standard fee.</p>}
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          {message && <p className="text-sm text-success">{message}</p>}
-          <Button type="submit" disabled={saving} className="rounded-lg bg-foreground text-background">
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {message && <p role="status" aria-live="polite" className="text-sm text-success">{message}</p>}
+          <Button type="submit" disabled={saving} className="w-full rounded-lg bg-foreground text-background sm:w-auto">
             {saving ? "Saving…" : "Save fees"}
           </Button>
         </form>

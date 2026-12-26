@@ -36,27 +36,29 @@ export function EmergencyCentre() {
   const doneCount = completed.length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:py-12 lg:px-8">
       {/* Persistent emergency banner */}
-      <div className="flex items-start gap-3 rounded-xl border-2 border-destructive/40 bg-destructive/10 p-4" role="alert">
+      <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-5" role="alert">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
         <div>
           <p className="font-semibold text-foreground">{EMERGENCY_BANNER.title}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{EMERGENCY_BANNER.body}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{EMERGENCY_BANNER.body}</p>
         </div>
       </div>
 
-      <div>
-        <h1 className="text-2xl font-bold">Emergency Response and Life Support Learning Centre</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <header className="relative isolate overflow-hidden rounded-3xl border border-border bg-card px-6 py-8 sm:px-10 sm:py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_100%_0%,rgba(16,185,129,0.1),transparent)]" />
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Learning resources</p>
+        <h1 className="mt-3 max-w-4xl text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">Emergency Response and Life Support Learning Centre</h1>
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">
           Structured education on adult basic life support (BLS) and an introduction to advanced life support (ALS).
         </p>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-4 max-w-3xl text-xs leading-relaxed text-muted-foreground">
           Sources: {GUIDELINE_SOURCE}. Last reviewed {LAST_REVIEWED}. This material is educational only and does not replace certified training or local protocols.
         </p>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
         <div className="relative flex-1 min-w-52">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
@@ -76,8 +78,8 @@ export function EmergencyCentre() {
         </Tabs>
       </div>
 
-      <Card className="beeline-card">
-        <CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
+      <Card className="rounded-2xl border-border bg-card">
+        <CardContent className="flex flex-wrap items-center gap-3 p-5 text-sm">
           <GraduationCap className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <span>
             You have completed {doneCount} of {EMERGENCY_MODULES.length} modules
@@ -90,19 +92,19 @@ export function EmergencyCentre() {
         </CardContent>
       </Card>
 
-      <nav aria-label="Emergency education sections" className="flex flex-wrap gap-4 text-sm font-semibold text-primary underline">
-        <a className="inline-flex min-h-11 items-center" href="#emergency-guides-title">Illustrated first-aid guides</a>
-        <a className="inline-flex min-h-11 items-center" href="#emergency-videos-title">Educational videos</a>
+      <nav aria-label="Emergency education sections" className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+        <a className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" href="#emergency-guides-title">Illustrated first-aid guides</a>
+        <a className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" href="#emergency-videos-title">Educational videos</a>
       </nav>
 
-      <div className="space-y-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {modules.length === 0 && (
-          <p className="text-sm text-muted-foreground">No modules match your search.</p>
+          <p className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground md:col-span-2">No modules match your search.</p>
         )}
         {modules.map((m) => (
-          <Link key={m.id} href={`/emergency/${m.id}`} className="block">
-            <Card className="beeline-card transition-colors hover:bg-muted/50">
-              <CardContent className="flex items-center gap-4 p-4">
+          <Link key={m.id} href={`/emergency/${m.id}`} className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <Card className="h-full rounded-2xl border-border bg-card transition-all group-hover:-translate-y-0.5 group-hover:border-foreground/30 group-hover:shadow-md">
+              <CardContent className="flex h-full items-center gap-4 p-5">
                 {completed.includes(m.id) ? (
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" aria-label="Completed" />
                 ) : (
@@ -113,23 +115,23 @@ export function EmergencyCentre() {
                     <p className="font-medium">{m.title}</p>
                     <Badge variant="outline" className="shrink-0 rounded-lg text-[10px]">{m.track === "BLS" ? "Basic life support" : "Advanced"}</Badge>
                   </div>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{m.summary}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{m.summary}</p>
                 </div>
                 <EmergencyIllustration
                   id={m.id}
-                  className="h-12 w-12 shrink-0 text-muted-foreground sm:h-16 sm:w-16"
+                  className="hidden h-14 w-14 shrink-0 text-muted-foreground sm:block"
                 />
-                <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
+                <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {m.minutes} min
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </CardContent>
             </Card>
           </Link>
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="rounded-2xl border border-border bg-muted/30 p-5 text-xs leading-relaxed text-muted-foreground">
         BLS modules ({blsCount}) are suitable for everyone. ALS modules are intended for appropriately trained healthcare professionals.
         Advanced interventions, medications and rhythm-specific algorithms must never be attempted without certified training.
       </p>

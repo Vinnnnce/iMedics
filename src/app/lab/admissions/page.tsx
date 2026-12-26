@@ -36,10 +36,11 @@ export default async function AdmissionsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
-      <div className="flex items-start justify-between gap-3">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Admissions</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Hospital workspace</p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Admissions</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Inpatient episodes — registration, progress notes, transfers and discharge.
           </p>
@@ -48,9 +49,9 @@ export default async function AdmissionsPage() {
       </div>
 
       {admissions.length === 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <BedDouble className="h-4 w-4" /> No admissions recorded yet.
-        </div>
+        <Card><CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+          <BedDouble className="h-5 w-5 shrink-0" aria-hidden="true" /> No admissions recorded yet.
+        </CardContent></Card>
       )}
 
       {admissions.map((a) => (

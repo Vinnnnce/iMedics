@@ -21,6 +21,10 @@ export function NursingBoard() {
         </select>
       </label>
       {(wards.error || board.error) && <p role="alert" className="text-sm text-destructive">{wards.error ?? board.error}</p>}
+      {wards.loading && <p role="status" className="text-sm text-muted-foreground">Loading wards…</p>}
+      {wards.data?.wards.length === 0 && <p className="text-sm text-muted-foreground">No wards available.</p>}
+      {!wardId && !wards.loading && <p className="text-sm text-muted-foreground">Select a ward to view its assignment board.</p>}
+      {board.loading && <p role="status" className="text-sm text-muted-foreground">Loading assignment board…</p>}
       {board.data && (
         <>
           <p className="text-sm">{board.data.census} patient(s) · {board.data.nurses.length} nurse(s) on shift · {board.data.unassigned.length} unassigned{board.data.policy ? ` · approved max ${board.data.policy.maxPatientsPerNurse} per nurse` : " · no staffing policy approved"}</p>

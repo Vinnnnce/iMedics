@@ -12,8 +12,8 @@ export default async function NewClinicalDocumentPage({ searchParams }: { search
     if (linked) preset = { ...linked.patient, dateOfBirth: linked.patient.dateOfBirth.toISOString() };
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 md:px-0">
-      <h1 className="text-2xl font-bold">New clinical document</h1>
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+      <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">New clinical document</h1></div>
       <NewDocumentForm templates={templates} presetPatient={preset} encounterId={sp.encounterId && /^[0-9a-f-]{36}$/i.test(sp.encounterId) ? sp.encounterId : undefined} />
     </div>
   );

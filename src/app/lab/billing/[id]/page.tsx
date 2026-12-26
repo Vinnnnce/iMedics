@@ -36,18 +36,18 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const net = toMinor(invoice.amountPaid) - toMinor(invoice.amountRefunded);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <Link href="/lab/billing" className="text-xs text-muted-foreground hover:underline print:hidden">← All invoices</Link>
-          <h1 className="text-2xl font-bold">{invoice.invoiceNumber.startsWith("DRAFT-") ? "Draft invoice" : invoice.invoiceNumber}</h1>
+          <h1 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{invoice.invoiceNumber.startsWith("DRAFT-") ? "Draft invoice" : invoice.invoiceNumber}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{invoice.patient.firstName} {invoice.patient.lastName} ({invoice.patient.caseNumber}) · {facility.laboratoryName}</p>
         </div>
         <Badge variant={invoice.status === "PAID" ? "secondary" : "outline"} className="rounded-lg">{INVOICE_STATUS_LABEL[invoice.status]}</Badge>
       </div>
 
-      <Card className="beeline-card"><CardContent className="p-4">
-        <table className="w-full text-sm">
+      <Card className="beeline-card"><CardContent className="overflow-x-auto p-4">
+        <table className="w-full min-w-[28rem] text-sm">
           <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 font-medium">Item</th><th className="py-2 text-right font-medium">Qty</th><th className="py-2 text-right font-medium">Price</th><th className="py-2 text-right font-medium">Amount</th></tr></thead>
           <tbody>
             {invoice.lines.map((l) => (

@@ -20,18 +20,19 @@ export function CatalogueBrowser({ groups, canManage }: { groups: Group[]; canMa
     <div className="space-y-2">
       <input className={inputClass} placeholder="Search document types…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search document types" data-testid="input-catalogue-search" />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {filtered.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No document types match your search.</p>}
       {filtered.map((g) => {
         const isOpen = open[g.code] ?? Boolean(q);
         return (
           <div key={g.code} className="rounded-xl border bg-card">
-            <button type="button" className="flex w-full items-center justify-between p-3 text-left text-sm font-semibold" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [g.code]: !isOpen }))}>
+            <button type="button" className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [g.code]: !isOpen }))}>
               <span>Group {g.code} — {g.title} <span className="font-normal text-muted-foreground">({g.items.length})</span></span>
               {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
             {isOpen && (
               <ul className="divide-y border-t">
                 {g.items.map((i) => (
-                  <li key={i.code} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+                  <li key={i.code} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
                     <span>{i.name}</span>
                     {i.adoptedId ? (
                       <a href={`/lab/clinical-documents/templates/${i.adoptedId}`} className="text-xs text-primary hover:underline">Open</a>

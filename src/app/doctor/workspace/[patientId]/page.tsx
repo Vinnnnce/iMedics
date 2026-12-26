@@ -5,6 +5,7 @@ import { findAccessiblePatient } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { ageFromDob, formatDate } from "@/lib/format";
 import { writeAudit } from "@/lib/audit";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 function labels(value: unknown, keys: string[]): string[] {
   if (!Array.isArray(value)) return [];
@@ -65,13 +66,8 @@ export default async function DoctorClinicalWorkspacePage({
   });
 
   return (
-    <div className="mx-auto max-w-[1500px] space-y-4 px-4 md:px-0">
-      <div>
-        <h1 className="text-2xl font-bold">Clinical consultation workspace</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Patient context, live messaging and clinical records
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Clinical consultation workspace">Patient context, live messaging and clinical records.</WorkspaceHeader>
 
       <ClinicalWorkspace
         patient={{

@@ -36,15 +36,16 @@ export default async function HisHubPage() {
     { href: "/lab/his-analytics", label: "Analytics", desc: "Aggregated, de-identified operational indicators", show: can("VIEW_ANALYTICS") },
   ].filter((l) => l.show);
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Hospital information system</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Hospital information system</h1>
         <p className="mt-1 text-sm text-muted-foreground">Clinical documentation, operations and diagnostic records for {facility.laboratoryName ?? "your facility"}.</p>
       </div>
       {tiles.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:grid-cols-3">
           {tiles.map((t) => (
-            <Link key={t.label} href={t.href} className="rounded-xl border bg-card p-4 hover:bg-muted/50" data-testid={`his-tile-${t.label}`}>
+            <Link key={t.label} href={t.href} className="rounded-xl border bg-card p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-testid={`his-tile-${t.label}`}>
               <p className="text-2xl font-bold">{t.value}</p>
               <p className="text-xs text-muted-foreground">{t.label}</p>
             </Link>
@@ -55,7 +56,7 @@ export default async function HisHubPage() {
         {links.map((l) => (
           <Card key={l.href} className="beeline-card">
             <CardContent className="p-4">
-              <Link href={l.href} className="font-semibold hover:underline">{l.label}</Link>
+              <Link href={l.href} className="font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{l.label}</Link>
               <p className="mt-1 text-sm text-muted-foreground">{l.desc}</p>
             </CardContent>
           </Card>

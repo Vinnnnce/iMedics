@@ -19,10 +19,10 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
     orderBy: { name: "asc" },
   });
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-4 md:px-0">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground"><Link href="/lab/clinical-documents" className="hover:underline">Medical documents</Link> / Templates / {template.name}</nav>
       <div>
-        <h1 className="text-2xl font-bold">{template.name}</h1>
+        <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{template.name}</h1>
         <p className="text-sm text-muted-foreground">Group {template.groupCode} · {groupTitle(template.groupCode)}{template.sourceCode ? ` · based on system template ${template.sourceCode}` : " · custom"}{template.retiredAt ? " · RETIRED" : ""}</p>
       </div>
       <TemplateEditor

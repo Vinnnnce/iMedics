@@ -38,21 +38,21 @@ export default async function PatientOrdersPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Orders</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Laboratory and diagnostic tests your doctors have requested, and where each one stands</p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Orders</h1>
+        <p className="mt-2 text-muted-foreground">Laboratory and diagnostic tests your doctors have requested, and where each one stands</p>
       </div>
 
-      {orders.length === 0 && <p className="text-sm text-muted-foreground">You have no test orders yet.</p>}
+      {orders.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">You have no test orders yet.</p>}
 
       {orders.map((order) => {
         const itemStatuses = order.investigation_order_items.map((i) => i.status);
         const outcome = order.status === "CANCELLED" ? "CANCELLED" : orderLifecycle(itemStatuses);
         const Icon = order.domain === "LABORATORY" ? FlaskConical : ScanLine;
         return (
-          <Card key={order.id} className="beeline-card">
-            <CardContent className="space-y-3 p-4">
+          <Card key={order.id} className="rounded-3xl border-border/80 shadow-none">
+            <CardContent className="space-y-4 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -81,6 +81,7 @@ export default async function PatientOrdersPage() {
                         aria-valuemin={1}
                         aria-valuemax={LIFECYCLE_STAGES.length}
                         aria-valuenow={position + 1}
+                        aria-valuetext={PATIENT_STAGE_LABEL[stage]}
                         className="flex gap-1"
                       >
                         {LIFECYCLE_STAGES.map((s, i) => (

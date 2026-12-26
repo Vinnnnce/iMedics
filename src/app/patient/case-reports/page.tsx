@@ -27,18 +27,18 @@ export default async function PatientCaseReportsPage({ searchParams }: { searchP
   const tab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as "reports" | "documents") : "reports";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Case reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Results and reports for each of your care episodes.</p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Case reports</h1>
+        <p className="mt-2 text-muted-foreground">Results and reports for each of your care episodes.</p>
       </div>
 
-      <nav className="flex gap-2" aria-label="Case report sections">
+      <nav className="flex flex-wrap gap-2" aria-label="Case report sections">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={`/patient/case-reports${t.key === "reports" ? "" : `?tab=${t.key}`}`}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${tab === t.key ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+            className={`rounded-full border px-4 py-2 text-sm font-medium ${tab === t.key ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             aria-current={tab === t.key ? "page" : undefined}
           >
             {t.label}
@@ -73,7 +73,7 @@ async function CaseReports({ patientId }: { patientId: string | null }) {
   });
 
   if (cases.length === 0) {
-    return <p className="text-sm text-muted-foreground" data-testid="text-no-cases">No case reports yet.</p>;
+    return <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground" data-testid="text-no-cases">No case reports yet.</p>;
   }
 
   return (
@@ -81,7 +81,7 @@ async function CaseReports({ patientId }: { patientId: string | null }) {
       {cases.map((careCase) => {
         const verifiedResults = careCase.labOrders.reduce((sum, order) => sum + order.results.length, 0);
         return (
-          <li key={careCase.id} className="rounded-xl border bg-card p-4">
+          <li key={careCase.id} className="rounded-3xl border border-border/80 bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Link href={`/patient/case-reports/${careCase.id}`} className="font-semibold hover:underline">
                 {careCase.caseNumber}
@@ -130,7 +130,7 @@ async function DocumentsTab({ patientId }: { patientId: string | null }) {
       <section aria-labelledby="docs-h">
         <h2 id="docs-h" className="text-sm font-semibold">Documents</h2>
         {documents.length === 0 ? <p className="mt-2 text-sm text-muted-foreground" data-testid="text-no-documents">No documents have been released yet.</p> : (
-          <ul className="mt-2 divide-y rounded-xl border bg-card">
+          <ul className="mt-2 divide-y rounded-3xl border bg-card">
             {documents.map((d) => (
               <li key={d.id} className="flex flex-col gap-1 p-3 md:flex-row md:items-center md:justify-between">
                 <div>
@@ -146,10 +146,10 @@ async function DocumentsTab({ patientId }: { patientId: string | null }) {
       <section aria-labelledby="media-h">
         <h2 id="media-h" className="text-sm font-semibold">Diagnostic files</h2>
         {media.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No files have been released yet.</p> : (
-          <ul className="mt-2 divide-y rounded-xl border bg-card">
+          <ul className="mt-2 divide-y rounded-3xl border bg-card">
             {media.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-2 p-3">
-                <div>
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
+                <div className="min-w-0 break-words">
                   <p className="font-medium">{m.examinationType}</p>
                   <p className="text-xs text-muted-foreground">{MEDIA_CATEGORY_LABEL[m.category]} · {m.facility.laboratoryName ?? "Hospital"}{m.examinationAt ? ` · ${formatDate(m.examinationAt)}` : ""} · {m.fileName}</p>
                 </div>

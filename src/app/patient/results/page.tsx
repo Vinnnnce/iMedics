@@ -28,20 +28,20 @@ export default async function PatientResultsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Lab Results</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Your test results. Please discuss them with your doctor.</p>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Lab Results</h1>
+            <p className="mt-2 text-muted-foreground">Your test results. Please discuss them with your doctor.</p>
           </div>
-          <Link href="/patient/lab-results/upload" className={buttonVariants({ size: "sm", className: "rounded-lg" })}>
+          <Link href="/patient/lab-results/upload" className={buttonVariants({ className: "rounded-full" })}>
             Upload laboratory report
           </Link>
         </div>
       </div>
 
-      {results.length === 0 && <p className="text-sm text-muted-foreground">You have no lab results yet.</p>}
+      {results.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">You have no lab results yet.</p>}
 
       {results.map(({ aiAnalysis, ...r }) => {
         // Patients only ever see AI text that a doctor has approved.
@@ -49,7 +49,7 @@ export default async function PatientResultsPage() {
         const view = (summary && "patientView" in summary ? summary.patientView : null) as { title?: string; body?: unknown; next_steps?: string; disclaimer?: string } | null;
 
         return (
-          <Card key={r.id} className="beeline-card">
+          <Card key={r.id} className="rounded-3xl border-border/80 shadow-none">
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
                 {r.panelType}
@@ -65,7 +65,7 @@ export default async function PatientResultsPage() {
             <CardContent className="space-y-4">
               {r.values.length > 0 && (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[32rem] text-sm">
                     <thead>
                       <tr className="border-b border-border text-left text-xs text-muted-foreground">
                         <th className="py-2 pr-3 font-medium">Test</th>

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BarChart3, Clock, Loader2, Search, TestTube2 } from "lucide-react";
 import type { InvestigationItemStatus, InvestigationPriority } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -29,22 +29,36 @@ export function ResultsCentre({ domains, categories, analytics, canManageCatalog
   const [rows, setRows] = useState<Row[]>([]);
   const [counts, setCounts] = useState<{ domain: string; department: string; open: number }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [settledKey, setSettledKey] = useState("");
+  const filtersKey = JSON.stringify([domain, department, view, q, attempt]);
+  const [query, setQuery] = useState({ filtersKey, generation: 0 });
+  let generation = query.generation;
+  if (query.filtersKey !== filtersKey) {
+    generation += 1;
+    setQuery({ filtersKey, generation });
+  }
+  const queryKey = JSON.stringify([filtersKey, generation]);
 
   useEffect(() => {
     let cancelled = false;
+    const p = new URLSearchParams({ domain, view });
+    if (department) p.set("department", department);
+    if (q.trim()) p.set("q", q.trim());
+    const load = () => apiClient.get<{ items: Row[]; departmentCounts: typeof counts }>(`/facility/investigations/worklist?${p}`)
+      .then((r) => { if (!cancelled) { setRows(r.items); setCounts(r.departmentCounts); setError(false); setSettledKey(queryKey); } })
+      .catch(() => { if (!cancelled) { setError(true); setSettledKey(queryKey); } });
     const t = setTimeout(() => {
       setLoading(true);
-      const p = new URLSearchParams({ domain, view });
-      if (department) p.set("department", department);
-      if (q.trim()) p.set("q", q.trim());
-      apiClient.get<{ items: Row[]; departmentCounts: typeof counts }>(`/facility/investigations/worklist?${p}`).then((r) => { if (!cancelled) { setRows(r.items); setCounts(r.departmentCounts); } }).catch(() => undefined).finally(() => { if (!cancelled) setLoading(false); });
+      void load().finally(() => { if (!cancelled) setLoading(false); });
     }, q ? 250 : 0);
-    const poll = setInterval(() => { /* keep worklists fresh without a manual refresh */ apiClient.get<{ items: Row[]; departmentCounts: typeof counts }>(`/facility/investigations/worklist?${new URLSearchParams({ domain, view, ...(department ? { department } : {}), ...(q.trim() ? { q: q.trim() } : {}) })}`).then((r) => { if (!cancelled) { setRows(r.items); setCounts(r.departmentCounts); } }).catch(() => undefined); }, 30_000);
+    const poll = setInterval(() => { void load(); }, 30_000);
     return () => { cancelled = true; clearTimeout(t); clearInterval(poll); };
-  }, [domain, department, view, q]);
+  }, [domain, department, view, q, queryKey]);
 
   const depts = useMemo(() => categories.filter((c) => c.domain === domain), [categories, domain]);
-  const openByDept = (key: string) => counts.find((c) => c.domain === domain && c.department === key)?.open ?? 0;
+  const openByDept = (key: string) => settledKey === queryKey && !error ? counts.find((c) => c.domain === domain && c.department === key)?.open ?? 0 : 0;
 
   const stats = [
     { label: "Open", value: analytics.open, icon: TestTube2 },
@@ -74,9 +88,9 @@ export function ResultsCentre({ domains, categories, analytics, canManageCatalog
       </div>
 
       <div className="flex flex-wrap gap-1.5" aria-label="Departments">
-        <button type="button" onClick={() => setDepartment(null)} className={`rounded-full border px-3 py-1 text-sm transition ${department === null ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>All departments</button>
+        <button type="button" aria-pressed={department === null} onClick={() => setDepartment(null)} className={`rounded-full border px-3 py-1 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${department === null ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>All departments</button>
         {depts.map((d) => (
-          <button key={d.key} type="button" onClick={() => setDepartment(department === d.key ? null : d.key)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition ${department === d.key ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>
+          <button key={d.key} type="button" aria-pressed={department === d.key} onClick={() => setDepartment(department === d.key ? null : d.key)} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${department === d.key ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted"}`}>
             {d.name}{openByDept(d.key) > 0 && <Badge variant="secondary" className="h-4 px-1.5">{openByDept(d.key)}</Badge>}
           </button>
         ))}
@@ -87,7 +101,8 @@ export function ResultsCentre({ domains, categories, analytics, canManageCatalog
         <div className="relative w-full sm:w-72"><Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><Input aria-label="Search worklist" className="pl-8" placeholder="Patient, test, order or barcode" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
 
-      {loading && rows.length === 0 ? <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden />Loading worklist...</div>
+      {loading || settledKey !== queryKey ? <div role="status" className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden />Loading worklist...</div>
+        : error ? <div className="space-y-3"><p role="alert" className="text-sm text-destructive">Could not load the worklist.</p><Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button></div>
         : rows.length === 0 ? <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">Nothing in this worklist.</p>
         : (
           <div className="overflow-x-auto rounded-xl border bg-card">

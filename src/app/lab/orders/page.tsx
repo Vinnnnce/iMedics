@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LabOrderActions } from "@/components/shared/lab-order-actions";
 import { prisma } from "@/lib/prisma";
@@ -35,16 +35,17 @@ export default async function LabOrdersPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Lab Orders</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Laboratory workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Lab Orders</h1>
         <p className="mt-1 text-sm text-muted-foreground">Open requests from doctors, most urgent first</p>
       </div>
 
       {orders.length === 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <ClipboardList className="h-4 w-4" /> No open orders.
-        </div>
+        <Card><CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+          <ClipboardList className="h-5 w-5 shrink-0" aria-hidden="true" /> No open orders.
+        </CardContent></Card>
       )}
 
       {orders.map((o) => (
@@ -68,9 +69,7 @@ export default async function LabOrdersPage() {
             <div className="flex items-center gap-2">
               {o.status === "ORDERED" && <LabOrderActions orderId={o.id} action="start" />}
               {o.status === "IN_PROGRESS" && (
-                <Link href={`/lab/upload?orderId=${o.id}`}>
-                  <Button size="sm" className="bg-foreground text-background rounded-lg">Enter results</Button>
-                </Link>
+                <Link href={`/lab/upload?orderId=${o.id}`} className={buttonVariants({ size: "sm" })}>Enter results</Link>
               )}
             </div>
           </CardContent>

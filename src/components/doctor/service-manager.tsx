@@ -283,18 +283,41 @@ export function ServiceManager({ currency }: { currency?: string }) {
 
   return (
     <div className="space-y-6">
-      {services === null && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {services === null && (
+        <Card className="beeline-card">
+          <CardContent className="p-5 text-sm text-muted-foreground" role="status">Loading services…</CardContent>
+        </Card>
+      )}
+      {services?.length === 0 && !error && (
+        <Card className="beeline-card border-dashed">
+          <CardContent className="flex flex-col items-center px-6 py-10 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 text-base font-semibold">No bookable services yet</h2>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">
+              Add a service to show patients what they can book, including its duration, price, and appointment modes.
+            </p>
+            <a
+              href="#service-form"
+              className="mt-4 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add your first service
+            </a>
+          </CardContent>
+        </Card>
+      )}
       {services?.map((service) => (
         <Card key={service.id} className="beeline-card">
-          <CardContent className="space-y-2 p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
+          <CardContent className="space-y-4 p-4 text-sm sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <p className="font-medium">{service.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {SERVICE_KIND_LABELS[service.kind as ServiceKind] ?? service.kind} · {service.durationMinutes} min · {service.currency}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={service.isActive ? "default" : "outline"} className="rounded-lg">
                   {service.isActive ? "Active" : "Inactive"}
                 </Badge>
@@ -304,12 +327,20 @@ export function ServiceManager({ currency }: { currency?: string }) {
                 <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={busy} onClick={() => toggleActive(service)}>
                   {service.isActive ? "Deactivate" : "Activate"}
                 </Button>
-                <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={busy} onClick={() => remove(service)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-lg"
+                  disabled={busy}
+                  onClick={() => remove(service)}
+                  aria-label={`Delete ${service.name}`}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
             </div>
-            <p className="font-medium">
+            <p className="border-t pt-3 font-medium">
               {service.price > 0 ? `${service.price} ${service.currency}` : "Free"}
               {service.followUpPrice !== null && (
                 <span className="font-normal text-muted-foreground">
@@ -330,9 +361,14 @@ export function ServiceManager({ currency }: { currency?: string }) {
         </Card>
       ))}
 
-      <Card className="beeline-card">
-        <CardContent className="space-y-4 p-4">
-          <p className="font-medium">{editingId ? "Edit service" : "Add a service"}</p>
+      <Card id="service-form" className="beeline-card scroll-mt-6">
+        <CardContent className="space-y-5 p-4 sm:p-5">
+          <div className="border-b pb-4">
+            <h2 className="font-semibold">{editingId ? "Edit service" : "Add a service"}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Set the booking details patients will see when choosing this service.
+            </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1 text-xs text-muted-foreground">
               Type
@@ -405,13 +441,13 @@ export function ServiceManager({ currency }: { currency?: string }) {
               <input className={field} value={addOns} onChange={(e) => setAddOns(e.target.value)} />
             </label>
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <div className="flex gap-2">
-            <Button type="button" className="bg-foreground text-background rounded-lg" disabled={busy || name.length < 3 || price === ""} onClick={save}>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" className="w-full rounded-lg bg-foreground text-background sm:w-auto" disabled={busy || name.length < 3 || price === ""} onClick={save}>
               <Plus className="mr-1 h-4 w-4" /> {editingId ? "Save changes" : "Add service"}
             </Button>
             {editingId && (
-              <Button type="button" variant="outline" className="rounded-lg" onClick={resetForm}>
+              <Button type="button" variant="outline" className="w-full rounded-lg sm:w-auto" onClick={resetForm}>
                 Cancel edit
               </Button>
             )}

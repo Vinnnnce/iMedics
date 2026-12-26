@@ -42,6 +42,7 @@ export function PatientSafety() {
   const [rule, setRule] = useState<Rule | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [threshold, setThreshold] = useState(48);
   const [escalation, setEscalation] = useState<number | "">(6);
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
@@ -51,6 +52,7 @@ export function PatientSafety() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const data = await apiClient.get<{ rule: Rule | null; contacts: Contact[]; alerts: Alert[] }>("/patient/welfare");
       setContacts(data.contacts);
@@ -63,6 +65,7 @@ export function PatientSafety() {
         setConsent(Boolean(data.rule.consentAt));
       }
     } catch (error) {
+      setLoadError(true);
       toast.error(error instanceof Error ? error.message : "Could not load your safety settings");
     } finally {
       setLoading(false);
@@ -146,17 +149,17 @@ export function PatientSafety() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <ShieldCheck className="h-6 w-6 text-muted-foreground" aria-hidden="true" /> Safety and welfare monitoring
+        <h1 className="flex items-start gap-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" /> Safety and welfare monitoring
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           Choose trusted contacts to be notified if you have not signed in for a period you set.
         </p>
       </div>
 
-      <Card className="beeline-card">
+      <Card className="rounded-3xl border-border/80 shadow-none">
         <CardContent className="space-y-3 p-4">
           <p className="text-sm font-medium">How this works — and its limits</p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -168,10 +171,18 @@ export function PatientSafety() {
         </CardContent>
       </Card>
 
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading your safety settings…</p>}
+      {!loading && loadError && (
+        <div role="alert" className="space-y-3 rounded-3xl border p-6 text-sm">
+          <p>Could not load your safety settings.</p>
+          <Button variant="outline" className="rounded-full" onClick={() => void load()}>Try again</Button>
+        </div>
+      )}
+      {!loading && !loadError && <>
       {/* Contacts */}
-      <Card className="beeline-card">
+      <Card className="rounded-3xl border-border/80 shadow-none">
         <CardContent className="space-y-3 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-medium">Trusted contacts</p>
             <Button variant="outline" size="sm" onClick={() => setShowAddContact((s) => !s)}>
               <UserPlus className="h-4 w-4" aria-hidden="true" /> Add contact
@@ -220,7 +231,7 @@ export function PatientSafety() {
       </Card>
 
       {/* Rule */}
-      <Card className="beeline-card">
+      <Card className="rounded-3xl border-border/80 shadow-none">
         <CardContent className="space-y-4 p-4">
           <p className="font-medium">Monitoring rule</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -256,7 +267,7 @@ export function PatientSafety() {
 
       {/* Alert history */}
       {alerts.length > 0 && (
-        <Card className="beeline-card">
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-3 p-4">
             <p className="flex items-center gap-2 font-medium"><PhoneCall className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Alert history</p>
             {alerts.map((alert) => (
@@ -272,7 +283,7 @@ export function PatientSafety() {
         </Card>
       )}
 
-      {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      </>}
     </div>
   );
 }

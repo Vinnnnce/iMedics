@@ -95,9 +95,10 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   const images = imageRows.map((image) => ({ ...image, createdAt: image.createdAt.toISOString() }));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Diagnostic report</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Diagnostic workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Diagnostic report</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {report.booking.patient.firstName} {report.booking.patient.lastName} ·{" "}
           {report.booking.serviceName} · {STATUS_LABEL[report.status] ?? report.status}

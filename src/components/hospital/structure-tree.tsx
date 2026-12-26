@@ -24,6 +24,7 @@ export function StructureTree() {
   return (
     <Card data-testid="structure-tree"><CardContent className="pt-4">
       {tree.error && <p role="alert" className="text-sm text-destructive">{tree.error}</p>}
+      {tree.loading && <p role="status" className="text-sm text-muted-foreground">Loading departments…</p>}
       {tree.data?.departments.length === 0 && <p className="text-sm text-muted-foreground">No departments yet.</p>}
       <ul>{tree.data?.departments.map((d) => <Row key={d.id} node={d} />)}</ul>
       {tree.data && (tree.data.unassigned.wards > 0 || tree.data.unassigned.beds > 0) && <p className="mt-3 text-xs text-muted-foreground">Not assigned to a department: {tree.data.unassigned.wards} ward(s), {tree.data.unassigned.beds} bed(s).</p>}

@@ -9,7 +9,7 @@ export default async function InvestigationOrderPage({ params }: Props) {
   await requirePageRole("DOCTOR");
   const { id } = await params;
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
       <Link href="/doctor/lab-requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Results &amp; Reports</Link>
       <OrderDetail orderId={id} />
     </div>

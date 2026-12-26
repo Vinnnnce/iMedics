@@ -60,11 +60,11 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
   });
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Link href="/patient/cases" className="text-sm text-muted-foreground hover:underline">← My Cases</Link>
-          <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold">
+          <h1 className="mt-2 flex flex-wrap items-center gap-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             {careCase.caseNumber}
             <Badge variant="outline" className="rounded-lg">{CARE_CASE_TYPE_LABELS[careCase.type]}</Badge>
             <StatusChip tone={careCase.status === "CLOSED" || careCase.status === "ARCHIVED" ? "neutral" : "success"}>
@@ -83,7 +83,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
       </div>
 
       {careCase.presentingComplaint || careCase.diagnosisSummary ? (
-        <Card>
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardContent className="space-y-1 p-4 text-sm">
             {careCase.presentingComplaint ? (
               <p><span className="font-medium">Presenting complaint:</span> {careCase.presentingComplaint}</p>
@@ -96,7 +96,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardHeader><CardTitle className="text-lg">Consultations</CardTitle></CardHeader>
           <CardContent className="text-sm">
             {careCase.consultations.length === 0 ? (
@@ -120,7 +120,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardHeader><CardTitle className="text-lg">Laboratory analyses</CardTitle></CardHeader>
           <CardContent className="text-sm">
             {careCase.labOrders.length === 0 ? (
@@ -146,7 +146,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardHeader><CardTitle className="text-lg">Prescriptions</CardTitle></CardHeader>
           <CardContent className="text-sm">
             {careCase.prescriptions.length === 0 ? (
@@ -168,7 +168,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardHeader><CardTitle className="text-lg">Payments</CardTitle></CardHeader>
           <CardContent className="text-sm">
             {episodePayments.length === 0 ? (
@@ -190,7 +190,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
         </Card>
 
         {careCase.facilityBookings.length > 0 ? (
-          <Card>
+          <Card className="rounded-3xl border-border/80 shadow-none">
             <CardHeader><CardTitle className="text-lg">Facility bookings</CardTitle></CardHeader>
             <CardContent className="text-sm">
               <ul className="space-y-2">
@@ -205,7 +205,7 @@ export default async function PatientCaseDetailPage({ params }: { params: Promis
           </Card>
         ) : null}
 
-        <Card>
+        <Card className="rounded-3xl border-border/80 shadow-none">
           <CardHeader><CardTitle className="text-lg">Status history</CardTitle></CardHeader>
           <CardContent className="text-sm">
             <ol className="space-y-2">

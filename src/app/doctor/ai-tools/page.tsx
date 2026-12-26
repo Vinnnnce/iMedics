@@ -6,6 +6,7 @@ import { ReviewActions } from "@/components/doctor/review-actions";
 import { requirePageRole } from "@/lib/guards";
 import { listPendingReview } from "@/lib/data/ai-review";
 import { formatClinicDateTime } from "@/lib/format";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 const asStrings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
 
@@ -16,11 +17,8 @@ export default async function DoctorAiToolsPage() {
   const analyses = await listPendingReview(user);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">AI Review</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Approve or reject AI summaries before patients can see them</p>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="AI Review">Approve or reject AI summaries before patients can see them.</WorkspaceHeader>
 
       <div className="flex items-center gap-3 rounded-lg border border-border bg-muted p-4">
         <Sparkles className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -29,7 +27,7 @@ export default async function DoctorAiToolsPage() {
         </p>
       </div>
 
-      {analyses.length === 0 && <p className="text-sm text-muted-foreground">Nothing is waiting for your review.</p>}
+      {analyses.length === 0 && <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">Nothing is waiting for your review.</p>}
 
       <div className="space-y-4">
         {analyses.map((a) => {
@@ -44,7 +42,7 @@ export default async function DoctorAiToolsPage() {
               <CardContent className="space-y-3 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {a.source.patient ? (
                         <Link href={`/patients/${a.source.patient.id}`} className="text-sm font-semibold hover:underline">
                           {a.source.patient.name}

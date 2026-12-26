@@ -4,10 +4,10 @@ import { DiagnosticReportUpload } from "@/components/patient/diagnostic-report-u
 export default async function PatientDiagnosticUploadPage() {
   await requirePageRole("PATIENT");
   return (
-    <div className="mx-auto max-w-4xl space-y-5 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Upload diagnostic report</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Upload diagnostic report</h1>
+        <p className="mt-2 text-muted-foreground">
           Attach an original diagnostic or imaging report. It remains unverified until authorised clinical staff review it.
         </p>
       </div>

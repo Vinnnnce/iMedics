@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
 import { DoctorReferrals } from "@/components/doctor/doctor-referrals";
+import { Share2 } from "lucide-react";
 
 export const metadata = { title: "Referrals — Medic1905" };
 
@@ -28,9 +29,12 @@ export default async function DoctorReferralsPage({ searchParams }: { searchPara
 
   if (!doctor) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-0">
-        <h1 className="text-2xl font-bold">Referrals</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Complete your doctor profile before sending or receiving referrals.</p>
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Doctor workspace</p>
+          <h1 className="mt-1 text-2xl font-bold">Referrals</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Complete your doctor profile before sending or receiving referrals.</p>
+        </div>
       </div>
     );
   }
@@ -58,12 +62,18 @@ export default async function DoctorReferralsPage({ searchParams }: { searchPara
     }));
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 md:px-0">
-      <header>
-        <h1 className="text-2xl font-bold">Referrals</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Refer a patient to another verified doctor, or review patients colleagues have referred to you.
-        </p>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-start sm:p-6">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <Share2 className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Doctor workspace</p>
+          <h1 className="mt-1 text-2xl font-bold">Referrals</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Refer a patient to another verified doctor, or review patients colleagues have referred to you.
+          </p>
+        </div>
       </header>
       <DoctorReferrals
         initialDirection={direction === "outgoing" ? "outgoing" : "incoming"}

@@ -467,7 +467,7 @@ export function ClinicalWorkspace({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 lg:hidden">
+      <div className="grid grid-cols-1 gap-4 xl:hidden">
         <Tabs defaultValue="chat" className="w-full">
           <TabsList variant="line" className="grid w-full grid-cols-3">
             <TabsTrigger value="patient">Patient</TabsTrigger>
@@ -480,7 +480,7 @@ export function ClinicalWorkspace({
         </Tabs>
       </div>
 
-      <div className="hidden min-h-[680px] grid-cols-[280px_minmax(360px,1fr)_320px] gap-4 lg:grid">
+      <div className="hidden min-h-[680px] grid-cols-[minmax(0,260px)_minmax(0,1fr)_minmax(0,300px)] gap-4 xl:grid">
         {patientPanel}
         {chatPanel}
         {documentationPanel}

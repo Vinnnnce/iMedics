@@ -18,9 +18,10 @@ export default async function ResultsReportsPage() {
   ]);
   const domains = kind === "LABORATORY" ? (["LABORATORY"] as const) : kind === "DIAGNOSTIC_CENTRE" ? (["DIAGNOSTIC"] as const) : (["LABORATORY", "DIAGNOSTIC"] as const);
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 md:px-0">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-2xl font-bold">Results &amp; Reports</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Results &amp; Reports</h1>
         <p className="mt-1 text-sm text-muted-foreground">Requests arrive sorted into the right department. Track specimens and examinations, enter results, verify, sign and release.</p>
       </div>
       <ResultsCentre domains={[...domains]} categories={categories} analytics={analytics} canManageCatalogue={perms.permissions.includes("MANAGE_SERVICES")} />

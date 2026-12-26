@@ -37,10 +37,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const owed = open.reduce((sum, inv) => sum + balanceMinor(inv), 0);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Billing</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Billing</h1>
           <p className="mt-1 text-sm text-muted-foreground">Invoices, receipts and refunds for this facility</p>
         </div>
         {can("TAKE_PAYMENTS") && <Link href="/lab/billing/new" className={cn(buttonVariants(), "rounded-xl")}>New invoice</Link>}
@@ -61,14 +62,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         ))}
       </nav>
 
-      {invoices.length === 0 && <p className="text-sm text-muted-foreground">No invoices here.</p>}
+      {invoices.length === 0 && <Card><CardContent className="p-6 text-sm text-muted-foreground">No invoices in this view.</CardContent></Card>}
 
       <ul className="space-y-2">
         {invoices.map((inv) => {
           const balance = balanceMinor(inv);
           return (
             <li key={inv.id}>
-              <Link href={`/lab/billing/${inv.id}`} className="block rounded-xl border bg-card p-4 transition hover:bg-muted/40">
+              <Link href={`/lab/billing/${inv.id}`} className="block rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{inv.invoiceNumber.startsWith("DRAFT-") ? "Draft" : inv.invoiceNumber}
                     <span className="font-normal text-muted-foreground"> · {inv.patient.firstName} {inv.patient.lastName} ({inv.patient.caseNumber})</span></p>

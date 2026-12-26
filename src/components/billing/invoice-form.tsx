@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,17 +18,24 @@ export function InvoiceForm() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Found[]>([]);
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const searchVersion = useRef(0);
   const [patient, setPatient] = useState<Found | null>(null);
   const [lines, setLines] = useState<Line[]>([blank()]);
   const [busy, setBusy] = useState(false);
 
   const search = async (value: string) => {
+    const version = ++searchVersion.current;
     setQuery(value);
-    if (value.trim().length < 2) { setResults([]); return; }
+    setResults([]);
+    if (value.trim().length < 2) { setSearchState("idle"); return; }
+    setSearchState("loading");
     try {
       const data = await apiClient.get<{ patients: Found[] }>(`/facility/his/billing/patients?q=${encodeURIComponent(value.trim())}`);
-      setResults(data.patients);
-    } catch { setResults([]); }
+      if (version === searchVersion.current) { setResults(data.patients); setSearchState("ready"); }
+    } catch {
+      if (version === searchVersion.current) setSearchState("error");
+    }
   };
 
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -61,16 +68,19 @@ export function InvoiceForm() {
         {patient ? (
           <div className="flex items-center justify-between rounded-lg border p-3 text-sm">
             <span>{patient.firstName} {patient.lastName} <span className="text-muted-foreground">({patient.caseNumber})</span></span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => { setPatient(null); setQuery(""); setResults([]); }}>Change</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => { searchVersion.current++; setPatient(null); setQuery(""); setResults([]); setSearchState("idle"); }}>Change</Button>
           </div>
         ) : (
           <>
             <Input id="inv-patient" value={query} onChange={(e) => search(e.target.value)} placeholder="Search by name or case number" autoComplete="off" />
+            {searchState === "loading" && <p role="status" className="text-sm text-muted-foreground">Searching patients…</p>}
+            {searchState === "error" && <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-sm text-destructive">Could not search patients.</p><Button type="button" variant="outline" size="sm" onClick={() => void search(query)}>Try again</Button></div>}
+            {searchState === "ready" && results.length === 0 && <p className="text-sm text-muted-foreground">No matching patients found.</p>}
             {results.length > 0 && (
               <ul className="divide-y rounded-lg border" role="listbox" aria-label="Matching patients">
                 {results.map((p) => (
                   <li key={p.id}>
-                    <button type="button" role="option" aria-selected="false" className="w-full p-3 text-left text-sm hover:bg-muted/40" onClick={() => { setPatient(p); setResults([]); }}>
+                    <button type="button" role="option" aria-selected="false" className="w-full p-3 text-left text-sm hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={() => { searchVersion.current++; setPatient(p); setResults([]); setSearchState("idle"); }}>
                       {p.firstName} {p.lastName} <span className="text-muted-foreground">({p.caseNumber})</span>
                     </button>
                   </li>
@@ -95,7 +105,7 @@ export function InvoiceForm() {
             </Button>
           </div>
         ))}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={lines.length >= 100} onClick={() => setLines((ls) => [...ls, blank()])}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Add line
           </Button>

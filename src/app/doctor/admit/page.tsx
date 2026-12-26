@@ -5,6 +5,7 @@ import { AssignmentActions } from "@/components/doctor/assignment-actions";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatDate } from "@/lib/format";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 export default async function DoctorAdmitPage() {
   const user = await requirePageRole("DOCTOR");
@@ -24,13 +25,10 @@ export default async function DoctorAdmitPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
-      <div>
-        <h1 className="text-2xl font-bold">Care Roster</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Care Roster">
           Discharging a patient makes their record read-only for you. New patients join your roster when you accept a booking or add them.
-        </p>
-      </div>
+      </WorkspaceHeader>
 
       {sections.map((section) => {
         const rows = assignments.filter((a) => a.status === section.status);
@@ -39,12 +37,12 @@ export default async function DoctorAdmitPage() {
             <h2 className="text-sm font-semibold text-muted-foreground">
               {section.title} ({rows.length})
             </h2>
-            {rows.length === 0 && <p className="text-sm text-muted-foreground">{section.empty}</p>}
+            {rows.length === 0 && <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">{section.empty}</p>}
             {rows.map(({ patient, admittedAt, dischargedAt }) => (
               <Card key={patient.id} className="beeline-card">
-                <CardContent className="flex items-center justify-between gap-3 p-4">
-                  <div>
-                    <div className="flex items-center gap-2">
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold">
                         {patient.firstName} {patient.lastName}
                       </p>

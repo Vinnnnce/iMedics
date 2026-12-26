@@ -3,26 +3,31 @@
 import { useCallback, useEffect, useState } from "react";
 
 export interface ApiState<T> { data: T | null; error: string | null; loading: boolean; reload: () => void }
+interface Result<T> { generation: number; data: T | null; error: string | null }
 
 /** Small fetch hook: loads JSON, exposes a reload, and surfaces the server's safe error message plus its reference id. */
 export function useApi<T>(url: string | null): ApiState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(url));
+  const [result, setResult] = useState<Result<T> | null>(null);
   const [tick, setTick] = useState(0);
+  const [request, setRequest] = useState({ url, tick, generation: 0 });
+  let generation = request.generation;
+  if (request.url !== url || request.tick !== tick) {
+    generation += 1;
+    setRequest({ url, tick, generation });
+  }
   useEffect(() => {
     if (!url) return;
     let active = true;
     fetch(url).then(async (res) => {
-      if (!active) return;
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(`${body.error ?? "Request failed"}${body.correlationId ? ` (reference ${body.correlationId})` : ""}`); setData(null); }
-      else { setData(body as T); setError(null); }
-      setLoading(false);
-    }).catch(() => { if (active) { setError("Network error"); setLoading(false); } });
+      if (!active) return;
+      if (!res.ok) setResult({ generation, data: null, error: `${body.error ?? "Request failed"}${body.correlationId ? ` (reference ${body.correlationId})` : ""}` });
+      else setResult({ generation, data: body as T, error: null });
+    }).catch(() => { if (active) setResult({ generation, data: null, error: "Network error" }); });
     return () => { active = false; };
-  }, [url, tick]);
-  return { data, error, loading, reload: useCallback(() => setTick((t) => t + 1), []) };
+  }, [url, generation]);
+  const current = result?.generation === generation ? result : null;
+  return { data: current?.data ?? null, error: current?.error ?? null, loading: Boolean(url) && !current, reload: useCallback(() => setTick((t) => t + 1), []) };
 }
 
 export async function sendJson(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {

@@ -45,8 +45,8 @@ export default async function DoctorCaseReportPage({ params }: { params: Promise
   const ordersWithResults = labOrders.filter((order) => order.results.length > 0);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
         <div>
           <Link href="/doctor/case-reports" className="text-sm text-muted-foreground hover:underline">← Case reports</Link>
           <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold">
@@ -65,7 +65,7 @@ export default async function DoctorCaseReportPage({ params }: { params: Promise
       </div>
 
       {ordersWithResults.length === 0 && documents.length === 0 && media.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="text-no-results">No results recorded for this case yet.</p>
+        <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground" data-testid="text-no-results">No results recorded for this case yet.</p>
       ) : null}
 
       {ordersWithResults.map((order) =>
@@ -137,7 +137,7 @@ export default async function DoctorCaseReportPage({ params }: { params: Promise
           <h2 id="case-media-h" className="text-lg font-semibold">Diagnostic files</h2>
           <ul className="divide-y rounded-xl border bg-card">
             {media.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-2 p-3">
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <div>
                   <p className="font-medium">{m.examinationType}</p>
                   <p className="text-xs text-muted-foreground">{m.fileName} · {m.examinationAt ? formatDate(m.examinationAt) : formatDate(m.createdAt)}</p>

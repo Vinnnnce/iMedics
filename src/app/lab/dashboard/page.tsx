@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
 import { requireFacilityPortalPage } from "@/lib/guards";
 import type { FacilityStaffStatus, AccountType } from "@prisma/client";
@@ -163,11 +163,12 @@ export default async function FacilityDashboardPage() {
         activeServices={activeServices}
         verificationStatus={profile.verificationStatus}
       />
-      <div className="space-y-6 max-w-7xl mx-auto p-6">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:py-8">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold">{profile.laboratoryName || "Facility"}</h1>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Facility workspace</p>
+            <h1 className="mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl">{profile.laboratoryName || "Facility"}</h1>
             <p className="text-muted-foreground mt-1">
               {kind === "HOSPITAL" ? "Hospital Operations" : kind === "LABORATORY" ? "Laboratory Management" : kind === "DIAGNOSTIC_CENTRE" ? "Diagnostic Center" : kind === "PHARMACY" ? "Pharmacy Management" : "Facility Management"}
             </p>
@@ -183,10 +184,8 @@ export default async function FacilityDashboardPage() {
                 <AlertCircle className="h-3 w-3 mr-1" /> {credentialAlerts} Credentials expiring
               </Badge>
             )}
-            <Link href="/lab/organization">
-              <Button variant="outline" size="sm">
-                <Settings className="h-4 w-4 mr-2" /> Settings
-              </Button>
+            <Link href="/lab/organization" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Settings className="h-4 w-4 mr-2" /> Settings
             </Link>
           </div>
         </div>
@@ -198,15 +197,15 @@ export default async function FacilityDashboardPage() {
 
         {/* Critical Alerts */}
         {criticalItems.length > 0 && (
-          <Card className="border-red-200 bg-red-50">
+          <Card className="border-destructive/30 bg-destructive/5">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="font-semibold text-red-900">Pending Actions ({criticalItems.length})</p>
+                  <p className="font-semibold text-foreground">Pending Actions ({criticalItems.length})</p>
                   <div className="space-y-1 mt-2">
                     {criticalItems.map((item, i) => (
-                      <p key={i} className="text-sm text-red-800">
+                      <p key={i} className="text-sm text-foreground">
                         • {item.count} {item.label}
                       </p>
                     ))}
@@ -220,7 +219,7 @@ export default async function FacilityDashboardPage() {
         {/* Primary Operations KPIs */}
         <div>
           <h2 className="text-lg font-semibold mb-3">Operations at a Glance</h2>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 lg:grid-cols-5">
             {/* New Orders */}
             <Card className="beeline-card">
               <CardContent className="p-4">
@@ -291,7 +290,7 @@ export default async function FacilityDashboardPage() {
         {/* Organization Overview */}
         <div>
           <h2 className="text-lg font-semibold mb-3">Organization Overview</h2>
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <Card className="beeline-card">
               <CardContent className="p-4">
                 <div>
@@ -353,7 +352,7 @@ export default async function FacilityDashboardPage() {
           <>
             <div>
               <h2 className="text-lg font-semibold mb-3">Hospital Operations</h2>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 xl:grid-cols-4">
                 <Card className="beeline-card">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
@@ -405,12 +404,12 @@ export default async function FacilityDashboardPage() {
             </div>
 
             {/* Department Activity */}
-            {departments.length > 0 && (
               <Card className="beeline-card">
                 <CardHeader>
                   <CardTitle className="text-lg">Department Activity (Last 7 Days)</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
+                  {departments.length === 0 && <p className="text-sm text-muted-foreground">No department activity in the last 7 days.</p>}
                   {departments.map((d) => (
                     <div key={d.name} className="flex items-center justify-between p-2 border-b last:border-0">
                       <p className="font-medium">{d.name}</p>
@@ -419,37 +418,28 @@ export default async function FacilityDashboardPage() {
                   ))}
                 </CardContent>
               </Card>
-            )}
           </>
         )}
 
         {/* Quick Access Links */}
         <div>
           <h2 className="text-lg font-semibold mb-3">Quick Access</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Link href="/lab/staff-management">
-              <Button variant="outline" className="w-full justify-start">
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:grid-cols-4">
+            <Link href="/lab/staff-management" className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
                 <Users className="h-4 w-4 mr-2" />
                 Staff
-              </Button>
             </Link>
-            <Link href="/lab/orders">
-              <Button variant="outline" className="w-full justify-start">
+            <Link href="/lab/orders" className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
                 <ClipboardList className="h-4 w-4 mr-2" />
                 Orders
-              </Button>
             </Link>
-            <Link href="/lab/admissions">
-              <Button variant="outline" className="w-full justify-start">
+            <Link href="/lab/admissions" className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
                 <BedDouble className="h-4 w-4 mr-2" />
                 Admissions
-              </Button>
             </Link>
-            <Link href="/lab/services">
-              <Button variant="outline" className="w-full justify-start">
+            <Link href="/lab/services" className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
                 <Award className="h-4 w-4 mr-2" />
                 Services
-              </Button>
             </Link>
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   HeartPulse, FlaskConical, Pill, Stethoscope, CheckCircle2,
   Loader2, Download, Pencil, History, X,
 } from "lucide-react";
+import Link from "next/link";
 
 type PatientOption = {
   id: string;
@@ -326,21 +327,27 @@ export default function DoctorConsultationsPage() {
   const selectedPatient = patients.find((p) => p.id === patientId);
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold">Write Consultation</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Record a structured consultation report after consulting a patient — complaints, anamnesis, examination with vitals, diagnosis, laboratory and diagnostic findings, prescriptions, and treatment plan.
-        </p>
+    <div className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-start sm:p-6">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <ClipboardList className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Doctor workspace</p>
+          <h1 className="mt-1 text-2xl font-bold">Write Consultation</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Record a structured consultation report after consulting a patient — complaints, anamnesis, examination with vitals, diagnosis, laboratory and diagnostic findings, prescriptions, and treatment plan.
+          </p>
+        </div>
       </div>
 
       {message && (
-        <div className="rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm flex items-center gap-2" data-testid="text-report-saved">
+        <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm" data-testid="text-report-saved">
           <CheckCircle2 className="h-4 w-4 text-success shrink-0" /> {message}
         </div>
       )}
       {error && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" data-testid="text-report-error">
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm" data-testid="text-report-error">
           {error}
         </div>
       )}
@@ -388,11 +395,23 @@ export default function DoctorConsultationsPage() {
       )}
 
       {/* Patient selector */}
-      <Card className="beeline-card">
-        <CardHeader>
+      <Card className="beeline-card overflow-hidden">
+        <CardHeader className="border-b bg-muted/20 px-5 py-4">
           <CardTitle className="text-lg">Patient</CardTitle>
+          <p className="text-sm text-muted-foreground">Select the patient for this consultation report.</p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3 p-5">
+          {!loadingPatients && patients.length === 0 && (
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">No patients are available in your care yet.</p>
+              <Link
+                href="/patients/new"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-auto"
+              >
+                <Plus className="h-4 w-4" /> Add patient
+              </Link>
+            </div>
+          )}
           <Select value={patientId} onValueChange={(v) => setPatientId(v || "")} disabled={Boolean(editing)}>
             <SelectTrigger className="rounded-lg" data-testid="select-patient">
               <SelectValue placeholder={loadingPatients ? "Loading patients..." : "Select patient"} />
@@ -795,7 +814,7 @@ export default function DoctorConsultationsPage() {
             variant="outline"
             onClick={() => handleSave("draft")}
             disabled={saving || (!editing && !patientId)}
-            className="rounded-lg h-12 text-base font-semibold sm:w-48"
+            className="h-12 w-full rounded-lg text-base font-semibold sm:w-48"
             data-testid="button-save-draft"
           >
             <Save className="h-5 w-5 mr-2" /> Save draft
@@ -804,7 +823,7 @@ export default function DoctorConsultationsPage() {
         <Button
           onClick={() => handleSave("finalized")}
           disabled={saving || (!editing && !patientId)}
-          className="flex-1 bg-foreground text-background hover:bg-foreground/90 rounded-lg h-12 text-base font-bold disabled:opacity-50"
+          className="h-12 w-full flex-1 rounded-lg bg-foreground text-base font-bold text-background hover:bg-foreground/90 disabled:opacity-50"
           data-testid="button-save-report"
         >
           {saving ? (

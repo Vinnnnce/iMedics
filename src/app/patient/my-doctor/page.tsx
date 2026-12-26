@@ -26,22 +26,22 @@ export default async function MyDoctorPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">My doctor</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Doctors involved in your care</p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">My doctor</h1>
+        <p className="mt-2 text-muted-foreground">Doctors involved in your care</p>
       </div>
 
       {assignments.length === 0 && (
-        <div className="space-y-3">
+        <div className="space-y-3 rounded-3xl border border-dashed p-6">
           <p className="text-sm text-muted-foreground">No doctor is linked to your care yet.</p>
-          <Link href="/doctors" className={cn(buttonVariants({ variant: "outline" }), "rounded-xl")}>Find a doctor</Link>
+          <Link href="/doctors" className={cn(buttonVariants({ variant: "outline" }), "rounded-full")}>Find a doctor</Link>
         </div>
       )}
 
       {assignments.map((a) => (
-        <Card key={a.id} className="beeline-card">
-          <CardContent className="flex flex-wrap items-center gap-3 p-4">
+        <Card key={a.id} className="rounded-3xl border-border/80 shadow-none">
+          <CardContent className="flex flex-wrap items-center gap-3 p-5 sm:p-6">
             <Stethoscope className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{a.doctor.user.name}</p>

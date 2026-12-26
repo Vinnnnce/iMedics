@@ -106,7 +106,7 @@ export function LabResultUpload() {
 
   return (
     <div className="space-y-4">
-      <Card className="beeline-card">
+      <Card className="rounded-3xl border-border/80 shadow-none">
         <CardHeader>
           <CardTitle className="text-base">Report details</CardTitle>
         </CardHeader>
@@ -132,7 +132,7 @@ export function LabResultUpload() {
         </CardContent>
       </Card>
 
-      <Card className="beeline-card">
+      <Card className="rounded-3xl border-border/80 shadow-none">
         <CardHeader>
           <CardTitle className="text-base">Test values</CardTitle>
         </CardHeader>
@@ -155,12 +155,14 @@ export function LabResultUpload() {
         </CardContent>
       </Card>
 
-      <Card className="beeline-card">
+      <Card className="rounded-3xl border-border/80 shadow-none">
         <CardHeader>
           <CardTitle className="text-base">Source report</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
+          <Label htmlFor="lab-source-files">Original report files</Label>
           <Input
+            id="lab-source-files"
             type="file"
             multiple
             accept=".pdf,.jpg,.jpeg,.png,.webp"
@@ -172,8 +174,8 @@ export function LabResultUpload() {
         </CardContent>
       </Card>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="button" className="w-full rounded-lg bg-foreground text-background" disabled={busy} onClick={submit}>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="button" className="w-full rounded-full" disabled={busy} onClick={submit}>
         <Upload className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Upload laboratory report"}
       </Button>
     </div>

@@ -81,28 +81,28 @@ export default async function PatientCasesPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">My Cases</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">My Cases</h1>
+        <p className="mt-2 text-muted-foreground">
           Every consultation, analysis, diagnostic booking and payment grouped into one care record. Case numbers follow MED1905-TYPE-YEAR-SEQUENCE.
         </p>
       </div>
 
       {/* Filters (server-rendered form, no JS required) */}
-      <form className="flex flex-wrap items-end gap-2" method="get">
+      <form className="flex flex-wrap items-end gap-3 rounded-3xl border border-border/80 bg-card p-5" method="get">
         <label className="block text-xs text-muted-foreground">
           Search
           <input
             name="q"
             defaultValue={q}
             placeholder="Case number or keyword"
-            className="ml-2 h-8 w-52 rounded-lg border border-input bg-background px-2 text-sm"
+            className="mt-1 block h-10 w-full rounded-xl border border-input bg-background px-3 text-sm sm:w-52"
           />
         </label>
         <label className="block text-xs text-muted-foreground">
           Type
-          <select name="type" defaultValue={typeFilter ?? ""} className="ml-2 h-8 rounded-lg border border-input bg-background px-2 text-sm">
+          <select name="type" defaultValue={typeFilter ?? ""} className="mt-1 block h-10 w-full rounded-xl border border-input bg-background px-3 text-sm">
             <option value="">All types</option>
             {TYPE_OPTIONS.map((t) => (
               <option key={t} value={t}>{CARE_CASE_TYPE_LABELS[t]}</option>
@@ -111,21 +111,21 @@ export default async function PatientCasesPage({
         </label>
         <label className="block text-xs text-muted-foreground">
           Status
-          <select name="status" defaultValue={statusFilter ?? ""} className="ml-2 h-8 rounded-lg border border-input bg-background px-2 text-sm">
+          <select name="status" defaultValue={statusFilter ?? ""} className="mt-1 block h-10 w-full rounded-xl border border-input bg-background px-3 text-sm">
             <option value="">All statuses</option>
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>{CARE_CASE_STATUS_LABELS[s]}</option>
             ))}
           </select>
         </label>
-        <button type="submit" className="h-8 rounded-lg border border-input bg-background px-3 text-sm hover:bg-muted">Filter</button>
+        <button type="submit" className="h-10 rounded-full border border-input bg-background px-4 text-sm hover:bg-muted">Filter</button>
         {(q || typeFilter || statusFilter) ? (
           <Link href="/patient/cases" className="text-sm text-muted-foreground underline">Clear</Link>
         ) : null}
       </form>
 
       {cases.length === 0 ? (
-        <Card>
+        <Card className="rounded-3xl border-dashed shadow-none">
           <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
             <FolderOpen className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
@@ -140,7 +140,7 @@ export default async function PatientCasesPage({
           {cases.map((c) => (
             <li key={c.id}>
               <Link href={`/patient/cases/${c.id}`} className="block">
-                <Card className="transition-colors hover:bg-muted/40">
+                <Card className="rounded-3xl border-border/80 shadow-none transition-colors hover:bg-muted/40">
                   <CardContent className="flex flex-col gap-2 p-4 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export default async function PatientCasesPage({
                           {CARE_CASE_STATUS_LABELS[c.status]}
                         </StatusChip>
                       </div>
-                      <p className="truncate text-sm text-muted-foreground">
+                      <p className="break-words text-sm text-muted-foreground">
                         {c.presentingComplaint ?? c.diagnosisSummary ?? c.specialty ?? "—"}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -175,7 +175,7 @@ export default async function PatientCasesPage({
       )}
 
       {totalPages > 1 ? (
-        <nav className="flex items-center justify-between text-sm" aria-label="Pagination">
+        <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pagination">
           <span className="text-muted-foreground">Page {page} of {totalPages} · {total} cases</span>
           <div className="flex gap-2">
             {page > 1 ? (

@@ -134,9 +134,9 @@ export function PharmacyDashboard({ canOrder, canReview, canManageFormulary }: {
   return (
     <div className="space-y-4" data-testid="pharmacy-dashboard">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant={mode === "worklist" ? "default" : "outline"} size="sm" onClick={() => { setMode("worklist"); setPatient(null); }} data-testid="button-worklist">Facility worklist</Button>
-        <Button variant={mode === "patient" ? "default" : "outline"} size="sm" onClick={() => setMode("patient")} data-testid="button-patient-view">Patient orders</Button>
-        <Button variant={mode === "inventory" ? "default" : "outline"} size="sm" onClick={() => setMode("inventory")} data-testid="button-inventory">Inventory & suppliers</Button>
+        <Button variant={mode === "worklist" ? "default" : "outline"} size="sm" aria-pressed={mode === "worklist"} onClick={() => { setMode("worklist"); setPatient(null); }} data-testid="button-worklist">Facility worklist</Button>
+        <Button variant={mode === "patient" ? "default" : "outline"} size="sm" aria-pressed={mode === "patient"} onClick={() => setMode("patient")} data-testid="button-patient-view">Patient orders</Button>
+        <Button variant={mode === "inventory" ? "default" : "outline"} size="sm" aria-pressed={mode === "inventory"} onClick={() => setMode("inventory")} data-testid="button-inventory">Inventory & suppliers</Button>
         {mode === "patient" && patient && (
           <span className="text-sm text-muted-foreground">{patient.firstName} {patient.lastName} · Case {patient.caseNumber}</span>
         )}
@@ -203,7 +203,7 @@ export function PharmacyDashboard({ canOrder, canReview, canManageFormulary }: {
 
       <div className="flex flex-wrap gap-1">
         {["ACTIVE", "DRAFT", "SUBMITTED", "REVIEWED", "DISPENSED", "COMPLETED", "CANCELLED", "ALL"].map((f) => (
-          <Button key={f} variant={filter === f ? "default" : "outline"} size="sm" onClick={() => setFilter(f)} data-testid={`button-filter-${f}`}>
+          <Button key={f} variant={filter === f ? "default" : "outline"} size="sm" aria-pressed={filter === f} onClick={() => setFilter(f)} data-testid={`button-filter-${f}`}>
             {f === "ALL" ? "All" : f === "ACTIVE" ? "Awaiting action" : STATUS_LABEL[f]}
           </Button>
         ))}

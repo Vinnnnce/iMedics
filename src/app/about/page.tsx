@@ -75,72 +75,84 @@ export default async function AboutPage() {
     "Medic1905 is a Nigerian telemedicine platform that connects patients with verified doctors, hospitals, laboratories and diagnostic centres.";
 
   return (
-    <div className="max-w-3xl mx-auto px-4 md:px-0 space-y-10">
-      <header className="space-y-3">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{heading}</h1>
-        <p className="text-sm text-muted-foreground leading-relaxed">{subheading}</p>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          We are a technology platform, not a medical provider. The doctors, hospitals, laboratories
-          and diagnostic centres on Medic1905 are independent, licensed professionals and
-          organisations, each responsible for the clinical care they deliver. Our role is to make
-          quality care in Nigeria easier to find, book, pay for and follow up.
-        </p>
+    <div className="mx-auto w-full max-w-7xl space-y-16 px-4 py-10 sm:py-14 lg:px-8">
+      <header className="relative isolate overflow-hidden rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 sm:py-14">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_100%_0%,rgba(16,185,129,0.12),transparent),radial-gradient(45%_45%_at_0%_100%,rgba(14,165,233,0.08),transparent)]" />
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">About Medic1905</p>
+        <h1 className="mt-4 max-w-4xl text-4xl font-extrabold leading-tight tracking-tight text-balance sm:text-5xl">{heading}</h1>
+        <p className="mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground">{subheading}</p>
+        <div className="mt-8 max-w-4xl rounded-2xl border border-border bg-background/80 p-5 text-sm leading-relaxed text-muted-foreground sm:p-6">
+          <p className="font-semibold text-foreground">A technology platform, not a medical provider</p>
+          <p className="mt-2">
+            The doctors, hospitals, laboratories and diagnostic centres on Medic1905 are independent,
+            licensed professionals and organisations, each responsible for the clinical care they deliver.
+            Our role is to make quality care in Nigeria easier to find, book, pay for and follow up.
+          </p>
+        </div>
       </header>
 
-      <section aria-labelledby="about-accounts" className="space-y-4">
-        <h2 id="about-accounts" className="text-lg font-bold text-foreground">Who uses Medic1905</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section aria-labelledby="about-accounts" className="space-y-6">
+        <div className="max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">The care network</p>
+          <h2 id="about-accounts" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Who uses Medic1905</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ACCOUNT_TYPES.map((type) => (
-            <article key={type.title} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex items-center gap-2">
-                <type.icon aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
-                <h3 className="text-sm font-semibold text-foreground">{type.title}</h3>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{type.description}</p>
+            <article key={type.title} className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/30">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent" aria-hidden="true">
+                <type.icon className="h-5 w-5" />
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-foreground">{type.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{type.description}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="about-principles" className="space-y-4">
-        <h2 id="about-principles" className="text-lg font-bold text-foreground">How we work</h2>
-        <div className="space-y-3">
-          {PRINCIPLES.map((principle) => (
-            <article key={principle.title} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex items-center gap-2">
-                <principle.icon aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
-                <h3 className="text-sm font-semibold text-foreground">{principle.title}</h3>
+      <section aria-labelledby="about-principles" className="space-y-6">
+        <div className="max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Built around trust</p>
+          <h2 id="about-principles" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">How we work</h2>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {PRINCIPLES.map((principle, index) => (
+            <article key={principle.title} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent" aria-hidden="true">
+                  <principle.icon className="h-5 w-5" />
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{principle.description}</p>
+              <h3 className="mt-4 text-base font-semibold text-foreground">{principle.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{principle.description}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="about-contact" className="space-y-3">
-        <h2 id="about-contact" className="text-lg font-bold text-foreground">Contact and legal</h2>
-        <div className="rounded-lg border border-border bg-card p-4 space-y-2 text-sm text-muted-foreground leading-relaxed">
-          <p className="flex items-center gap-2">
-            <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <section aria-labelledby="about-contact" className="grid gap-5 rounded-3xl border border-border bg-muted/40 p-6 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Need to reach us?</p>
+          <h2 id="about-contact" className="mt-2 text-2xl font-bold tracking-tight">Contact and legal</h2>
+        </div>
+        <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
+          <p className="flex items-start gap-2">
+            <BadgeCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
             Operated by the platform operator, a Nigerian-registered entity (registration details displayed on the platform once confirmed).
           </p>
           <p>
             All questions, including support, legal, privacy and data requests:{" "}
-            <a className="underline underline-offset-2" href={`mailto:${LEGAL_META.contactEmail}`}>{LEGAL_META.contactEmail}</a>
+            <a className="font-medium text-foreground underline underline-offset-4" href={`mailto:${LEGAL_META.contactEmail}`}>{LEGAL_META.contactEmail}</a>
           </p>
-          <nav aria-label="Legal pages" className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+          <nav aria-label="Legal pages" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4">
             {LEGAL_NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-              >
+              <Link key={link.href} href={link.href} className="font-medium text-foreground underline-offset-4 hover:underline">
                 {link.label}
               </Link>
             ))}
           </nav>
+          <p className="border-t border-border pt-4 text-xs">{LEGAL_DISCLAIMER}</p>
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">{LEGAL_DISCLAIMER}</p>
       </section>
     </div>
   );

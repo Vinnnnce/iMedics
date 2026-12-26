@@ -38,11 +38,11 @@ export default async function OperationDetailPage({ params }: { params: Promise<
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link href="/lab/theatre" className="text-xs text-primary hover:underline">← Operating theatre</Link>
-          <h1 className="mt-1 text-2xl font-bold">{operation.name}</h1>
+          <h1 className="mt-1 break-words text-2xl font-bold tracking-tight sm:text-3xl">{operation.name}</h1>
           <p className="text-sm text-muted-foreground">{operation.operationNumber} · {OPERATION_STATUS_LABEL[operation.status]}</p>
         </div>
         {operation.patient && (

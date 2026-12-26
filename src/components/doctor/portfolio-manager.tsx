@@ -176,7 +176,8 @@ export function PortfolioManager() {
 
   return (
     <div className="space-y-6">
-      {items === null && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {items === null && <p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading portfolio…</p>}
+      {items?.length === 0 && !error && <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">No portfolio items yet. Add one below to get started.</p>}
       {items?.map((item) => (
         <Card key={item.id} className="beeline-card">
           <CardContent className="space-y-2 p-4 text-sm">
@@ -188,7 +189,7 @@ export function PortfolioManager() {
                   {item.publishedAt ? ` · ${new Date(item.publishedAt).getFullYear()}` : ""}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={item.visibility === "PUBLIC" ? "default" : "outline"} className="rounded-lg">
                   {item.visibility === "PUBLIC" ? "Public" : "Private"}
                 </Badge>
@@ -203,7 +204,7 @@ export function PortfolioManager() {
                 <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={busy} onClick={() => toggleVisibility(item)}>
                   {item.visibility === "PUBLIC" ? "Unpublish" : "Publish"}
                 </Button>
-                <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={busy} onClick={() => remove(item)}>
+                <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={busy} onClick={() => remove(item)} aria-label={`Remove ${item.title}`}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -282,7 +283,7 @@ export function PortfolioManager() {
             Case studies must be anonymized and consent-approved before they can be published; the platform keeps
             the switch off until consent is recorded.
           </p>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex gap-2">
             <Button type="button" className="bg-foreground text-background rounded-lg" disabled={busy || title.length < 3} onClick={save}>
               <Plus className="mr-1 h-4 w-4" /> {editingId ? "Save changes" : "Add item"}

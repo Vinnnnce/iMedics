@@ -53,6 +53,7 @@ export function SubscriptionManager() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
+    setError("");
     try {
       setState(await apiClient.get<SubscriptionState>("/subscriptions/me"));
     } catch (err) {
@@ -105,7 +106,12 @@ export function SubscriptionManager() {
   };
 
   if (!state) {
-    return <p className="text-sm text-muted-foreground">{error || "Loading…"}</p>;
+    return error ? (
+      <div className="space-y-3 rounded-xl border bg-card p-5">
+        <p role="alert" className="text-sm text-destructive">{error}</p>
+        <Button variant="outline" onClick={() => void load()}>Try again</Button>
+      </div>
+    ) : <p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading subscription…</p>;
   }
 
   const subscription = state.subscription;
@@ -113,8 +119,8 @@ export function SubscriptionManager() {
 
   return (
     <div className="space-y-6">
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
 
       {subscription && (
         <Card className="beeline-card">
@@ -185,6 +191,7 @@ export function SubscriptionManager() {
           </Card>
         ))}
       </div>
+      {state.plans.length === 0 && <p className="rounded-xl border border-dashed bg-card p-5 text-sm text-muted-foreground">No plans are available right now.</p>}
 
       <p className="text-xs text-muted-foreground">
         Switching plans takes effect immediately and starts a new monthly period. Your plan activates as soon as the payment is

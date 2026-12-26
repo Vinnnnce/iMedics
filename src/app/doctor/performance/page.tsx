@@ -6,8 +6,8 @@ import { DashboardView } from "@/components/analytics/dashboard-view";
 export default async function DoctorPerformancePage() {
   await requirePageRole("DOCTOR");
   return (
-    <div className="mx-auto max-w-[1200px] p-3 sm:p-6">
-      <Suspense><DashboardView endpoint="/api/doctors/me/performance" dashboard="doctor-performance" initialTitle="My performance" /></Suspense>
+    <div className="mx-auto w-full max-w-[1200px] p-4 sm:p-6 lg:p-8">
+      <Suspense fallback={<p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading performance…</p>}><DashboardView endpoint="/api/doctors/me/performance" dashboard="doctor-performance" initialTitle="My performance" /></Suspense>
     </div>
   );
 }

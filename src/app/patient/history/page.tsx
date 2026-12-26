@@ -79,15 +79,15 @@ export default async function PatientHistoryPage() {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 md:px-0">
+    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-bold">Case History</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Your consultations, tests and prescriptions over time</p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Case History</h1>
+        <p className="mt-2 text-muted-foreground">Your consultations, tests and prescriptions over time</p>
       </div>
 
       {entries.length === 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <ClipboardList className="h-4 w-4" /> Nothing in your history yet.
+        <div className="flex items-center gap-2 rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">
+          <ClipboardList className="h-4 w-4" aria-hidden="true" /> Nothing in your history yet.
         </div>
       )}
 
@@ -95,10 +95,10 @@ export default async function PatientHistoryPage() {
         {entries.map((e) => {
           const Icon = ICONS[e.kind];
           return (
-            <Card key={`${e.kind}-${e.id}`} className="beeline-card">
-              <CardContent className="flex items-start gap-3 p-4">
-                <Icon className="mt-0.5 h-5 w-5 text-muted-foreground" />
-                <div className="flex-1">
+            <Card key={`${e.kind}-${e.id}`} className="rounded-3xl border-border/80 shadow-none">
+              <CardContent className="flex flex-wrap items-start gap-3 p-5 sm:p-6">
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{e.title}</p>
                   {e.detail && <p className="text-xs text-muted-foreground">{e.detail}</p>}
                 </div>

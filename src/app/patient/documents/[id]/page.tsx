@@ -17,9 +17,9 @@ export default async function PatientDocumentPage({ params }: { params: Promise<
   await writeAudit({ userId: user.id, actorRole: user.role, patientId: patient.id, facilityId: doc.facilityId, action: "PATIENT_DOCUMENT_VIEWED", resourceType: "ClinicalDocument", resourceId: doc.id });
   const view = await buildDocumentView(doc);
   return (
-    <div className="space-y-4 px-4 py-4 print:p-0">
-      <div className="flex justify-end gap-2 print:hidden">
-        <a href={`/api/patient/clinical-documents/${doc.id}/pdf`} className="rounded-lg border px-3 py-2 text-sm" target="_blank" rel="noreferrer">Download PDF</a>
+    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 print:p-0">
+      <div className="flex flex-wrap justify-end gap-2 print:hidden">
+        <a href={`/api/patient/clinical-documents/${doc.id}/pdf`} className="rounded-full border px-4 py-2 text-sm hover:bg-muted" target="_blank" rel="noreferrer">Download PDF</a>
         <PrintButton />
       </div>
       <DocumentPrint view={view} />

@@ -4,6 +4,7 @@ import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
 import { StatusChip } from "@/components/shared/status-chip";
 import { formatMoney } from "@/lib/money";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 import { daysAgo } from "@/lib/clinic-time";
 
@@ -58,17 +59,14 @@ export default async function DoctorAnalyticsPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Analytics</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Your practice performance at a glance</p>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Analytics">Your practice performance at a glance.</WorkspaceHeader>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="grid gap-3 min-[400px]:grid-cols-2 md:grid-cols-3">
         {stats.map(stat => (
-          <Card key={stat.label}>
+          <Card key={stat.label} className="min-w-0">
             <CardContent className="p-4">
-              <p className="text-2xl font-bold">{stat.value}</p>
+              <p className="break-words text-2xl font-bold">{stat.value}</p>
               <p className="mt-1 text-xs text-muted-foreground">{stat.label}</p>
             </CardContent>
           </Card>

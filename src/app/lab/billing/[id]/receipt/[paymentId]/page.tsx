@@ -20,17 +20,17 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const { invoice } = payment;
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-4 md:px-0">
-      <div className="flex items-center justify-between print:hidden">
+    <div className="mx-auto max-w-xl space-y-6 px-4 py-6 sm:px-6 print:p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={`/lab/billing/${id}`} className="text-sm text-muted-foreground hover:underline">← Back to invoice</Link>
         <PrintButton />
       </div>
-      <article className="space-y-4 rounded-xl border bg-card p-6 print:border-0 print:p-0" aria-label={`Receipt ${payment.receiptNumber}`}>
+      <article className="space-y-4 rounded-xl border bg-card p-4 sm:p-6 print:border-0 print:p-0" aria-label={`Receipt ${payment.receiptNumber}`}>
         <header className="border-b pb-3">
           <h1 className="text-xl font-bold">{facility.laboratoryName}</h1>
           <p className="text-sm text-muted-foreground">Payment receipt</p>
         </header>
-        <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
+        <dl className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-2 gap-y-2 break-words text-sm">
           <dt className="text-muted-foreground">Receipt no.</dt><dd className="font-medium">{payment.receiptNumber}</dd>
           <dt className="text-muted-foreground">Date</dt><dd>{formatDate(payment.receivedAt)}</dd>
           <dt className="text-muted-foreground">Received from</dt><dd>{invoice.patient.firstName} {invoice.patient.lastName} ({invoice.patient.caseNumber})</dd>

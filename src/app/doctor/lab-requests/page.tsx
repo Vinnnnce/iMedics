@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatClinicDateTime } from "@/lib/format";
 import { PatientLabVerification } from "@/components/doctor/patient-lab-verification";
+import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 const LEGACY_STATUS: Record<string, string> = { ORDERED: "Sent to lab", ACCEPTED: "Accepted", SPECIMEN_PENDING: "Specimen pending", SPECIMEN_REJECTED: "Specimen rejected", IN_PROGRESS: "Processing", AWAITING_VERIFICATION: "Awaiting verification", COMPLETED: "Completed", FINALIZED: "Finalized", SENT_TO_FACILITY: "Report sent", AMENDED: "Amended", CANCELLED: "Cancelled" };
 
@@ -22,11 +23,8 @@ export default async function DoctorResultsAndReportsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Results &amp; Reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">What would you like to request for your patient?</p>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <WorkspaceHeader title="Results & Reports">What would you like to request for your patient?</WorkspaceHeader>
       <DoctorHub openCriticalCount={openCritical} />
       <PatientLabVerification />
 

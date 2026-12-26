@@ -49,8 +49,8 @@ export default async function NewInvestigationOrderPage({ searchParams }: Props)
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4">
-      <div>
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
         <Link href="/doctor/lab-requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Results &amp; Reports</Link>
         <h1 className="mt-1 text-2xl font-bold">{DOMAIN_META[domain].title}</h1>
         <p className="text-sm text-muted-foreground">{DOMAIN_META[domain].subtitle}</p>

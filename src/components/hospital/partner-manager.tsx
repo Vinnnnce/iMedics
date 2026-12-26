@@ -29,6 +29,7 @@ export function PartnerManager() {
   return (
     <div className="space-y-4" data-testid="partner-manager">
       {(partners.error || error) && <p role="alert" className="text-sm text-destructive">{partners.error ?? error}</p>}
+      {partners.loading && <p role="status" className="text-sm text-muted-foreground">Loading partner organisations…</p>}
       {note && <p className="break-all text-sm">{note}</p>}
       <Card>
         <CardHeader><CardTitle className="text-sm">Add a partner organisation</CardTitle></CardHeader>
@@ -41,6 +42,7 @@ export function PartnerManager() {
           </form>
         </CardContent>
       </Card>
+      {partners.data?.partners.length === 0 && <p className="text-sm text-muted-foreground">No partner organisations yet.</p>}
       {partners.data?.partners.map((p) => {
         const c = p.connections[0];
         return (
@@ -53,7 +55,7 @@ export function PartnerManager() {
                   <div className="flex flex-wrap gap-3" role="group" aria-label="Sharing scopes">
                     {SCOPES.map((s) => <label key={s} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={Boolean(c.scopes?.[s])} onChange={() => toggleScope(p, s)} />{s.replace(/_/g, " ").toLowerCase()}</label>)}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {c.status !== "ACTIVE" && <Button size="sm" onClick={() => setStatus(p.id, "ACTIVE")}>Activate</Button>}
                     {c.status === "ACTIVE" && <Button size="sm" variant="outline" onClick={() => setStatus(p.id, "SUSPENDED")}>Suspend</Button>}
                     <Button size="sm" variant="ghost" onClick={() => setStatus(p.id, "REVOKED")}>Revoke</Button>
