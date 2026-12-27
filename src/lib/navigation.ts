@@ -1,5 +1,5 @@
 import {
-  BarChart3, BedDouble, Bell, Briefcase, Building2, Calendar, CalendarClock, ClipboardList, CreditCard, FileText,
+  BarChart3, BedDouble, Bell, Briefcase, Building2, Calendar, CalendarClock, ClipboardList, CreditCard, FileText, HelpCircle,
   FlaskConical, FolderOpen, Home, IdCard, LayoutDashboard, MessageSquare, Pill, Receipt, Search, Settings, Store,
   Share2, Shield, Sparkles, Stethoscope, Tags, UserCog, User, Users, Wallet, type LucideIcon,
 } from "lucide-react";
@@ -78,6 +78,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/doctor/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/doctor/performance", label: "My performance", icon: BarChart3 },
     { href: "/doctor/ai-tools", label: "AI Review", icon: Sparkles },
+    { href: "/doctor/diagnostics", label: "Upload Media", icon: FileText },
     { href: "/doctor/services", label: "Services", icon: Briefcase },
     { href: "/doctor/fees", label: "Fees", icon: Tags },
     { href: "/doctor/letterheads", label: "Letterheads", icon: FileText },
@@ -86,6 +87,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/doctor/profile", label: "My Profile", icon: IdCard },
     { href: "/payments", label: "Payments & Earnings", icon: Wallet },
     settings,
+    { href: "/help", label: "Help", icon: HelpCircle },
   ],
   // Facility accounts receive their workspace menu from `facility-navigation.ts`,
   // selected by facility kind (hospital, laboratory, diagnostic centre or

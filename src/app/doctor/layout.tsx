@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
-import { DoctorSidebar } from "@/components/doctor/doctor-sidebar";
 import { DoctorTabNavigation } from "@/components/doctor/doctor-tab-navigation";
 
 export default async function DoctorLayout({ children }: { children: React.ReactNode }) {
@@ -22,22 +21,9 @@ export default async function DoctorLayout({ children }: { children: React.React
   }
 
   return (
-    <div className="flex h-screen flex-col md:flex-row">
-      {/* Desktop Sidebar - hidden on mobile */}
-      <div className="hidden md:block">
-        <DoctorSidebar />
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Mobile Tab Navigation - hidden on desktop */}
-        <DoctorTabNavigation />
-
-        {/* Content Area */}
-        <main className="flex-1 overflow-y-auto">
-          {children}
-        </main>
-      </div>
-    </div>
+    <>
+      <DoctorTabNavigation />
+      {children}
+    </>
   );
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getBottomNavigation, getRoleNavigation, PATIENT_ACCOUNT_NAVIGATION, PATIENT_HEALTH_LINKS } from "./navigation";
 import { ROLE_POLICY } from "./roles";
+import { getAllDoctorNavItems } from "./doctor-navigation";
 
 describe("role-aware navigation", () => {
   it("does not assume a patient role before the account loads", () => {
@@ -11,6 +12,14 @@ describe("role-aware navigation", () => {
   });
   it("does not expose patient clinical routes to admins", () => {
     expect(getRoleNavigation("ADMIN").some(item => item.href.startsWith("/patient") || item.href === "/dashboard")).toBe(false);
+  });
+  it("keeps all existing doctor sidebar destinations with real pages in the shared navigation", () => {
+    const destinations = new Set(getRoleNavigation("DOCTOR").map(item => item.href));
+    for (const { href } of getAllDoctorNavItems()) {
+      if (existsSync(path.join(process.cwd(), "src/app", href, "page.tsx"))) {
+        expect(destinations.has(href), href).toBe(true);
+      }
+    }
   });
   it("keeps the patient menu focused and groups supporting links under My Health or Account", () => {
     const primary = [
