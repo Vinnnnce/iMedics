@@ -13,6 +13,7 @@ export interface ScheduleWindow {
   startTime: string;
   endTime: string;
   slotMinutes: number;
+  bufferMinutes?: number;
 }
 
 const field = "h-9 rounded-lg border border-input bg-background px-2 text-sm";
@@ -67,7 +68,7 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
 
         {windows.map((w, index) => (
           <Card key={index} className="beeline-card">
-            <CardContent className="grid items-end gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(8rem,1.3fr)_repeat(2,minmax(7rem,1fr))_minmax(8rem,1fr)_auto]">
+            <CardContent className="grid items-end gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(8rem,1.3fr)_repeat(3,minmax(7rem,1fr))_auto]">
               <label className="w-full text-xs text-muted-foreground">
                 Day
                 <select className={`${field} mt-1 block w-full`} value={w.dayOfWeek} onChange={(e) => update(index, { dayOfWeek: Number(e.target.value) })}>
@@ -96,6 +97,16 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
                   ))}
                 </select>
               </label>
+              <label className="w-full text-xs text-muted-foreground">
+                Buffer
+                <select className={`${field} mt-1 block w-full`} value={w.bufferMinutes ?? 0} onChange={(e) => update(index, { bufferMinutes: Number(e.target.value) })}>
+                  {[0, 5, 10, 15, 20, 30, 60].map((m) => (
+                    <option key={m} value={m}>
+                      {m === 0 ? "None" : `${m} min`}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <Button
                 type="button"
                 variant="outline"
@@ -115,7 +126,7 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
             type="button"
             variant="outline"
             className="rounded-lg"
-            onClick={() => setWindows((c) => [...c, { dayOfWeek: 1, startTime: "09:00", endTime: "12:00", slotMinutes: 30 }])}
+            onClick={() => setWindows((c) => [...c, { dayOfWeek: 1, startTime: "09:00", endTime: "12:00", slotMinutes: 30, bufferMinutes: 0 }])}
           >
             <Plus className="h-4 w-4 mr-1" /> Add window
           </Button>

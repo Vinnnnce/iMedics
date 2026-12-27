@@ -31,34 +31,30 @@ export function ResultsCentre({ domains, categories, analytics, canManageCatalog
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [settledKey, setSettledKey] = useState("");
-  const filtersKey = JSON.stringify([domain, department, view, q, attempt]);
-  const [query, setQuery] = useState({ filtersKey, generation: 0 });
-  let generation = query.generation;
-  if (query.filtersKey !== filtersKey) {
-    generation += 1;
-    setQuery({ filtersKey, generation });
-  }
-  const queryKey = JSON.stringify([filtersKey, generation]);
 
   useEffect(() => {
     let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setLoading(true);
+        setError(false);
+      }
+    });
     const p = new URLSearchParams({ domain, view });
     if (department) p.set("department", department);
     if (q.trim()) p.set("q", q.trim());
     const load = () => apiClient.get<{ items: Row[]; departmentCounts: typeof counts }>(`/facility/investigations/worklist?${p}`)
-      .then((r) => { if (!cancelled) { setRows(r.items); setCounts(r.departmentCounts); setError(false); setSettledKey(queryKey); } })
-      .catch(() => { if (!cancelled) { setError(true); setSettledKey(queryKey); } });
+      .then((r) => { if (!cancelled) { setRows(r.items); setCounts(r.departmentCounts); setError(false); } })
+      .catch(() => { if (!cancelled) { setRows([]); setError(true); } });
     const t = setTimeout(() => {
-      setLoading(true);
       void load().finally(() => { if (!cancelled) setLoading(false); });
     }, q ? 250 : 0);
     const poll = setInterval(() => { void load(); }, 30_000);
     return () => { cancelled = true; clearTimeout(t); clearInterval(poll); };
-  }, [domain, department, view, q, queryKey]);
+  }, [domain, department, view, q, attempt]);
 
   const depts = useMemo(() => categories.filter((c) => c.domain === domain), [categories, domain]);
-  const openByDept = (key: string) => settledKey === queryKey && !error ? counts.find((c) => c.domain === domain && c.department === key)?.open ?? 0 : 0;
+  const openByDept = (key: string) => !error ? counts.find((c) => c.domain === domain && c.department === key)?.open ?? 0 : 0;
 
   const stats = [
     { label: "Open", value: analytics.open, icon: TestTube2 },
@@ -101,7 +97,7 @@ export function ResultsCentre({ domains, categories, analytics, canManageCatalog
         <div className="relative w-full sm:w-72"><Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><Input aria-label="Search worklist" className="pl-8" placeholder="Patient, test, order or barcode" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
 
-      {loading || settledKey !== queryKey ? <div role="status" className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden />Loading worklist...</div>
+      {loading ? <div role="status" className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden />Loading worklist...</div>
         : error ? <div className="space-y-3"><p role="alert" className="text-sm text-destructive">Could not load the worklist.</p><Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button></div>
         : rows.length === 0 ? <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">Nothing in this worklist.</p>
         : (

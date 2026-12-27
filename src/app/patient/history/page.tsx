@@ -18,7 +18,7 @@ export default async function PatientHistoryPage() {
   const user = await requirePageRole("PATIENT");
   const owner = { patient: { userId: user.id, deletedAt: null } };
 
-  const [consultations, labs, prescriptions, diagnostics, studies] = await Promise.all([
+  const [consultations, labs, prescriptions, diagnostics, studies, latestHistory] = await Promise.all([
     prisma.consultation.findMany({
       where: { ...owner, status: "FINALIZED" },
       orderBy: { finalizedAt: "desc" },
@@ -43,6 +43,11 @@ export default async function PatientHistoryPage() {
       orderBy: { studyDate: { sort: "desc", nulls: "last" } },
       take: 50,
       select: { id: true, modality: true, bodyPart: true, description: true, studyDate: true, createdAt: true },
+    }),
+    prisma.medicalHistory.findFirst({
+      where: { patient: { userId: user.id, deletedAt: null } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, status: true, source: true, verifiedAt: true, createdAt: true, updatedAt: true, pastHistory: true, familyHistory: true, allergies: true, medications: true, smokingStatus: true },
     }),
   ]);
 
@@ -84,6 +89,44 @@ export default async function PatientHistoryPage() {
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Case History</h1>
         <p className="mt-2 text-muted-foreground">Your consultations, tests and prescriptions over time</p>
       </div>
+
+      {latestHistory && (
+        <Card className="rounded-3xl border-border/80 shadow-none">
+          <CardContent className="p-5 sm:p-6">
+            <p className="text-sm font-semibold">Patient-entered medical history</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {latestHistory.source === "PATIENT_REPORTED"
+                ? "Patient-reported"
+                : latestHistory.source === "CLINICIAN_ENTERED"
+                  ? "Clinician-entered"
+                  : "Facility-authorised"}
+              {" · "}
+              {latestHistory.status === "COMPLETE" ? "Complete" : "Draft"}
+              {" · "}
+              Updated {formatDate(latestHistory.updatedAt)}
+            </p>
+            {latestHistory.verifiedAt && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Clinically authorised on {formatDate(latestHistory.verifiedAt)}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              {[latestHistory.pastHistory, latestHistory.familyHistory, latestHistory.allergies, latestHistory.medications]
+                .filter((value) => Array.isArray(value) && value.length > 0)
+                .map((value, index) => (
+                  <span key={index} className="rounded-full bg-muted px-2 py-1 text-muted-foreground">
+                    {["Past history", "Family history", "Allergies", "Medications"][index]}: {(value as unknown[]).length}
+                  </span>
+                ))}
+              {latestHistory.smokingStatus && (
+                <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">
+                  Smoking: {latestHistory.smokingStatus}
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {entries.length === 0 && (
         <div className="flex items-center gap-2 rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">

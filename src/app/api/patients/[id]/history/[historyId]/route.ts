@@ -53,7 +53,12 @@ export const PUT = withAuth<Params>(["DOCTOR", "PATIENT"], async (req, { user, p
 
   const history = await prisma.medicalHistory.update({
     where: { id: historyId },
-    data: toHistoryData(data),
+    data: {
+      ...toHistoryData(data),
+      ...(existing.source === "PATIENT_REPORTED" && user.role === "DOCTOR"
+        ? { source: "CLINICIAN_ENTERED", verifiedById: user.id, verifiedAt: new Date() }
+        : {}),
+    },
   });
 
   await writeAudit({

@@ -35,6 +35,12 @@ export default async function PatientAppointmentsPage() {
       payment: { select: { id: true, status: true, expiresAt: true } },
     },
   });
+  const waitlists = await prisma.appointmentWaitlist.findMany({
+    where: { patient: { userId: user.id, deletedAt: null }, status: { in: ["WAITING", "OFFERED"] } },
+    orderBy: { earliestAt: "asc" },
+    take: 50,
+    include: { doctor: { select: { id: true, specialty: true, user: { select: { name: true } } } } },
+  });
 
   const now = new Date();
   const isUpcoming = (a: (typeof appointments)[number]) => (a.status === "BOOKED" || a.status === "CONFIRMED") && a.scheduledAt >= now;
@@ -92,6 +98,30 @@ export default async function PatientAppointmentsPage() {
         </div>
         <Link href="/doctors" className={buttonVariants({ className: "h-10 rounded-lg px-4" })}>Book an appointment</Link>
       </header>
+
+      {waitlists.length > 0 && (
+        <section className="space-y-3" aria-labelledby="waitlist-heading">
+          <h2 id="waitlist-heading" className="text-base font-semibold">Waitlist requests ({waitlists.length})</h2>
+          {waitlists.map((entry) => (
+            <Card key={entry.id} className="rounded-xl border-border/80 shadow-none">
+              <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-sm font-semibold">{entry.doctor.user.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {entry.status === "OFFERED" && entry.offeredSlotAt
+                      ? `Offer: ${formatClinicDateTime(entry.offeredSlotAt)}`
+                      : `Preferred: ${formatClinicDateTime(entry.earliestAt)} – ${formatClinicDateTime(entry.latestAt)}`}
+                  </p>
+                  {entry.reason && <p className="mt-1 text-xs text-muted-foreground">Reason: {entry.reason}</p>}
+                </div>
+                <Badge variant="secondary" className="w-fit rounded-lg text-xs">
+                  {entry.status === "OFFERED" ? "Slot offered" : "Waiting"}
+                </Badge>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Upcoming ({upcoming.length})</h2>

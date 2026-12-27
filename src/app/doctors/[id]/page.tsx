@@ -35,7 +35,7 @@ export default async function DoctorProfilePage({
 
   const view = await getDoctorProfileView(parsed.data, user);
   if (!view) notFound();
-  const { doctor, consultationLanguages, reviews, viewer, portfolio, ratingBreakdown } = view;
+  const { doctor, consultationLanguages, reviews, viewer, portfolio, ratingBreakdown, services } = view;
   const ratedTotal = ratingBreakdown.reduce((sum, r) => sum + r.count, 0);
 
   // A patient's own language preferences drive the pre-booking language check.
@@ -148,6 +148,36 @@ export default async function DoctorProfilePage({
           </p>
         </CardContent>
       </Card>
+
+      {services.length > 0 && (
+        <Card className="beeline-card">
+          <CardHeader>
+            <CardTitle className="text-lg">Services and booking terms</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            {services.map((service) => (
+              <article key={service.id} className="rounded-lg border p-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="font-semibold">{service.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {service.price > 0 ? formatMoney(service.price, service.currency) : "Free"} · {service.durationMinutes} min
+                  </p>
+                </div>
+                {service.description && <p className="mt-1 text-xs text-muted-foreground">{service.description}</p>}
+                {service.includes.length > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">Includes: {service.includes.join(", ")}</p>
+                )}
+                {service.cancellationTerms && (
+                  <p className="mt-2 text-xs text-muted-foreground">Cancellation: {service.cancellationTerms}</p>
+                )}
+                {service.refundTerms && (
+                  <p className="mt-1 text-xs text-muted-foreground">Refund: {service.refundTerms}</p>
+                )}
+              </article>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {portfolio.length > 0 && (
         <section className="space-y-3" aria-labelledby="portfolio-heading">

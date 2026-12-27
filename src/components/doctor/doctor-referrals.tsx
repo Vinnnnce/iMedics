@@ -17,6 +17,8 @@ interface Referral {
   responseNote: string | null;
   createdAt: string;
   handledAt: string | null;
+  urgency?: "ROUTINE" | "URGENT" | "EMERGENCY";
+  requestedResponse?: string | null;
   patient: { id: string; caseNumber: string; firstName: string; lastName: string };
   case: { id: string; caseNumber: string } | null;
   fromDoctor: { id: string; specialty: string | null; user: { name: string } };
@@ -64,6 +66,8 @@ export function DoctorReferrals({
   const [doctorResults, setDoctorResults] = useState<DoctorOption[]>([]);
   const [toDoctorId, setToDoctorId] = useState("");
   const [note, setNote] = useState("");
+  const [urgency, setUrgency] = useState<"ROUTINE" | "URGENT" | "EMERGENCY">("ROUTINE");
+  const [requestedResponse, setRequestedResponse] = useState("");
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -128,11 +132,19 @@ export function DoctorReferrals({
     }
     setBusy(true);
     try {
-      await apiClient.post("/doctors/me/referrals", { patientId, toDoctorId, note: note.trim() });
+      await apiClient.post("/doctors/me/referrals", {
+        patientId,
+        toDoctorId,
+        note: note.trim(),
+        urgency,
+        requestedResponse: requestedResponse.trim() || null,
+      });
       setMessage("Referral sent.");
       setPatientId("");
       setToDoctorId("");
       setNote("");
+      setUrgency("ROUTINE");
+      setRequestedResponse("");
       setDoctorResults([]);
       setDoctorQuery("");
       setShowForm(false);
@@ -251,6 +263,28 @@ export function DoctorReferrals({
                 <p className="text-xs text-muted-foreground">Do not include details the patient has not consented to share.</p>
               </div>
 
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="referral-urgency">Urgency</Label>
+                  <select id="referral-urgency" className={field} value={urgency} onChange={(event) => setUrgency(event.target.value as typeof urgency)}>
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="EMERGENCY">Emergency</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="referral-response">Requested response</Label>
+                  <Input
+                    id="referral-response"
+                    className="rounded-lg"
+                    value={requestedResponse}
+                    maxLength={500}
+                    onChange={(event) => setRequestedResponse(event.target.value)}
+                    placeholder="Advice, appointment or report"
+                  />
+                </div>
+              </div>
+
               <Button type="submit" disabled={busy} className="w-full rounded-lg bg-foreground text-background sm:w-auto">
                 Send referral
               </Button>
@@ -304,6 +338,8 @@ export function DoctorReferrals({
                     </Badge>
                   </div>
                   <p className="whitespace-pre-line text-sm text-muted-foreground">{referral.note}</p>
+                  <p className="text-xs font-medium">{(referral.urgency ?? "ROUTINE").charAt(0) + (referral.urgency ?? "ROUTINE").slice(1).toLowerCase()} referral</p>
+                  {referral.requestedResponse && <p className="text-sm">Requested: {referral.requestedResponse}</p>}
                   {referral.responseNote && <p className="text-sm">Response: {referral.responseNote}</p>}
                   {referral.case && <p className="text-xs text-muted-foreground">Care episode {referral.case.caseNumber}</p>}
                   {actions.length > 0 && (

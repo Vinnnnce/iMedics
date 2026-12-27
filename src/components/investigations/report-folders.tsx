@@ -36,7 +36,13 @@ export async function InvestigationReportFolders({ patientId, viewer }: { patien
                         {list.map((r) => (
                           <li key={`${r.itemId}-${r.version}`} className="flex flex-wrap items-center justify-between gap-2 p-2.5">
                             <div className="min-w-0"><p className="flex items-center gap-1.5 text-sm font-medium"><FileText className="size-3.5 text-muted-foreground" aria-hidden />{r.name}{r.version > 1 && <Badge variant="warning">Amended</Badge>}{r.hasCritical && viewer === "DOCTOR" && <Badge variant="destructive"><TriangleAlert aria-hidden />Critical</Badge>}</p><p className="text-xs text-muted-foreground">{r.facility ?? "Facility"} · {r.releasedAt.toLocaleDateString()} · {r.orderNumber}</p></div>
-                            <a className={buttonVariants({ size: "xs", variant: "outline" })} href={`/api/investigations/items/${r.itemId}/report`} target="_blank" rel="noreferrer">View report</a>
+                            {r.origin === "INVESTIGATION" ? (
+                              <a className={buttonVariants({ size: "xs", variant: "outline" })} href={`/api/investigations/items/${r.itemId}/report`} target="_blank" rel="noreferrer">View report</a>
+                            ) : r.fileId ? (
+                              <a className={buttonVariants({ size: "xs", variant: "outline" })} href={`/api/files/${r.fileId}`} target="_blank" rel="noreferrer">View original</a>
+                            ) : (
+                              <Badge variant="outline">Verified legacy report</Badge>
+                            )}
                           </li>
                         ))}
                       </ul>

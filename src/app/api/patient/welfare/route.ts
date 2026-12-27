@@ -120,7 +120,7 @@ const postSchema = z.object({
   alertId: z.string().uuid(),
 }));
 
-export const POST = withAuth(["PATIENT", "DOCTOR", "LAB_SCIENTIST", "ADMIN"], async (req: NextRequest, { user }) => {
+export const POST = withAuth(null, async (req: NextRequest, { user }) => {
   const body = await parseBody(req, postSchema);
 
   if (body.action === "acknowledge") {

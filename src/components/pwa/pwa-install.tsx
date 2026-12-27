@@ -214,7 +214,7 @@ export function PwaInstallProvider({
         if (apps.length === 0 && !checkStandalone()) setInstalled(false);
       }).catch(() => undefined);
     } else if (!checkStandalone()) {
-      setInstalled(readInstallState(window.localStorage).installed);
+      queueMicrotask(() => setInstalled(readInstallState(window.localStorage).installed));
     }
     return () => mq.removeEventListener?.("change", sync);
   }, [platform]);
@@ -244,7 +244,7 @@ export function PwaInstallProvider({
     const goOffline = () => setOnline(false);
     const onUpdateReady = () => setUpdateReady(true);
 
-    setOnline(navigator.onLine);
+    queueMicrotask(() => setOnline(navigator.onLine));
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("medicinstallprompt", onCustom);
     window.addEventListener("appinstalled", onInstalled);
@@ -357,7 +357,7 @@ export function PwaInstallProvider({
   };
 
   const needsManualInstall = !deferred;
-  const installLabel = needsManualInstall ? "Show Me How" : "Install App";
+  const installLabel = "Install App";
 
   return (
     <PwaInstallContext.Provider value={value}>
@@ -377,7 +377,7 @@ export function PwaInstallProvider({
             <div className="min-w-0 flex-1">
               <h2 id="pwa-toast-title" className="text-base font-semibold">Install Medic1905 App</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Full-screen, faster to open and updated automatically. No app store needed.
+                Get convenient access to Medic1905 directly from your device.
               </p>
             </div>
             <button
@@ -398,6 +398,13 @@ export function PwaInstallProvider({
             >
               {needsManualInstall ? <PlusSquare className="h-4 w-4" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
               {installLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => openGuide()}
+              className={`inline-flex items-center justify-center rounded-full px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted ${focusRing}`}
+            >
+              Learn How
             </button>
             <button
               type="button"

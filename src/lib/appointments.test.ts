@@ -16,6 +16,9 @@ describe("appointment overlap", () => {
   it("adds minutes", () => {
     expect(addMinutes(t("2026-10-12T08:00:00Z"), 45).toISOString()).toBe("2026-10-12T08:45:00.000Z");
   });
+  it("includes configured buffers when detecting collisions", () => {
+    expect(overlaps(t("2026-10-12T08:00:00Z"), 40, t("2026-10-12T08:35:00Z"), 30)).toBe(true);
+  });
 });
 
 describe("appointment status transitions", () => {

@@ -130,7 +130,7 @@ export async function getDoctorProfileView(id: string, viewer: User) {
 
   // Public portfolio (consent rules enforced by portfolioItemIsPublic) and the
   // star breakdown across every approved review, not just the recent ones.
-  const [portfolioRows, ratingGroups] = await Promise.all([
+  const [portfolioRows, ratingGroups, services] = await Promise.all([
     prisma.doctorPortfolioItem.findMany({
       where: { doctorId: id, visibility: "PUBLIC" },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
@@ -144,6 +144,27 @@ export async function getDoctorProfileView(id: string, viewer: User) {
       by: ["rating"],
       where: { doctorId: id, moderationStatus: "APPROVED" },
       _count: { _all: true },
+    }),
+    prisma.doctorService.findMany({
+      where: { doctorId: id, isActive: true },
+      orderBy: [{ kind: "asc" }, { name: "asc" }],
+      take: 30,
+      select: {
+        id: true,
+        kind: true,
+        name: true,
+        description: true,
+        modes: true,
+        durationMinutes: true,
+        currency: true,
+        price: true,
+        followUpPrice: true,
+        followUpWindowDays: true,
+        cancellationTerms: true,
+        refundTerms: true,
+        includes: true,
+        addOns: true,
+      },
     }),
   ]);
   const portfolio = portfolioRows
@@ -180,6 +201,11 @@ export async function getDoctorProfileView(id: string, viewer: User) {
     consultationLanguages,
     reviews: reviews.map(({ patient, ...r }) => ({ ...r, author: patient.firstName })),
     portfolio,
+    services: services.map((service) => ({
+      ...service,
+      price: Number(service.price),
+      followUpPrice: service.followUpPrice === null ? null : Number(service.followUpPrice),
+    })),
     ratingBreakdown,
     viewer: viewerState,
   };

@@ -61,6 +61,7 @@ describe("role-aware navigation", () => {
       ["/patient/reminders", "Medication reminders"],
       ["/patient/documents", "Documents"],
       ["/patient/safety", "Medical alerts"],
+      ["/patient/emergency-profile", "Emergency profile"],
       ["/patient/case-reports?tab=documents", "Hospital documents"],
       ["/patient/case-reports", "Case reports"],
     ]);

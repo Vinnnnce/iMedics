@@ -3,6 +3,7 @@
   "buildCommand": "bash scripts/vercel-build.sh",
   "installCommand": "npm ci --no-audit --no-fund",
   "crons": [
-    { "path": "/api/cron/workspace", "schedule": "0 8 * * *" }
+    { "path": "/api/cron/workspace", "schedule": "0 8 * * *" },
+    { "path": "/api/cron/support-sla", "schedule": "*/15 * * * *" }
   ]
 }

@@ -12,6 +12,8 @@ const sendSchema = z.object({
   patientId: z.string().uuid(),
   caseId: z.string().uuid().nullish(),
   note: z.string().trim().min(10, "Add a short reason for the referral").max(2000),
+  urgency: z.enum(["ROUTINE", "URGENT", "EMERGENCY"]).default("ROUTINE"),
+  requestedResponse: z.string().trim().min(3).max(500).nullish(),
 });
 
 const listSchema = z.object({
@@ -50,16 +52,29 @@ export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
     if (!careCase) throw notFound("Care episode not found for that patient");
   }
 
-  const referral = await prisma.doctorReferral.create({
-    data: {
-      fromDoctorId: doctor.id,
-      toDoctorId: recipient.id,
-      patientId: patient.id,
-      caseId: input.caseId ?? null,
-      note: input.note,
-      status: "PENDING",
-    },
-    select: { id: true, status: true, createdAt: true },
+  const referral = await prisma.$transaction(async (tx) => {
+    const created = await tx.doctorReferral.create({
+      data: {
+        fromDoctorId: doctor.id,
+        toDoctorId: recipient.id,
+        patientId: patient.id,
+        caseId: input.caseId ?? null,
+        note: input.note,
+        urgency: input.urgency,
+        requestedResponse: input.requestedResponse ?? null,
+        status: "PENDING",
+      },
+      select: { id: true, status: true, createdAt: true },
+    });
+    await tx.doctorReferralEvent.create({
+      data: {
+        referralId: created.id,
+        status: "PENDING",
+        actorId: user.id,
+        note: "Referral sent",
+      },
+    });
+    return created;
   });
 
   await queueNotification(recipient.userId, { kind: "DOCTOR_REFERRAL_RECEIVED", referralId: referral.id });
@@ -94,6 +109,8 @@ export const GET = withAuth(["DOCTOR"], async (req, { user }) => {
       id: true,
       status: true,
       note: true,
+      urgency: true,
+      requestedResponse: true,
       responseNote: true,
       createdAt: true,
       handledAt: true,

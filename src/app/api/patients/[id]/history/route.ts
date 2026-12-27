@@ -17,7 +17,13 @@ export const POST = withAuth<Params>(["DOCTOR", "PATIENT"], async (req, { user, 
   const data = await parseBody(req, medicalHistorySchema);
 
   const history = await prisma.medicalHistory.create({
-    data: { patientId, ...toHistoryData(data) },
+    data: {
+      patientId,
+      source: user.role === "PATIENT" ? "PATIENT_REPORTED" : "CLINICIAN_ENTERED",
+      enteredById: user.id,
+      ...(user.role === "DOCTOR" ? { verifiedById: user.id, verifiedAt: new Date() } : {}),
+      ...toHistoryData(data),
+    },
   });
 
   await writeAudit({

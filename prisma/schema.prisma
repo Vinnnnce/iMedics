@@ -326,6 +326,7 @@ model DoctorProfile {
   whenToBookGuidance        String?                      @map("when_to_book_guidance")
   admissionsAdmitted        Admission[]                  @relation("AdmissionAdmittingDoctor")
   appointments              Appointment[]
+  appointmentWaitlists      AppointmentWaitlist[]
   careCases                 CareCase[]                   @relation("CareCasePrimaryDoctor")
   clinicalNotes             ClinicalNote[]
   consultations             Consultation[]
@@ -503,6 +504,7 @@ model DoctorSchedule {
   startTime   String        @map("start_time")
   endTime     String        @map("end_time")
   slotMinutes Int           @default(30) @map("slot_minutes")
+  bufferMinutes Int         @default(0) @map("buffer_minutes")
   isActive    Boolean       @default(true) @map("is_active")
   doctor      DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
@@ -570,6 +572,8 @@ model Patient {
   ecRelationship          String?                     @map("ec_relationship")
   ecPhone                 String?                     @map("ec_phone")
   ecAddress               String?                     @map("ec_address")
+  emergencyProfileVisibility EmergencyProfileVisibility @default(PRIVATE) @map("emergency_profile_visibility")
+  emergencyProfileUpdatedAt  DateTime?                 @map("emergency_profile_updated_at")
   insurance               Json?
   createdAt               DateTime                    @default(now()) @map("created_at")
   updatedAt               DateTime                    @updatedAt @map("updated_at")
@@ -603,6 +607,7 @@ model Patient {
   admissions              Admission[]
   operations              Operation[]                 @relation("OperationPatient")
   appointments            Appointment[]
+  appointmentWaitlists    AppointmentWaitlist[]
   breakGlassAccesses      BreakGlassAccess[]          @relation("BreakGlassPatient")
   careCases               CareCase[]
   clinicalDocuments       ClinicalDocument[]          @relation("ClinicalDocumentPatient")
@@ -628,6 +633,7 @@ model Patient {
   reminders               MedicationReminder[]
   nursingAssessments      NursingAssessment[]         @relation("NursingAssessmentPatient")
   carePlans               NursingCarePlan[]           @relation("NursingCarePlanPatient")
+  vitals                  PatientVital[]
   assignments             PatientAssignment[]
   documents               PatientDocument[]
   user                    User?                       @relation(fields: [userId], references: [id])
@@ -640,6 +646,7 @@ model Patient {
   caregiverGrants         CaregiverGrant[]
   facilityInvoices        FacilityInvoice[]
   prescriptionFulfilments PrescriptionFulfilment[]
+  prescriptionRefillRequests PrescriptionRefillRequest[]
   duplicateReviewsAsA     PatientDuplicateReview[]    @relation("DuplicateReviewPatientA")
   duplicateReviewsAsB     PatientDuplicateReview[]    @relation("DuplicateReviewPatientB")
   consentRecords          PatientConsentRecord[]      @relation("PatientConsentPatient")
@@ -678,6 +685,10 @@ model MedicalHistory {
   id                        String       @id @default(uuid()) @db.Uuid
   patientId                 String       @map("patient_id") @db.Uuid
   status                    RecordStatus @default(DRAFT)
+  source                    MedicalHistorySource @default(PATIENT_REPORTED)
+  enteredById               String?      @map("entered_by_id") @db.Uuid
+  verifiedById              String?      @map("verified_by_id") @db.Uuid
+  verifiedAt                DateTime?    @map("verified_at")
   chiefComplaint            String?      @map("chief_complaint")
   symptoms                  Json         @default("[]")
   medications               Json         @default("[]")
@@ -725,6 +736,7 @@ model Appointment {
   doctorId          String              @map("doctor_id") @db.Uuid
   scheduledAt       DateTime            @map("scheduled_at")
   durationMinutes   Int                 @default(30) @map("duration_minutes")
+  bufferMinutes     Int                 @default(0) @map("buffer_minutes")
   mode              AppointmentMode     @default(VIDEO)
   status            AppointmentStatus   @default(BOOKED)
   reason            String?
@@ -754,6 +766,28 @@ model Appointment {
   @@index([doctorId, scheduledAt])
   @@index([patientId, scheduledAt])
   @@map("appointments")
+}
+
+model AppointmentWaitlist {
+  id               String                @id @default(uuid()) @db.Uuid
+  patientId        String                @map("patient_id") @db.Uuid
+  doctorId         String                @map("doctor_id") @db.Uuid
+  earliestAt       DateTime              @map("earliest_at")
+  latestAt         DateTime              @map("latest_at")
+  mode             AppointmentMode       @default(VIDEO)
+  reason           String?
+  status           AppointmentWaitlistStatus @default(WAITING)
+  offeredAt        DateTime?             @map("offered_at")
+  offeredSlotAt    DateTime?             @map("offered_slot_at")
+  expiresAt        DateTime?             @map("expires_at")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  patient          Patient               @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor           DoctorProfile         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, status, earliestAt])
+  @@index([patientId, status, createdAt(sort: Desc)])
+  @@map("appointment_waitlists")
 }
 
 model Consultation {
@@ -827,11 +861,28 @@ model ConsultationSession {
   doctor      DoctorProfile @relation("ConsultationSessionDoctor", fields: [doctorId], references: [id])
   consent     ConsultationRecordingConsent?
   transcripts ConsultationTranscript[]
+  draftRevisions ConsultationSessionDraftRevision[]
 
   @@index([patientId, createdAt])
   @@index([doctorId, status, startedAt])
   @@index([appointmentId])
   @@map("consultation_sessions")
+}
+
+/// Append-only snapshots for clinician consultation-session autosaves.
+model ConsultationSessionDraftRevision {
+  id        String             @id @default(uuid()) @db.Uuid
+  sessionId String             @map("session_id") @db.Uuid
+  revision  Int
+  soapDraft Json               @map("soap_draft")
+  draftReport Json             @map("draft_report")
+  editedById String            @map("edited_by_id") @db.Uuid
+  createdAt DateTime           @default(now()) @map("created_at")
+  session   ConsultationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, revision])
+  @@index([sessionId, createdAt(sort: Desc)])
+  @@map("consultation_session_draft_revisions")
 }
 
 /// Recording and AI-processing consent captured for one consultation session.
@@ -900,6 +951,7 @@ model Prescription {
   doctor            DoctorProfile            @relation(fields: [doctorId], references: [id])
   patient           Patient                  @relation(fields: [patientId], references: [id])
   fulfilments       PrescriptionFulfilment[]
+  refillRequests    PrescriptionRefillRequest[]
 
   @@index([patientId])
   @@index([caseId])
@@ -1848,6 +1900,8 @@ model FacilityReferral {
   caseId       String?          @map("case_id") @db.Uuid
   serviceId    String?          @map("service_id") @db.Uuid
   note         String?
+  urgency      ReferralUrgency  @default(ROUTINE)
+  requestedResponse String?     @map("requested_response")
   status       ReferralStatus   @default(PENDING)
   handledAt    DateTime?        @map("handled_at")
   createdAt    DateTime         @default(now()) @map("created_at")
@@ -1857,6 +1911,7 @@ model FacilityReferral {
   fromDoctor   DoctorProfile    @relation("ReferralFromDoctor", fields: [fromDoctorId], references: [id])
   patient      Patient          @relation("ReferralPatient", fields: [patientId], references: [id])
   service      FacilityService? @relation("ReferralService", fields: [serviceId], references: [id])
+  events       FacilityReferralEvent[]
 
   @@index([facilityId, status])
   @@index([fromDoctorId])
@@ -1874,6 +1929,8 @@ model DoctorReferral {
   patientId    String         @map("patient_id") @db.Uuid
   caseId       String?        @map("case_id") @db.Uuid
   note         String
+  urgency      ReferralUrgency @default(ROUTINE)
+  requestedResponse String?    @map("requested_response")
   responseNote String?        @map("response_note")
   status       ReferralStatus @default(PENDING)
   handledAt    DateTime?      @map("handled_at")
@@ -1883,11 +1940,38 @@ model DoctorReferral {
   fromDoctor   DoctorProfile  @relation("DoctorReferralFrom", fields: [fromDoctorId], references: [id])
   patient      Patient        @relation("DoctorReferralPatient", fields: [patientId], references: [id])
   toDoctor     DoctorProfile  @relation("DoctorReferralTo", fields: [toDoctorId], references: [id])
+  events       DoctorReferralEvent[]
 
   @@index([toDoctorId, status])
   @@index([fromDoctorId])
   @@index([patientId])
   @@map("doctor_referrals")
+}
+
+model DoctorReferralEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  referralId String         @map("referral_id") @db.Uuid
+  status     ReferralStatus
+  actorId    String         @map("actor_id") @db.Uuid
+  note       String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+  referral   DoctorReferral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+
+  @@index([referralId, createdAt(sort: Desc)])
+  @@map("doctor_referral_events")
+}
+
+model FacilityReferralEvent {
+  id         String           @id @default(uuid()) @db.Uuid
+  referralId String           @map("referral_id") @db.Uuid
+  status     ReferralStatus
+  actorId    String           @map("actor_id") @db.Uuid
+  note       String?
+  createdAt  DateTime         @default(now()) @map("created_at")
+  referral   FacilityReferral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+
+  @@index([referralId, createdAt(sort: Desc)])
+  @@map("facility_referral_events")
 }
 
 model FacilityAccreditation {
@@ -2321,6 +2405,23 @@ model PatientDataRequest {
   @@index([patientId, createdAt])
   @@index([facilityId, status, createdAt])
   @@map("patient_data_requests")
+}
+
+model PatientVital {
+  id         String   @id @default(uuid()) @db.Uuid
+  patientId  String   @map("patient_id") @db.Uuid
+  type       String   @db.VarChar(40)
+  value      String   @db.VarChar(80)
+  unit       String   @db.VarChar(20)
+  recordedAt DateTime @map("recorded_at")
+  source     String   @db.VarChar(40)
+  recordedById String @map("recorded_by_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, recordedAt(sort: Desc)])
+  @@index([patientId, type, recordedAt(sort: Desc)])
+  @@map("patient_vitals")
 }
 
 model MedicationReminder {
@@ -5098,6 +5199,12 @@ enum Gender {
   OTHER
 }
 
+enum EmergencyProfileVisibility {
+  PRIVATE
+  CARE_TEAM
+  EMERGENCY_AUTHORITIES
+}
+
 enum VerificationStatus {
   PENDING
   VERIFIED
@@ -5122,6 +5229,14 @@ enum AppointmentStatus {
   COMPLETED
   CANCELLED
   NO_SHOW
+}
+
+enum AppointmentWaitlistStatus {
+  WAITING
+  OFFERED
+  BOOKED
+  CANCELLED
+  EXPIRED
 }
 
 enum ConsultationStatus {
@@ -5156,10 +5271,23 @@ enum RecordStatus {
   COMPLETE
 }
 
+enum MedicalHistorySource {
+  PATIENT_REPORTED
+  CLINICIAN_ENTERED
+  FACILITY_AUTHORISED
+}
+
 enum PrescriptionStatus {
   ACTIVE
   DISCONTINUED
   EXPIRED
+}
+
+enum PrescriptionRefillStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
 }
 
 enum LabCategory {
@@ -5438,6 +5566,12 @@ enum ReferralStatus {
   ACCEPTED
   DECLINED
   FULFILLED
+}
+
+enum ReferralUrgency {
+  ROUTINE
+  URGENT
+  EMERGENCY
 }
 
 enum FacilityBookingWorkflowStage {
@@ -7207,6 +7341,27 @@ model PatientDuplicateReview {
   @@unique([facilityId, patientAId, patientBId], map: "patient_duplicate_reviews_pair_key")
   @@index([facilityId, status, detectedAt(sort: Desc)])
   @@map("patient_duplicate_reviews")
+}
+
+model PrescriptionRefillRequest {
+  id             String                 @id @default(uuid()) @db.Uuid
+  prescriptionId String                 @map("prescription_id") @db.Uuid
+  patientId      String                 @map("patient_id") @db.Uuid
+  requestedById  String                 @map("requested_by_id") @db.Uuid
+  status         PrescriptionRefillStatus @default(PENDING)
+  note           String?                @db.VarChar(500)
+  decidedById    String?                @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?              @map("decided_at")
+  decisionNote   String?                @map("decision_note") @db.VarChar(500)
+  requestedAt    DateTime               @default(now()) @map("requested_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+  prescription   Prescription           @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  patient        Patient                @relation(fields: [patientId], references: [id])
+
+  @@index([patientId, status, requestedAt(sort: Desc)])
+  @@index([prescriptionId, status, requestedAt(sort: Desc)])
+  @@map("prescription_refill_requests")
 }
 
 model PrescriptionFulfilment {

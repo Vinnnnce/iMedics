@@ -18,7 +18,7 @@ export const GET = withAuth(null, async (req, { user }) => {
     orderBy: [{ createdAt: "desc" }],
     take: limit,
     select: {
-      id: true, status: true, note: true, createdAt: true, handledAt: true,
+      id: true, status: true, note: true, urgency: true, requestedResponse: true, createdAt: true, handledAt: true,
       service: { select: { id: true, name: true, price: true, currency: true } },
       fromDoctor: { select: { id: true, specialty: true, user: { select: { name: true } } } },
       patient: { select: { id: true, caseNumber: true, firstName: true, lastName: true } },

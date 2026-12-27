@@ -38,7 +38,7 @@ export const GET = withAuth<{ id: string }>(null, async (req, { params }) => {
       status: { in: ACTIVE_APPOINTMENT_STATUSES },
       scheduledAt: { gte: addMinutes(dayStart, -MAX_APPOINTMENT_MINUTES), lt: dayEnd },
     },
-    select: { scheduledAt: true, durationMinutes: true },
+    select: { scheduledAt: true, durationMinutes: true, bufferMinutes: true },
   });
 
   const now = new Date();
@@ -48,7 +48,12 @@ export const GET = withAuth<{ id: string }>(null, async (req, { params }) => {
     for (let m = hhmmToMinutes(window.startTime); m + window.slotMinutes <= end; m += window.slotMinutes) {
       const startsAt = clinicInstant(date, m);
       const free =
-        startsAt > now && !booked.some((b) => overlaps(startsAt, window.slotMinutes, b.scheduledAt, b.durationMinutes));
+        startsAt > now && !booked.some((b) => overlaps(
+          startsAt,
+          window.slotMinutes + window.bufferMinutes,
+          b.scheduledAt,
+          b.durationMinutes + b.bufferMinutes,
+        ));
       if (free) slots.push({ startsAt: startsAt.toISOString(), durationMinutes: window.slotMinutes });
     }
   }

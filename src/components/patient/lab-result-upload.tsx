@@ -43,9 +43,11 @@ export function LabResultUpload() {
 
   useEffect(() => {
     let cancelled = false;
-    apiClient
-      .get<{ categories: AnalysisCategory[] }>("/investigations/categories?domain=LABORATORY")
-      .then(({ categories: loadedCategories }) => {
+    Promise.resolve(
+      apiClient.get<{ categories: AnalysisCategory[] }>("/investigations/categories?domain=LABORATORY"),
+    )
+      .then((data) => {
+        const loadedCategories = Array.isArray(data?.categories) ? data.categories : [];
         if (cancelled) return;
         setAnalysisCategories(loadedCategories);
         if (loadedCategories.length === 0) {
@@ -69,8 +71,12 @@ export function LabResultUpload() {
 
   const submit = async () => {
     const filled = rows.filter((row) => row.name.trim() && row.value.trim());
-    if (!panelType.trim() || !analysisCategoryKey || filled.length === 0) {
-      setError("Enter a report name, choose a Laboratory Analysis category, and add at least one test result.");
+    if (filled.length === 0) {
+      setError("Enter at least one test result before uploading.");
+      return;
+    }
+    if (!panelType.trim() || !analysisCategoryKey) {
+      setError("Enter a report name and choose a Laboratory Analysis category.");
       return;
     }
     const unsupported = files.find((file) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type));
@@ -204,7 +210,7 @@ export function LabResultUpload() {
       </Card>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="button" className="w-full rounded-full" disabled={busy || categoriesLoading || analysisCategories.length === 0} onClick={submit}>
+      <Button type="button" className="w-full rounded-full" disabled={busy} onClick={submit}>
         <Upload className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Upload laboratory report"}
       </Button>
     </div>

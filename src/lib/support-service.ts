@@ -69,3 +69,69 @@ async function sendAcknowledgement(to: string, reference: string): Promise<void>
     console.warn("Support acknowledgement not sent:", safeErrorMetadata(error));
   }
 }
+
+/**
+ * Escalates first-response SLA breaches once and only once. A ticket event is
+ * the idempotency key, so overlapping cron runs cannot create duplicate events
+ * or notify administrators repeatedly.
+ */
+export async function escalateOverdueSupportTickets(now = new Date()) {
+  const overdue = await prisma.supportTicket.findMany({
+    where: {
+      firstResponseAt: null,
+      status: { in: ["OPEN", "IN_PROGRESS", "WAITING_ON_USER"] },
+      slaDueAt: { lt: now },
+      events: { none: { kind: "ESCALATED" } },
+    },
+    select: { id: true, reference: true, priority: true, assignedToId: true },
+    orderBy: { slaDueAt: "asc" },
+    take: 200,
+  });
+
+  const grants = overdue.length
+    ? await prisma.superAdminGrant.findMany({
+        where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }], user: { status: "ACTIVE", deletedAt: null } },
+        select: { userId: true },
+        take: 200,
+      })
+    : [];
+
+  let escalated = 0;
+  for (const ticket of overdue) {
+    const created = await prisma.supportTicket.updateMany({
+      where: {
+        id: ticket.id,
+        firstResponseAt: null,
+        status: { in: ["OPEN", "IN_PROGRESS", "WAITING_ON_USER"] },
+        events: { none: { kind: "ESCALATED" } },
+      },
+      data: { updatedAt: now },
+    });
+    if (created.count !== 1) continue;
+    await prisma.supportTicketEvent.create({
+      data: {
+        ticketId: ticket.id,
+        actorUserId: null,
+        kind: "ESCALATED",
+        body: `First-response SLA exceeded (${ticket.priority})`,
+        toValue: "ESCALATED",
+      },
+    });
+    const recipientIds = [...new Set([
+      ticket.assignedToId,
+      ...grants.map((grant) => grant.userId),
+    ].filter((id): id is string => Boolean(id)))];
+    await prisma.notification.createMany({
+      data: recipientIds.map((userId) => ({
+        userId,
+        type: "SYSTEM" as const,
+        title: "Support first-response SLA exceeded",
+        body: `Support ticket ${ticket.reference} requires attention.`,
+        href: "/admin/support",
+      })),
+      skipDuplicates: true,
+    });
+    escalated += 1;
+  }
+  return { escalated, checked: overdue.length };
+}

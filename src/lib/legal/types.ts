@@ -85,7 +85,7 @@ export const LEGAL_META = {
   platformName: "Medic1905",
   lastUpdated: "25 December 2026",
   /** Bumped whenever the policies materially change; recorded at registration. */
-  version: "2026-11.1",
+  version: "2026-11.1-draft",
   /**
    * Operator identity. These are deliberate placeholders: the operator's
    * registered entity name, CAC registration number and office address must

@@ -12,7 +12,7 @@ export default async function DoctorSchedulePage() {
   const windows = await prisma.doctorSchedule.findMany({
     where: { doctorId: doctor.id },
     orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-    select: { dayOfWeek: true, startTime: true, endTime: true, slotMinutes: true },
+    select: { dayOfWeek: true, startTime: true, endTime: true, slotMinutes: true, bufferMinutes: true },
   });
 
   return (

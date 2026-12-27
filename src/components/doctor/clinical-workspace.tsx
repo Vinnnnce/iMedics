@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -114,6 +114,21 @@ function SessionControls({ patientId, appointmentId }: { patientId: string; appo
     missingInformation: [] as string[],
     contradictoryInformation: [] as string[],
   });
+
+  useEffect(() => {
+    if (!sessionId || status === "COMPLETED" || status === "CANCELLED") return;
+    const timer = window.setTimeout(() => {
+      apiClient.patch(`/consultations/sessions/${sessionId}`, {
+        soapDraft,
+        draftReport: {
+          status: "draft",
+          requiresClinicianReview: true,
+          ...soapDraft,
+        },
+      }).then(() => setSaved(true)).catch(() => undefined);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [sessionId, soapDraft, status]);
 
   const start = async () => {
     setBusy(true);

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseQuery } from "@/lib/api";
 import { getVerifiedDoctorProfile } from "@/lib/access";
 import { badRequest, conflict, notFound } from "@/lib/errors";
-import { assertSlotFree, findSlotMinutes, visibleToDoctor } from "@/lib/booking";
+import { assertSlotFree, findSlot, visibleToDoctor } from "@/lib/booking";
 import { resolveConsultationFee } from "@/lib/pricing";
 import { assertPaymentsAvailable, createPendingPayment, expireStalePayments } from "@/lib/payments/service";
 import { queueNotification } from "@/lib/notifications/service";
@@ -52,7 +52,7 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
   await expireStalePayments();
 
   const start = data.scheduledAt;
-  const duration = await findSlotMinutes(doctor.id, start);
+  const slot = await findSlot(doctor.id, start);
 
   if (data.followUpOfId) {
     const previous = await prisma.appointment.findFirst({
@@ -69,14 +69,15 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
   // Serializable: two people racing for the same slot cannot both succeed.
   const { appointment, payment } = await prisma.$transaction(
     async (tx) => {
-      await assertSlotFree(tx, { doctorId: doctor.id, patientId: patient.id, start, durationMinutes: duration });
+      await assertSlotFree(tx, { doctorId: doctor.id, patientId: patient.id, start, durationMinutes: slot.durationMinutes, bufferMinutes: slot.bufferMinutes });
 
       const created = await tx.appointment.create({
         data: {
           patientId: patient.id,
           doctorId: doctor.id,
           scheduledAt: start,
-          durationMinutes: duration,
+          durationMinutes: slot.durationMinutes,
+          bufferMinutes: slot.bufferMinutes,
           mode: data.mode,
           reason: data.reason || null,
           followUpOfId: data.followUpOfId ?? (fee.kind === "FOLLOW_UP" ? fee.qualifyingAppointmentId : null),

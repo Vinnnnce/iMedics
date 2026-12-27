@@ -3,7 +3,7 @@ import { withAuth, parseId } from "@/lib/api";
 import { findAccessiblePatient } from "@/lib/access";
 import { writeAudit } from "@/lib/audit";
 import { patientCaseFileFhirBundle } from "@/lib/fhir/patient-bundle";
-import { releasedInvestigationFhirResources } from "@/lib/investigations/records";
+import { legacyLabResultIdsForFhir, releasedInvestigationFhirResources } from "@/lib/investigations/records";
 
 type Params = { id: string };
 
@@ -14,10 +14,11 @@ export const GET = withAuth<Params>(["DOCTOR", "PATIENT"], async (req, { user, p
   const id = parseId((await params).id);
   const patient = await findAccessiblePatient(user, id);
 
+  const legacyLabResultIds = await legacyLabResultIdsForFhir(id);
   const [latestHistory, labResults, prescriptions, consultations, admissions] = await Promise.all([
     prisma.medicalHistory.findFirst({ where: { patientId: id }, orderBy: { createdAt: "desc" } }),
     prisma.labResult.findMany({
-      where: { patientId: id },
+      where: { patientId: id, status: "VERIFIED", id: { in: legacyLabResultIds } },
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { values: true },

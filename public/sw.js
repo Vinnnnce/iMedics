@@ -19,8 +19,7 @@ const STATIC_CACHE = `${VERSION}-static`;
 const CACHE_PREFIX = "medic1905-";
 const MAX_STATIC_ENTRIES = 120;
 
-const PRECACHE = [
-  "/offline.html",
+const PRECACHE = ["/offline.html",
   "/manifest.webmanifest",
   "/icons/icon-72.png",
   "/icons/icon-192.png",

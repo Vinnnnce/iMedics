@@ -8,6 +8,58 @@ import { renderReportPdf } from "./pdf";
 import { levelForAge } from "./alerts";
 import { computeDueAt } from "./service";
 import { statusBucket } from "./constants";
+import { isLegacyReportRepresented, mergeReleasedReportEntries, type ReleasedReportEntry } from "./records";
+
+describe("released report feed", () => {
+  const base = (patch: Partial<ReleasedReportEntry>): ReleasedReportEntry => ({
+    origin: "LEGACY",
+    itemId: "legacy-1",
+    domain: "LABORATORY",
+    folder: "Haematology",
+    name: "Full Blood Count",
+    facility: "Legacy Lab",
+    releasedAt: new Date("2026-12-20T10:00:00Z"),
+    version: 1,
+    orderNumber: "LEGACY-1",
+    hasCritical: false,
+    fileId: "file-1",
+    ...patch,
+  });
+
+  it("prefers a canonical report over an equivalent legacy report", () => {
+    const legacy = base({});
+    const canonical = base({
+      origin: "INVESTIGATION",
+      itemId: "investigation-1",
+      releasedAt: new Date("2026-12-20T12:00:00Z"),
+      orderNumber: "INV-2026-000001",
+      fileId: null,
+    });
+    expect(mergeReleasedReportEntries([legacy, canonical])).toEqual([canonical]);
+  });
+
+  it("keeps distinct reports and sorts newest first", () => {
+    const newer = base({ itemId: "legacy-2", name: "Liver Function", releasedAt: new Date("2026-12-22T10:00:00Z") });
+    const older = base({ itemId: "legacy-1", name: "Full Blood Count", releasedAt: new Date("2026-12-20T10:00:00Z") });
+    expect(mergeReleasedReportEntries([older, newer]).map((entry) => entry.itemId)).toEqual(["legacy-2", "legacy-1"]);
+  });
+
+  it("recognises an equivalent canonical report within the 24-hour migration window", () => {
+    expect(isLegacyReportRepresented(
+      "Full  Blood Count",
+      new Date("2026-12-20T10:00:00Z"),
+      [{ name: "Full Blood Count", releasedAt: new Date("2026-12-20T18:00:00Z") }],
+    )).toBe(true);
+  });
+
+  it("does not suppress a legacy report from another day or panel", () => {
+    expect(isLegacyReportRepresented(
+      "Liver Function",
+      new Date("2026-12-20T10:00:00Z"),
+      [{ name: "Full Blood Count", releasedAt: new Date("2026-12-20T18:00:00Z") }],
+    )).toBe(false);
+  });
+});
 
 describe("workflow", () => {
   it("covers the 13-14 step laboratory and diagnostic paths in order", () => {

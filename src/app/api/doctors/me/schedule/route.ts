@@ -23,6 +23,7 @@ const windowSchema = z
     startTime: z.string().regex(HHMM, "Use HH:MM"),
     endTime: z.string().regex(HHMM, "Use HH:MM"),
     slotMinutes: z.number().int().min(10).max(120).default(30),
+    bufferMinutes: z.number().int().min(0).max(60).default(0),
   })
   .refine((w) => hhmmToMinutes(w.endTime) - hhmmToMinutes(w.startTime) >= w.slotMinutes, {
     message: "Each window must be at least one slot long",

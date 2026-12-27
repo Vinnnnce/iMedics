@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import { spectrumLabel } from "@/lib/prescriptions/reference";
 import { FULFILMENT_STATUS_LABEL } from "@/lib/pharmacy/fulfilment";
 import { SendToPharmacy } from "@/components/pharmacy/send-to-pharmacy";
+import { PrescriptionRefillButton } from "@/components/pharmacy/prescription-refill-button";
 
 export default async function PatientPrescriptionsPage() {
   const user = await requirePageRole("PATIENT");
@@ -22,6 +23,11 @@ export default async function PatientPrescriptionsPage() {
       fulfilments: {
         orderBy: { requestedAt: "desc" },
         select: { id: true, facilityId: true, status: true, rejectedReason: true, facility: { select: { laboratoryName: true } } },
+      },
+      refillRequests: {
+        orderBy: { requestedAt: "desc" },
+        take: 5,
+        select: { id: true, status: true, note: true, decisionNote: true, requestedAt: true },
       },
     },
   });
@@ -98,6 +104,22 @@ export default async function PatientPrescriptionsPage() {
               </div>
             ))}
             {p.notes && <p className="text-xs text-muted-foreground">{p.notes}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+              <div className="space-y-1">
+                {p.refillRequests.slice(0, 1).map((request) => (
+                  <p key={request.id} className="text-xs text-muted-foreground">
+                    Refill {request.status.toLowerCase()}
+                    {request.decisionNote ? ` · ${request.decisionNote}` : ""}
+                  </p>
+                ))}
+              </div>
+              {p.status === "ACTIVE" && p.items.some((item) => (item.refills ?? 0) > 0) && (
+                <PrescriptionRefillButton
+                  prescriptionId={p.id}
+                  disabled={p.refillRequests.some((request) => request.status === "PENDING")}
+                />
+              )}
+            </div>
             {(p.status === "ACTIVE" || p.fulfilments.length > 0) && (
               <SendToPharmacy
                 prescriptionId={p.id}

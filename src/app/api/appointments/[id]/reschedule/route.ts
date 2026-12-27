@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId } from "@/lib/api";
 import { getVerifiedDoctorProfile } from "@/lib/access";
 import { conflict, notFound } from "@/lib/errors";
-import { assertSlotFree, findSlotMinutes, visibleToDoctor } from "@/lib/booking";
+import { assertSlotFree, findSlot, visibleToDoctor } from "@/lib/booking";
 import { appointmentInclude, serializeAppointment } from "@/lib/appointment-shape";
 import { queueNotification } from "@/lib/notifications/service";
 import { writeAudit } from "@/lib/audit";
@@ -41,16 +41,17 @@ export const POST = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, 
   if (appointment.scheduledAt <= new Date()) throw conflict("This appointment has already started");
   if (start.getTime() === appointment.scheduledAt.getTime()) throw conflict("Choose a different time");
 
-  const duration = await findSlotMinutes(appointment.doctorId, start);
+  const slot = await findSlot(appointment.doctorId, start);
 
   const updated = await prisma.$transaction(
     async (tx) => {
-      await assertSlotFree(tx, { doctorId: appointment.doctorId, patientId: appointment.patientId, start, durationMinutes: duration, excludeId: id });
+      await assertSlotFree(tx, { doctorId: appointment.doctorId, patientId: appointment.patientId, start, durationMinutes: slot.durationMinutes, bufferMinutes: slot.bufferMinutes, excludeId: id });
       return tx.appointment.update({
         where: { id },
         data: {
           scheduledAt: start,
-          durationMinutes: duration,
+          durationMinutes: slot.durationMinutes,
+          bufferMinutes: slot.bufferMinutes,
           status: user.role === "PATIENT" && appointment.status === "CONFIRMED" ? "BOOKED" : appointment.status,
           reminder24hSentAt: null,
           reminder1hSentAt: null,

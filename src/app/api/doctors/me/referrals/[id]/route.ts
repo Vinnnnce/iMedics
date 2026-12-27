@@ -46,6 +46,14 @@ export const PATCH = withAuth<{ id: string }>(["DOCTOR"], async (req, { user, pa
         update: { status: "ACTIVE", dischargedAt: null },
       });
     }
+    await tx.doctorReferralEvent.create({
+      data: {
+        referralId: id,
+        status: nextStatus,
+        actorId: user.id,
+        note: body.responseNote ?? null,
+      },
+    });
 
     return tx.doctorReferral.findUniqueOrThrow({
       where: { id },

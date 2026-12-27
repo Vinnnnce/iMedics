@@ -62,12 +62,28 @@ export const POST = withAuth<{ id: string }>(["DOCTOR"], async (req, { user, par
     contradictoryInformation: soap.contradictoryInformation,
   };
 
-  const updated = await prisma.consultationSession.update({
-    where: { id },
-    data: {
-      soapDraft: soap as unknown as Prisma.InputJsonValue,
-      draftReport: draftReport as unknown as Prisma.InputJsonValue,
-    },
+  const updated = await prisma.$transaction(async (tx) => {
+    const latest = await tx.consultationSessionDraftRevision.findFirst({
+      where: { sessionId: id },
+      orderBy: { revision: "desc" },
+      select: { revision: true },
+    });
+    await tx.consultationSessionDraftRevision.create({
+      data: {
+        sessionId: id,
+        revision: (latest?.revision ?? 0) + 1,
+        soapDraft: soap as unknown as Prisma.InputJsonValue,
+        draftReport: draftReport as unknown as Prisma.InputJsonValue,
+        editedById: user.id,
+      },
+    });
+    return tx.consultationSession.update({
+      where: { id },
+      data: {
+        soapDraft: soap as unknown as Prisma.InputJsonValue,
+        draftReport: draftReport as unknown as Prisma.InputJsonValue,
+      },
+    });
   });
 
   await logAiUsage({

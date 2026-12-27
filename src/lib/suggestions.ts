@@ -79,6 +79,14 @@ export function patientSuggestions(state: PatientSuggestionState): Suggestion[] 
       cta: "Update case file",
     });
   }
+  if (items.length === 0) {
+    items.push({
+      title: "Review your health record",
+      description: "A quick review keeps your appointments and care team working from the latest information.",
+      href: "/patient/case-file",
+      cta: "Open health record",
+    });
+  }
   return cap(items);
 }
 

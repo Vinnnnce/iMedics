@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications/service";
+import { findAccessiblePatient, getVerifiedDoctorProfile } from "@/lib/access";
 
 const sendSchema = z.object({
   facilityId: z.string().uuid(),
@@ -12,6 +13,8 @@ const sendSchema = z.object({
   caseId: z.string().uuid().nullish(),
   serviceId: z.string().uuid().nullish(),
   note: z.string().trim().max(1000).nullish(),
+  urgency: z.enum(["ROUTINE", "URGENT", "EMERGENCY"]).default("ROUTINE"),
+  requestedResponse: z.string().trim().min(3).max(500).nullish(),
 });
 
 // POST /api/referrals — a doctor refers a patient to a facility for a service.
@@ -19,7 +22,7 @@ const sendSchema = z.object({
 export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
   const input = await parseBody(req, sendSchema);
 
-  const doctor = await prisma.doctorProfile.findFirst({ where: { userId: user.id }, select: { id: true } });
+  const doctor = await getVerifiedDoctorProfile(user);
   if (!doctor) throw notFound("Doctor profile not found");
 
   const facility = await prisma.labStaffProfile.findFirst({
@@ -28,11 +31,7 @@ export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
   });
   if (!facility) throw notFound("Facility not found");
 
-  const patient = await prisma.patient.findFirst({
-    where: { id: input.patientId, deletedAt: null },
-    select: { id: true, caseNumber: true, firstName: true, lastName: true },
-  });
-  if (!patient) throw notFound("Patient not found");
+  const patient = await findAccessiblePatient(user, input.patientId, { write: true });
 
   let service = null;
   if (input.serviceId) {
@@ -43,17 +42,30 @@ export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
     if (!service) throw notFound("Service not found for that facility");
   }
 
-  const referral = await prisma.facilityReferral.create({
-    data: {
-      facilityId: facility.id,
-      fromDoctorId: doctor.id,
-      patientId: patient.id,
-      caseId: input.caseId ?? null,
-      serviceId: service?.id ?? null,
-      note: input.note ?? null,
-      status: "PENDING",
-    },
-    select: { id: true, status: true, createdAt: true },
+  const referral = await prisma.$transaction(async (tx) => {
+    const created = await tx.facilityReferral.create({
+      data: {
+        facilityId: facility.id,
+        fromDoctorId: doctor.id,
+        patientId: patient.id,
+        caseId: input.caseId ?? null,
+        serviceId: service?.id ?? null,
+        note: input.note ?? null,
+        urgency: input.urgency,
+        requestedResponse: input.requestedResponse ?? null,
+        status: "PENDING",
+      },
+      select: { id: true, status: true, createdAt: true },
+    });
+    await tx.facilityReferralEvent.create({
+      data: {
+        referralId: created.id,
+        status: "PENDING",
+        actorId: user.id,
+        note: "Referral sent",
+      },
+    });
+    return created;
   });
 
   await queueNotification(facility.userId, { kind: "FACILITY_REFERRAL_RECEIVED", referralId: referral.id });
