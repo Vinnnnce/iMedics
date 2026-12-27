@@ -1,11 +1,6 @@
-import Link from "next/link";
-import { InvestigationReportFolders } from "@/components/investigations/report-folders";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { CaseFileExplorer } from "@/components/case-file/case-file-explorer";
-import { PatientAssistant } from "@/components/patient/patient-assistant";
 import { prisma } from "@/lib/prisma";
 import { getPatientProfile, requirePageRole } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
@@ -13,7 +8,6 @@ import { loadReleasedEntries } from "@/lib/case-file/entries";
 import { ageFromDob, formatDate } from "@/lib/format";
 import { calculateBMI } from "@/lib/bmi";
 import { notFound } from "next/navigation";
-import { PATIENT_HEALTH_LINKS } from "@/lib/navigation";
 
 // Pull display text out of the loosely-structured JSON lists on a medical history.
 function labels(value: unknown, keys: string[]): string[] {
@@ -77,18 +71,6 @@ export default async function PatientCaseFilePage() {
         <p className="mt-1 text-sm text-muted-foreground">Your health record and released documents</p>
       </div>
 
-      <nav aria-label="More health information" className="space-y-3">
-        <h2 className="text-base font-semibold">Explore your health</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {PATIENT_HEALTH_LINKS.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 w-full justify-start rounded-lg whitespace-normal")}>
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
       <Card className="rounded-xl border-border/80 shadow-none">
         <CardHeader>
           <CardTitle className="text-base">Personal details</CardTitle>
@@ -134,9 +116,6 @@ export default async function PatientCaseFilePage() {
       </Card>
 
       <CaseFileExplorer entries={entries} viewLabel="Released documents approved for you" />
-
-      <PatientAssistant />
-      <InvestigationReportFolders patientId={patient.id} viewer="PATIENT" />
     </div>
   );
 }

@@ -49,6 +49,7 @@ export async function PUT(
       const message = statusMessage[data.status];
       await sendEmail({
         to: staff.email,
+        sender: "facilities",
         subject: "Your laboratory access status changed",
         text: `Hello ${staff.fullName},\n\n${message}.\n\n${lab.laboratoryName || "Laboratory"}`,
         html: `<p>Hello ${staff.fullName},</p><p>${message}.</p><p>${lab.laboratoryName || "Laboratory"}</p>`,
@@ -99,6 +100,7 @@ export async function DELETE(
     // Send termination email
     await sendEmail({
       to: staff.email,
+      sender: "facilities",
       subject: "Your laboratory access has ended",
       text: `Hello ${staff.fullName},\n\nYour access to ${lab.laboratoryName || "Laboratory"} has been terminated.`,
       html: `<p>Hello ${staff.fullName},</p><p>Your access to ${lab.laboratoryName || "Laboratory"} has been terminated.</p>`,

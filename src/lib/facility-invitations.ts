@@ -381,6 +381,7 @@ export async function sendStaffInvitationEmail(
   await sendEmail({
     to: recipient,
     ...mail,
+    sender: "facilities",
     idempotencyKey: `staff-invite:${input.facilityId}:${input.staffId}:${recipient}:${expiresOn}`,
   });
 }

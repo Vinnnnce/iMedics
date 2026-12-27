@@ -34,6 +34,7 @@ export interface DiscoveryResult {
   id: string;
   type: ProviderType;
   name: string;
+  avatarUrl?: string | null;
   subtitle: string | null;
   href: string;
   verified: boolean;
@@ -206,6 +207,7 @@ async function searchDoctors(input: DiscoverySearchInput, catalogue: Map<string,
       id: row.id,
       type: "DOCTOR",
       name: row.user.name,
+      avatarUrl: row.user.avatarUrl,
       subtitle: [row.professionalTitle, row.specialty, row.subSpecialty].filter(Boolean).join(" · ") || null,
       href: `/doctors/${row.id}`,
       verified: true,

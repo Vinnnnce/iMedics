@@ -199,8 +199,8 @@ describe("POST /api/users/register (onboarding)", () => {
     }));
   });
 
-  it.each(["laboratory", "diagnostic_centre", "hospital"] as const)(
-    "rejects a %s without a logo",
+  it.each(["laboratory", "diagnostic_centre", "hospital", "pharmacy"] as const)(
+    "rejects %s registration while organisation accounts are coming soon",
     async (accountType) => {
       const response = await invoke({
         ...basePayload(),
@@ -210,56 +210,9 @@ describe("POST /api/users/register (onboarding)", () => {
         facilityLicenseNumber: "FAC-67890",
       });
       expect(response.status).toBe(400);
-      await expect(response.json()).resolves.toMatchObject({
-        error: "An organisation logo is required to complete your registration",
-      });
+      expect(prismaTx.user.update).not.toHaveBeenCalled();
     },
   );
-
-  it("registers an organisation with an owned image key and attaches it as the logo", async () => {
-    const key = ownedImageKey();
-    const response = await invoke({
-      ...basePayload(),
-      accountType: "laboratory",
-      organisationName: "Test Facility Ltd",
-      cacRegistrationNumber: "CAC-12345",
-      facilityLicenseNumber: "FAC-67890",
-      profileImageKey: key,
-    });
-    expect(response.status).toBe(201);
-    const createData = prismaTx.labStaffProfile.create.mock.calls[0][0].data;
-    expect(createData.logoUrl).toBe(
-      `/api/profile-images/${USER_ID}/0f0e0d0c-0b0a-4009-8008-700600500400`,
-    );
-    // The registering account is written as its facility's OWNER in the same transaction.
-    expect(prismaTx.facilityStaff.create).toHaveBeenCalledTimes(1);
-    expect(prismaTx.facilityStaff.create.mock.calls[0][0].data).toMatchObject({
-      facilityId: "facility-new", userId: USER_ID, facilityRole: "OWNER", status: "ACTIVE", accessLevel: "FULL",
-    });
-  });
-
-  it("registers a pharmacy as a pending facility with the PHARMACY kind", async () => {
-    const key = ownedImageKey();
-    const response = await invoke({
-      ...basePayload(),
-      accountType: "pharmacy",
-      organisationName: "Test Pharmacy Ltd",
-      cacRegistrationNumber: "CAC-54321",
-      facilityLicenseNumber: "PHARM-24680",
-      profileImageKey: key,
-    });
-    expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toMatchObject({
-      success: true,
-      status: "PENDING",
-      requiresVerification: true,
-    });
-    const userData = prismaTx.user.update.mock.calls[0][0].data;
-    expect(userData.accountType).toBe("PHARMACY");
-    const profileData = prismaTx.labStaffProfile.create.mock.calls[0][0].data;
-    expect(profileData.kind).toBe("PHARMACY");
-    expect(profileData.facilityLicenseNumber).toBe("PHARM-24680");
-  });
 
   it("rejects an image key owned by someone else", async () => {
     const response = await invoke({

@@ -1093,6 +1093,8 @@ model LabResult {
   labOrderId     String?              @map("lab_order_id") @db.Uuid
   panelType      String               @map("panel_type")
   category       LabCategory          @default(OTHER)
+  analysisCategoryKey  String?        @map("analysis_category_key")
+  analysisCategoryName String?        @map("analysis_category_name")
   testDate       DateTime             @map("test_date") @db.Date
   labName        String?              @map("lab_name")
   interpretation String?

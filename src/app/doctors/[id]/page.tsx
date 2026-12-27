@@ -16,11 +16,22 @@ import { formatDate, initials } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { z } from "zod";
 
-export default async function DoctorProfilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DoctorProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string }>;
+}) {
   // Any signed-in role may view a verified doctor's public profile.
   const user = await requirePageRole("PATIENT", "DOCTOR", "LAB_SCIENTIST", "ADMIN");
   const parsed = z.string().uuid().safeParse((await params).id);
   if (!parsed.success) notFound();
+  const requestedMode = (await searchParams).mode;
+  const initialMode =
+    requestedMode === "VIDEO" || requestedMode === "IN_PERSON" || requestedMode === "CHAT"
+      ? requestedMode
+      : "CHAT";
 
   const view = await getDoctorProfileView(parsed.data, user);
   if (!view) notFound();
@@ -153,6 +164,7 @@ export default async function DoctorProfilePage({ params }: { params: Promise<{ 
           today={clinicToday()}
           mismatch={languageMismatch}
           patientLanguage={primaryLanguage?.name ?? null}
+          initialMode={initialMode}
           alternativesHref={`/patient/find-care?type=DOCTOR${primaryLanguage ? `&language=${encodeURIComponent(primaryLanguage.code)}` : ""}`}
         />
       )}

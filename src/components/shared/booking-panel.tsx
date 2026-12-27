@@ -25,17 +25,33 @@ interface Fee {
   qualifiesUntil: string | null;
 }
 
+type ConsultationMode = "CHAT" | "VIDEO" | "IN_PERSON";
+
+const MODE_LABEL: Record<ConsultationMode, string> = {
+  CHAT: "Chat",
+  VIDEO: "Call / Video",
+  IN_PERSON: "In person",
+};
+
 const timeOf = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 
 const field = "h-9 w-full rounded-lg border border-input bg-background px-2 text-sm";
 
 /** Pick a free slot from a doctor's published availability and request a booking. */
-export function BookingPanel({ doctorId, today }: { doctorId: string; today: string }) {
+export function BookingPanel({
+  doctorId,
+  today,
+  initialMode = "CHAT",
+}: {
+  doctorId: string;
+  today: string;
+  initialMode?: ConsultationMode;
+}) {
   const [date, setDate] = useState(today);
   const [loaded, setLoaded] = useState<{ date: string; slots: Slot[] } | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
-  const [mode, setMode] = useState<"CHAT" | "IN_PERSON">("CHAT");
+  const [mode, setMode] = useState<ConsultationMode>(initialMode);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [booked, setBooked] = useState<string | null>(null);
@@ -162,6 +178,7 @@ export function BookingPanel({ doctorId, today }: { doctorId: string; today: str
           Type of consultation
           <select className={`${field} mt-1`} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
             <option value="CHAT">Chat</option>
+            <option value="VIDEO">Call / Video</option>
             <option value="IN_PERSON">In person</option>
           </select>
         </label>
@@ -180,7 +197,7 @@ export function BookingPanel({ doctorId, today }: { doctorId: string; today: str
             <div className="text-sm">
               <p className="font-medium">{slot && formatClinicDateTime(slot)}</p>
               <p className="text-xs text-muted-foreground">
-                {currentFee.kind === "FOLLOW_UP" ? "Follow-up consultation" : "Consultation"} · {mode === "CHAT" ? "Chat" : "In person"}
+                {currentFee.kind === "FOLLOW_UP" ? "Follow-up consultation" : "Consultation"} · {MODE_LABEL[mode]}
               </p>
             </div>
             <CheckoutForm amount={currentFee.amount} currency={currentFee.currency} prepare={createBooking} label="Pay" />

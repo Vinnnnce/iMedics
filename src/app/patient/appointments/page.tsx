@@ -13,7 +13,7 @@ import { clinicToday } from "@/lib/clinic-time";
 import { formatMoney } from "@/lib/money";
 import { isPayable } from "@/lib/payments/shape";
 
-const MODE_LABEL = { VIDEO: "Video", CHAT: "Chat", IN_PERSON: "In person" } as const;
+const MODE_LABEL = { VIDEO: "Call / Video", CHAT: "Chat", IN_PERSON: "In person" } as const;
 const STATUS_LABEL = {
   BOOKED: "Awaiting doctor",
   CONFIRMED: "Confirmed",

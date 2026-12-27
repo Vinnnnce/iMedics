@@ -149,8 +149,9 @@ export default async function PatientDashboard() {
     <div className="w-full space-y-5">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Good morning, {patient.firstName}</h1>
-          <p className="mt-2 text-muted-foreground">Your care, appointments and health records. All in one place.</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Patient workspace</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Health Overview</h1>
+          <p className="mt-2 text-muted-foreground">Good morning, {patient.firstName}. Your care, appointments and health records in one place.</p>
         </div>
         <Button asChild className="h-10 rounded-lg px-5">
           <Link href="/patient/find-care">Find care <ArrowRight className="ml-2 h-4 w-4" /></Link>

@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getPreferenceMatrix, isChannelEnabled } from "./preferences";
-import { emailDeliveryErrorMetadata, renderEmail, sendEmail } from "./email";
+import { emailDeliveryErrorMetadata, renderEmail, sendEmail, type EmailSender } from "./email";
+import { notificationEmailOptions } from "./email-details";
 import { isPushConfigured, sendPush } from "./push";
 import type { RenderedNotification } from "./events";
 import { safeNotificationHref } from "./safe-href";
@@ -14,19 +15,27 @@ export async function hasNotificationOutbox(): Promise<boolean> {
 }
 
 /** Reuse the checked-in delivery table; never creates or migrates a database. */
-export async function persistQueuedNotification(userId: string, notification: RenderedNotification, toast: boolean) {
-  await prisma.$transaction((tx) => persistQueuedNotificationInTransaction(tx, userId, notification, toast));
+export async function persistQueuedNotification(userId: string, notification: RenderedNotification, toast: boolean, sender?: EmailSender) {
+  await prisma.$transaction((tx) => persistQueuedNotificationInTransaction(tx, userId, notification, toast, sender));
 }
 
 /** A clinical transition can enlist delivery persistence in its own commit. */
-export async function persistQueuedNotificationInTransaction(tx: Prisma.TransactionClient, userId: string, notification: RenderedNotification, toast: boolean) {
+export async function persistQueuedNotificationInTransaction(tx: Prisma.TransactionClient, userId: string, notification: RenderedNotification, toast: boolean, sender?: EmailSender) {
   const id = randomUUID();
     await tx.notification.create({ data: {
       id, userId, type: notification.type, title: notification.title, body: notification.body,
       href: notification.href, data: { ...notification.data, toast },
     } });
     await tx.$executeRaw`INSERT INTO workspace_delivery(id, owner_id, event_key, title, href)
-      VALUES(${randomUUID()}::uuid, ${userId}::uuid, ${`notify:${notification.type}:${id}`}, ${notification.title}, ${notification.href})`;
+      VALUES(${randomUUID()}::uuid, ${userId}::uuid, ${`notify:${notification.type}:${id}${sender ? `:${sender}` : ""}`}, ${notification.title}, ${notification.href})`;
+}
+
+function deliverySender(eventKey: string): EmailSender | undefined {
+  if (!eventKey.startsWith("notify:")) return undefined;
+  const sender = eventKey.split(":")[3];
+  if (sender === undefined) return undefined;
+  if (sender === "notifications" || sender === "support" || sender === "security" || sender === "billing" || sender === "facilities") return sender;
+  throw new Error("Invalid notification sender category");
 }
 
 export function deliveryType(eventKey: string): NotificationType {
@@ -41,6 +50,27 @@ interface Delivery {
   email_done: boolean; push_done: boolean;
 }
 
+async function savedEmailNotification(job: Delivery, fallback: RenderedNotification): Promise<RenderedNotification> {
+  if (!job.event_key.startsWith("notify:")) return fallback;
+  const notificationId = job.event_key.split(":")[2];
+  if (!notificationId) throw new Error("Missing queued notification reference");
+  const stored = await prisma.notification.findFirst({
+    where: { id: notificationId, userId: job.owner_id },
+    select: { body: true, data: true },
+  });
+  if (!stored) {
+    console.warn("Queued notification content unavailable");
+    return fallback;
+  }
+  const data: Record<string, string> = {};
+  if (stored.data && typeof stored.data === "object" && !Array.isArray(stored.data)) {
+    for (const [key, value] of Object.entries(stored.data)) {
+      if (typeof value === "string") data[key] = value;
+    }
+  }
+  return { ...fallback, body: stored.body ?? fallback.body, data };
+}
+
 /** Leased, bounded, at-least-once delivery. A scheduler recovers interrupted sends. */
 export async function deliverPendingNotifications(ownerId?: string) {
   const jobs = await prisma.$queryRaw<Delivery[]>`
@@ -53,7 +83,7 @@ export async function deliverPendingNotifications(ownerId?: string) {
   for (const job of jobs) {
     try {
       const user = await prisma.user.findFirst({
-        where: { id: job.owner_id, status: "ACTIVE", deletedAt: null }, select: { email: true, testAccountExpiresAt: true },
+        where: { id: job.owner_id, status: "ACTIVE", deletedAt: null }, select: { id: true, clerkId: true, email: true, name: true, status: true, testAccountExpiresAt: true },
       });
       if (!user || user.testAccountExpiresAt) {
         await prisma.$executeRaw`UPDATE workspace_delivery SET email_done = true, push_done = true WHERE id = ${job.id}::uuid`;
@@ -76,7 +106,14 @@ export async function deliverPendingNotifications(ownerId?: string) {
           });
         }
         else {
-          try { await sendEmail({ to: user.email, ...renderEmail(notification), idempotencyKey: job.id }); emailDone = true; }
+          try {
+            const emailNotification = await savedEmailNotification(job, notification);
+            const sender = deliverySender(job.event_key);
+            const options = await notificationEmailOptions(user, emailNotification, sender);
+            const mail = renderEmail(emailNotification, options);
+            await sendEmail({ to: user.email, ...mail, sender: sender ?? mail.sender, idempotencyKey: job.id });
+            emailDone = true;
+          }
           catch (error) {
             failed = true;
             console.error("Notification email delivery failed", emailDeliveryErrorMetadata(error));

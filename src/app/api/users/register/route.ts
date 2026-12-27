@@ -23,14 +23,7 @@ const TERMS_VERSION = POLICY_RELEASE.version;
 const text = z.string().trim().max(500).optional();
 
 const registerSchema = z.object({
-  accountType: z.enum([
-    "patient",
-    "doctor",
-    "laboratory",
-    "diagnostic_centre",
-    "hospital",
-    "pharmacy",
-  ]),
+  accountType: z.enum(["patient", "doctor"]),
   termsAccepted: z.literal(true, {
     error: "You must accept the terms to continue",
   }),
@@ -82,10 +75,6 @@ const ACCOUNT_TYPES: Record<
 > = {
   patient: "PATIENT",
   doctor: "DOCTOR",
-  laboratory: "LABORATORY",
-  diagnostic_centre: "DIAGNOSTIC_CENTRE",
-  hospital: "HOSPITAL",
-  pharmacy: "PHARMACY",
 };
 
 const toInt = (value?: string) => {

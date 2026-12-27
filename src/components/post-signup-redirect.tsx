@@ -63,6 +63,10 @@ type AccountType =
   | "pharmacy"
   | null;
 
+function isAvailableAccountType(value: string | null | undefined): value is "patient" | "doctor" {
+  return value === "patient" || value === "doctor";
+}
+
 type UploadedDoc = {
   /** Which requirement this file satisfies, e.g. "mdcn_certificate". */
   docKey: string;
@@ -442,6 +446,9 @@ export default function PostSignupRedirect() {
             return;
           }
           switch (me.role) {
+            case "PATIENT":
+              router.push("/patient/dashboard");
+              break;
             case "DOCTOR":
               router.push("/doctor/dashboard");
               break;
@@ -479,8 +486,8 @@ export default function PostSignupRedirect() {
       }
 
       if (termsAccepted) {
-        if (savedAccountType) setAccountType(savedAccountType as AccountType);
-        setStep(savedAccountType ? "registration" : "account-type");
+        if (isAvailableAccountType(savedAccountType)) setAccountType(savedAccountType);
+        setStep(isAvailableAccountType(savedAccountType) ? "registration" : "account-type");
       } else {
         setStep("terms");
       }
@@ -525,7 +532,7 @@ export default function PostSignupRedirect() {
   };
 
   const handleAccountTypeSelect = async () => {
-    if (!accountType) return;
+    if (!isAvailableAccountType(accountType)) return;
     setReviewedForType(false);
     setSubmitting(true);
     setError("");
@@ -674,7 +681,7 @@ export default function PostSignupRedirect() {
       try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* blocked storage must not break successful registration */ }
 
       if (!result.requiresVerification) {
-        router.push("/dashboard");
+        router.push("/patient/dashboard");
         router.refresh();
         return;
       }
@@ -1085,6 +1092,7 @@ export default function PostSignupRedirect() {
             value: "patient",
             label: "Patient",
             desc: "Book consults, view results, manage your health",
+            comingSoon: false,
             icon: Heart,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1093,6 +1101,7 @@ export default function PostSignupRedirect() {
             value: "doctor",
             label: "Doctor",
             desc: "Review patients, write consultations, prescribe",
+            comingSoon: false,
             icon: Stethoscope,
             color: "text-foreground",
             bgColor: "bg-foreground/10",
@@ -1106,6 +1115,7 @@ export default function PostSignupRedirect() {
             value: "laboratory",
             label: "Laboratory",
             desc: "Manage lab orders, upload results, verify tests",
+            comingSoon: true,
             icon: FlaskConical,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1114,6 +1124,7 @@ export default function PostSignupRedirect() {
             value: "diagnostic_centre",
             label: "Diagnostic Centre",
             desc: "Diagnostic services, imaging, test management",
+            comingSoon: true,
             icon: Microscope,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1122,6 +1133,7 @@ export default function PostSignupRedirect() {
             value: "hospital",
             label: "Hospital",
             desc: "Hospital management, admissions, departments",
+            comingSoon: true,
             icon: Hospital,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1130,6 +1142,7 @@ export default function PostSignupRedirect() {
             value: "pharmacy",
             label: "Pharmacy",
             desc: "Dispense prescriptions, manage stock and formulary",
+            comingSoon: true,
             icon: Pill,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1148,7 +1161,7 @@ export default function PostSignupRedirect() {
                 Complete Registration
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Select the type of account you want to create
+                Patient and doctor accounts are available now. Other account types are coming soon.
               </p>
             </div>
 
@@ -1166,10 +1179,13 @@ export default function PostSignupRedirect() {
                         <button
                           key={item.value}
                           type="button"
-                          onClick={() =>
-                            setAccountType(item.value as AccountType)
-                          }
-                          className={`w-full text-left transition-all ${
+                          disabled={item.comingSoon || submitting}
+                          onClick={() => {
+                            if (!item.comingSoon) {
+                              setAccountType(item.value as AccountType);
+                            }
+                          }}
+                          className={`w-full text-left transition-all disabled:cursor-not-allowed disabled:opacity-70 ${
                             isSelected
                               ? "border-2 border-foreground bg-foreground/5"
                               : "border-2 border-border hover:border-foreground/30"
@@ -1189,29 +1205,36 @@ export default function PostSignupRedirect() {
                                 {item.desc}
                               </p>
                             </div>
-                            <div
-                              className={`h-6 w-6 rounded-full border-2 shrink-0 ${
-                                isSelected
-                                  ? "border-foreground bg-foreground"
-                                  : "border-border"
-                              }`}
-                            >
-                              {isSelected && (
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  className="h-full w-full p-1 text-background"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="3"
-                                >
-                                  <path
-                                    d="M5 12l5 5L20 7"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              )}
-                            </div>
+                            {item.comingSoon ? (
+                              <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-bold tracking-wide text-muted-foreground">
+                                COMING SOON
+                              </span>
+                            ) : (
+                              <div
+                                aria-hidden="true"
+                                className={`h-6 w-6 rounded-full border-2 shrink-0 ${
+                                  isSelected
+                                    ? "border-foreground bg-foreground"
+                                    : "border-border"
+                                }`}
+                              >
+                                {isSelected && (
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    className="h-full w-full p-1 text-background"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="3"
+                                  >
+                                    <path
+                                      d="M5 12l5 5L20 7"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                  </svg>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </button>
                       );
@@ -1853,7 +1876,7 @@ export default function PostSignupRedirect() {
             {accountType === "patient" && (
               <Button
                 className="flex-1 bg-foreground text-background hover:bg-foreground/90 rounded-lg"
-                onClick={() => router.push("/dashboard")}
+                onClick={() => router.push("/patient/dashboard")}
               >
                 Go to Dashboard
               </Button>

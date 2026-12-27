@@ -56,6 +56,32 @@ describe("privacy-safe notification email templates", () => {
     await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update" })).rejects.toMatchObject({ reason: "missing_sender" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("rejects an invalid configured sender before contacting the provider", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    vi.stubEnv("EMAIL_FROM", "not-an-address");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update" })).rejects.toMatchObject({ reason: "invalid_sender" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["notifications", "Medic1905 Notifications <notification@example.test>"],
+    ["support", "Medic1905 Support <support@example.test>"],
+    ["security", "Medic1905 Security <security@example.test>"],
+    ["billing", "Medic1905 Billing <billing@example.test>"],
+    ["facilities", "Medic1905 Facilities <facilities@example.test>"],
+  ] as const)("sends %s mail from its purpose-specific address on the configured domain", async (sender, from) => {
+    vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
+    vi.stubEnv("EMAIL_FROM", "Medic1905 <sender@example.test>");
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await sendEmail({ to: "nobody@example.com", subject: "Update", text: "Update", html: "Update", sender });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toBe(from);
+  });
+  it("uses the billing sender for payment notifications and the general sender for other updates", () => {
+    expect(renderEmail(renderNotification({ kind: "PAYMENT_SUCCESSFUL", paymentId: "id" }, "PATIENT")).sender).toBe("billing");
+    expect(renderEmail(renderNotification({ kind: "ACCOUNT_UPDATED" }, "PATIENT")).sender).toBe("notifications");
+  });
   it("reports the provider status without exposing the response body", async () => {
     vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
     vi.stubEnv("EMAIL_FROM", "Medic1905 <sender@example.test>");

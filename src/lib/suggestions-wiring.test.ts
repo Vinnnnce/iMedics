@@ -57,6 +57,7 @@ describe("dashboard account-specific suggestions", () => {
     });
     expect(items[0].href).toBe("/doctors");
     expect(items.some(s => s.href === "/payments")).toBe(true);
+    expect(items.some(s => s.href === "/facilities" || s.href === "/laboratories")).toBe(false);
   });
 
   it("doctor suggestions respond to the doctor's state", () => {

@@ -9,7 +9,7 @@ import { initials } from "@/lib/format";
 
 const PAGE_SIZE = 20;
 
-type Params = { q?: string; specialty?: string; rating?: string; fee?: string; sort?: string; page?: string };
+type Params = { q?: string; specialty?: string; rating?: string; fee?: string; sort?: string; page?: string; mode?: string };
 
 /** The directory URL for a set of filters (empty values are dropped). */
 function directoryHref(params: Record<string, string | number | undefined>) {
@@ -31,6 +31,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
   const minRating = [1, 2, 3, 4].includes(Number(raw.rating)) ? Number(raw.rating) : undefined;
   const maxFee = raw.fee !== undefined && raw.fee !== "" && Number.isFinite(Number(raw.fee)) && Number(raw.fee) >= 0 ? Number(raw.fee) : undefined;
   const sort = (DOCTOR_SORTS as readonly string[]).includes(raw.sort ?? "") ? (raw.sort as DoctorSort) : "rating";
+  const mode = raw.mode === "VIDEO" || raw.mode === "IN_PERSON" || raw.mode === "CHAT" ? raw.mode : undefined;
   const page = Math.max(1, Math.min(500, Number.parseInt(raw.page ?? "1", 10) || 1));
 
   const [{ doctors, total }, specialties] = await Promise.all([
@@ -38,7 +39,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
     listDoctorSpecialties(),
   ]);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const current = { q, specialty, rating: minRating, fee: maxFee, sort: sort === "rating" ? undefined : sort };
+  const current = { q, specialty, rating: minRating, fee: maxFee, sort: sort === "rating" ? undefined : sort, mode };
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
@@ -51,6 +52,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
       </header>
 
       <form className="space-y-3 rounded-xl border border-border/80 bg-card p-4" action="/doctors" aria-label="Search and filter doctors">
+        {mode && <input type="hidden" name="mode" value={mode} />}
         <div className="flex gap-2">
           <input
             name="q"
@@ -101,7 +103,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
 
       <div className="space-y-3">
         {doctors.map((d) => (
-          <Link key={d.id} href={`/doctors/${d.id}`}>
+          <Link key={d.id} href={`/doctors/${d.id}${mode ? `?mode=${mode}` : ""}`}>
             <Card className="beeline-card rounded-xl border-border/80 shadow-none transition-colors hover:bg-muted/50">
               <CardContent className="flex items-start gap-3 p-4">
                 {d.avatarUrl ? (

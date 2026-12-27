@@ -72,6 +72,6 @@ describe("renderEmail", () => {
     expect(email.html).not.toContain("<b>title</b>");
     expect(email.html).toContain("x &amp; y");
     expect(email.text).toContain("https://app.example.com/payments/1");
-    expect(email.text).toMatch(/never put health details in email/i);
+    expect(email.text).toMatch(/never send health details or passwords by email/i);
   });
 });

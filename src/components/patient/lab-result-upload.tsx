@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,24 +17,21 @@ type ValueRow = {
   refHigh: string;
 };
 
-const categories = [
-  ["BLOOD", "Haematology / blood"],
-  ["URINE", "Urinalysis"],
-  ["STOOL", "Stool"],
-  ["SWAB", "Microbiology swab"],
-  ["XRAY", "X-ray"],
-  ["CT", "CT"],
-  ["ULTRASOUND", "Ultrasound"],
-  ["MRI", "MRI"],
-  ["OTHER", "Other"],
-] as const;
+interface AnalysisCategory {
+  key: string;
+  name: string;
+  itemCount: number;
+}
 
 const field = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
 
 export function LabResultUpload() {
   const router = useRouter();
   const [panelType, setPanelType] = useState("");
-  const [category, setCategory] = useState<(typeof categories)[number][0]>("BLOOD");
+  const [analysisCategories, setAnalysisCategories] = useState<AnalysisCategory[]>([]);
+  const [analysisCategoryKey, setAnalysisCategoryKey] = useState("");
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState("");
   const [testDate, setTestDate] = useState(new Date().toISOString().slice(0, 10));
   const [labName, setLabName] = useState("");
   const [rows, setRows] = useState<ValueRow[]>([
@@ -44,14 +41,36 @@ export function LabResultUpload() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .get<{ categories: AnalysisCategory[] }>("/investigations/categories?domain=LABORATORY")
+      .then(({ categories: loadedCategories }) => {
+        if (cancelled) return;
+        setAnalysisCategories(loadedCategories);
+        if (loadedCategories.length === 0) {
+          setCategoriesError("No laboratory analysis categories are available yet.");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCategoriesError("Could not load Laboratory Analysis categories. Please refresh and try again.");
+      })
+      .finally(() => {
+        if (!cancelled) setCategoriesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const updateRow = (index: number, patch: Partial<ValueRow>) => {
     setRows((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
   };
 
   const submit = async () => {
     const filled = rows.filter((row) => row.name.trim() && row.value.trim());
-    if (!panelType.trim() || filled.length === 0) {
-      setError("Enter a report name and at least one test result.");
+    if (!panelType.trim() || !analysisCategoryKey || filled.length === 0) {
+      setError("Enter a report name, choose a Laboratory Analysis category, and add at least one test result.");
       return;
     }
     const unsupported = files.find((file) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type));
@@ -65,7 +84,7 @@ export function LabResultUpload() {
     try {
       const result = await apiClient.post<{ labResultId: string }>("/patient/lab-results", {
         panelType,
-        category,
+        analysisCategoryKey,
         testDate,
         labName: labName || undefined,
         values: filled.map((row) => ({
@@ -116,10 +135,20 @@ export function LabResultUpload() {
             <Input id="lab-panel" value={panelType} onChange={(event) => setPanelType(event.target.value)} placeholder="Full blood count" maxLength={100} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="lab-category">Category</Label>
-            <select id="lab-category" value={category} onChange={(event) => setCategory(event.target.value as (typeof categories)[number][0])} className={field}>
-              {categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            <Label htmlFor="lab-analysis-category">Laboratory Analysis category</Label>
+            <select
+              id="lab-analysis-category"
+              value={analysisCategoryKey}
+              onChange={(event) => setAnalysisCategoryKey(event.target.value)}
+              className={field}
+              disabled={categoriesLoading || analysisCategories.length === 0}
+              required
+            >
+              <option value="">Choose a category</option>
+              {analysisCategories.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
             </select>
+            {categoriesLoading && <p className="text-xs text-muted-foreground">Loading categories…</p>}
+            {categoriesError && <p role="alert" className="text-xs text-destructive">{categoriesError}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="lab-name">Laboratory name</Label>
@@ -175,7 +204,7 @@ export function LabResultUpload() {
       </Card>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="button" className="w-full rounded-full" disabled={busy} onClick={submit}>
+      <Button type="button" className="w-full rounded-full" disabled={busy || categoriesLoading || analysisCategories.length === 0} onClick={submit}>
         <Upload className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Upload laboratory report"}
       </Button>
     </div>

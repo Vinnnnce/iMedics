@@ -43,6 +43,7 @@ export async function checkCredentialExpiry() {
       // Send alert email
       await sendEmail({
         to: credential.staff.email,
+        sender: "facilities",
         subject: `Your ${credential.type} credential expires in ${daysRemaining} days`,
         text: `Hello ${credential.staff.fullName},\n\nYour ${credential.type} credential expires on ${credential.expiryDate.toLocaleDateString()} (${daysRemaining} days remaining).\n\nPlease renew your credentials to maintain access.`,
         html: `<p>Hello ${credential.staff.fullName},</p><p>Your ${credential.type} credential expires on ${credential.expiryDate.toLocaleDateString()} (${daysRemaining} days remaining).</p><p>Please renew your credentials to maintain access.</p>`,
@@ -93,6 +94,7 @@ export async function checkExpiredCredentials() {
       // Send suspension email
       await sendEmail({
         to: staff.email,
+        sender: "facilities",
         subject: "Your laboratory access has been suspended",
         text: `Hello ${staff.fullName},\n\nYour account has been suspended due to expired credentials. Please renew your credentials to restore access.`,
         html: `<p>Hello ${staff.fullName},</p><p>Your account has been suspended due to expired credentials. Please renew your credentials to restore access.</p>`,

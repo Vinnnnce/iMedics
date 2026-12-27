@@ -11,6 +11,7 @@ with real patients.
 | Sign-in identity (email, password, MFA) | Clerk | We store only the Clerk id, email and display name. |
 | Account role, status, terms acceptance | Neon `users` | Role and status are set only by server code. |
 | Patient record, histories, consultations, prescriptions, lab results, notes, chat | Neon | Patient-linked tables point at `patients`, never at accounts. |
+| Notification email details | Resend and recipient mailboxes, when enabled | May include recipient name, appointment or booking time, provider or facility, amounts, statuses and references. No clinical notes, appointment reasons or test results are included by the notification detail renderer. |
 | Lab files, verification documents | Private object storage | Random keys; never public; signed URLs expire in 60 seconds. |
 | Audit trail | Neon `audit_logs` | Append-only from the app's point of view. |
 
@@ -40,3 +41,4 @@ number or contact detail is sent. Output is stored for doctor review before any 
 3. **Encryption:** data is encrypted in transit and by the hosting providers at rest; there is no application-level field encryption.
 4. **Breach process:** no incident-response runbook yet.
 5. **Backups:** rely on Neon's point-in-time recovery; confirm retention and region against your requirements.
+6. **Detailed notification emails:** `EMAIL_INCLUDE_NOTIFICATION_DETAILS` defaults to off. When enabled, the application checks the active recipient's primary email with Clerk and checks their relationship to the relevant booking or payment. Before enabling it for real users, review the privacy notice, lawful basis, Resend's processor terms and retention, international transfers and mailbox security. The existing email-channel preference is not separate consent for the extra details.

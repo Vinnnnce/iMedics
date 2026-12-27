@@ -2,17 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   raw: vi.fn(), execute: vi.fn(), user: vi.fn(), create: vi.fn(), count: vi.fn(),
   preferences: vi.fn(), email: vi.fn(), push: vi.fn(), pushConfigured: vi.fn(),
-  transaction: vi.fn(),
+  transaction: vi.fn(), notification: vi.fn(), details: vi.fn(), renderEmail: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   $queryRaw: mocks.raw, $executeRaw: mocks.execute, $transaction: mocks.transaction,
-  user: { findFirst: mocks.user }, pushSubscription: { count: mocks.count },
+  user: { findFirst: mocks.user }, notification: { findFirst: mocks.notification }, pushSubscription: { count: mocks.count },
 } }));
 vi.mock("./preferences", () => ({
   getPreferenceMatrix: mocks.preferences,
   isChannelEnabled: (prefs: Record<string, boolean>, _type: string, channel: string) => prefs[channel],
 }));
-vi.mock("./email", () => ({ renderEmail: () => ({ subject: "Update", html: "Update", text: "Update" }), sendEmail: mocks.email, emailDeliveryErrorMetadata: () => ({ reason: "request_failed" }) }));
+vi.mock("./email", () => ({ renderEmail: mocks.renderEmail, sendEmail: mocks.email, emailDeliveryErrorMetadata: () => ({ reason: "request_failed" }) }));
+vi.mock("./email-details", () => ({ notificationEmailOptions: mocks.details }));
 vi.mock("./push", () => ({ isPushConfigured: mocks.pushConfigured, sendPush: mocks.push }));
 import { deliveryType, deliverPendingNotifications, hasNotificationOutbox, persistQueuedNotification } from "./outbox";
 
@@ -25,7 +26,10 @@ describe("existing-table notification outbox", () => {
     vi.stubEnv("RESEND_API_KEY", "test-only-not-a-secret");
     vi.stubEnv("EMAIL_FROM", "Medic1905 <sender@example.test>");
     mocks.raw.mockResolvedValue([job]);
-    mocks.user.mockResolvedValue({ email: "nobody@example.com" });
+    mocks.user.mockResolvedValue({ id: "user-1", clerkId: "clerk-1", status: "ACTIVE", email: "nobody@example.com", name: "Recipient" });
+    mocks.notification.mockResolvedValue({ body: "A new appointment request.", data: { appointmentId: "appointment-1", toast: true } });
+    mocks.details.mockResolvedValue({ recipientName: "Recipient", details: [] });
+    mocks.renderEmail.mockReturnValue({ subject: "Update", html: "Update", text: "Update" });
     mocks.preferences.mockResolvedValue({ EMAIL: true, PUSH: true });
     mocks.count.mockResolvedValue(1);
     mocks.pushConfigured.mockReturnValue(true);
@@ -44,10 +48,11 @@ describe("existing-table notification outbox", () => {
     expect(mocks.execute).not.toHaveBeenCalled();
   });
   it("writes the in-app notification and delivery record in one transaction", async () => {
-    await persistQueuedNotification("user-1", { type: "SYSTEM", title: "Account updated", body: "Update", href: "/profile", data: {} }, true);
+    await persistQueuedNotification("user-1", { type: "SYSTEM", title: "Account updated", body: "Update", href: "/profile", data: {} }, true, "billing");
     expect(mocks.transaction).toHaveBeenCalledOnce();
     expect(mocks.create.mock.calls[0][0].data.data.toast).toBe(true);
     expect(mocks.execute.mock.calls[0][0].join("?")).toContain("INSERT INTO workspace_delivery");
+    expect(mocks.execute.mock.calls[0].some((value: unknown) => typeof value === "string" && value.startsWith("notify:SYSTEM:") && value.endsWith(":billing"))).toBe(true);
   });
   it("does not insert a job after notification persistence fails", async () => {
     mocks.create.mockRejectedValue(new Error("database unavailable"));
@@ -61,6 +66,25 @@ describe("existing-table notification outbox", () => {
     expect(sql).toContain("attempts < 5");
     expect(mocks.email.mock.calls[0][0].idempotencyKey).toBe(job.id);
     expect(mocks.push.mock.calls[0][1].type).toBe("SYSTEM");
+  });
+  it("uses the saved sender category when delivering a queued notification", async () => {
+    mocks.raw.mockResolvedValue([{ ...job, event_key: "notify:SYSTEM:notification-1:billing" }]);
+    await deliverPendingNotifications();
+    expect(mocks.email.mock.calls[0][0].sender).toBe("billing");
+  });
+  it("restores the saved event body and data for email without changing push content", async () => {
+    mocks.details.mockResolvedValue({ recipientName: "Recipient", details: [{ label: "Date and time", value: "30 Dec 2026, 10:00 (WAT)" }] });
+    await deliverPendingNotifications();
+    expect(mocks.notification).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "notification-1", userId: "user-1" },
+    }));
+    expect(mocks.details).toHaveBeenCalledWith(expect.objectContaining({ id: "user-1", email: "nobody@example.com" }), expect.objectContaining({
+      body: "A new appointment request.", data: { appointmentId: "appointment-1" },
+    }), undefined);
+    expect(mocks.renderEmail).toHaveBeenCalledWith(expect.objectContaining({ body: "A new appointment request." }), {
+      recipientName: "Recipient", details: [{ label: "Date and time", value: "30 Dec 2026, 10:00 (WAT)" }],
+    });
+    expect(mocks.push.mock.calls[0][1].body).toContain("update in your secure account");
   });
   it("checks current channel consent at delivery time", async () => {
     mocks.preferences.mockResolvedValue({ EMAIL: false, PUSH: false });

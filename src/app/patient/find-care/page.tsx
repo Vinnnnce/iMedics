@@ -2,20 +2,15 @@ import Link from "next/link";
 import { Search, ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
-import { searchProviders, discoveryFilterOptions, PROVIDER_TYPES, type ProviderType } from "@/lib/discovery/search";
+import { searchProviders, discoveryFilterOptions, type ProviderType } from "@/lib/discovery/search";
 import { parseCoordinates, parseRadius, RADIUS_OPTIONS } from "@/lib/discovery/geo";
 import { DiscoveryResults } from "@/components/discovery/discovery-results";
 import { UseMyLocation } from "@/components/discovery/use-my-location";
 
 const PAGE_SIZE = 12;
 
-const TABS: { value: ProviderType | "ALL"; label: string }[] = [
-  { value: "ALL", label: "All services" },
+const TABS: { value: ProviderType; label: string }[] = [
   { value: "DOCTOR", label: "Doctors" },
-  { value: "HOSPITAL", label: "Hospitals" },
-  { value: "LABORATORY", label: "Laboratories" },
-  { value: "DIAGNOSTIC_CENTRE", label: "Diagnostic centres" },
-  { value: "PHARMACY", label: "Pharmacies" },
 ];
 
 type Params = Record<string, string | undefined>;
@@ -41,9 +36,7 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
   const user = await requirePageRole("PATIENT");
   const raw = await searchParams;
 
-  const type = (PROVIDER_TYPES as readonly string[]).includes(raw.type ?? "")
-    ? (raw.type as ProviderType)
-    : undefined;
+  const type: ProviderType = "DOCTOR";
   const coordinates = parseCoordinates(raw.lat, raw.lng);
   const radius = parseRadius(raw.radius);
   const page = Math.max(1, Math.min(500, Number.parseInt(raw.page ?? "1", 10) || 1));
@@ -96,20 +89,19 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
     <div className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
         <p className="text-xs text-muted-foreground">Patient workspace <span aria-hidden="true">/</span> Find care</p>
-        <h1 className="text-xl font-semibold tracking-tight">Find healthcare services</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Find doctors</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Discover verified doctors, hospitals, laboratories, diagnostic centres and pharmacies. You do not need a
-          hospital registration or an existing doctor to use this directory.
+          Discover verified doctors for consultations.
         </p>
       </header>
 
       <nav aria-label="Provider categories" className="flex flex-wrap gap-2">
         {TABS.map((tab) => {
-          const active = (tab.value === "ALL" && !type) || tab.value === type;
+          const active = tab.value === type;
           return (
             <Link
               key={tab.value}
-              href={hrefFor(raw, { type: tab.value === "ALL" ? undefined : tab.value, page: undefined })}
+              href={hrefFor(raw, { type: tab.value, page: undefined })}
               aria-current={active ? "page" : undefined}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}
             >
@@ -206,7 +198,7 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {ranked.total} verified {ranked.total === 1 ? "provider" : "providers"}
+          {ranked.total} verified {ranked.total === 1 ? "doctor" : "doctors"}
           {ranked.limited ? " (showing a subset — refine your search for more)" : ""}
         </p>
         {patient?.languagePreferences.length ? (
@@ -240,7 +232,7 @@ export default async function FindCarePage({ searchParams }: { searchParams: Pro
 
       <p className="flex items-start gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        Only verified providers are listed. Verification confirms registration and facility status; it is not a
+        Only verified doctors are listed. Verification confirms professional registration; it is not a
         recommendation or a clinical assessment. Published fees, services and availability are set by each provider.
       </p>
     </div>

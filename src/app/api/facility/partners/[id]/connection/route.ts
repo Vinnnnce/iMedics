@@ -45,6 +45,7 @@ export const POST = withAuth<{ id: string }>(null, async (req, { user, params })
   try {
     await sendEmail({
       to: body.email, subject: `${access.facility.laboratoryName ?? "A hospital"} invites you to connect on Medic1905`,
+      sender: "facilities",
       text: [`${access.facility.laboratoryName ?? "A hospital"} would like to connect with ${partner.name} on Medic1905.`, body.message ?? "", "Review the terms and accept here:", link, `This link expires on ${expiresAt.toISOString().slice(0, 10)} and works once. Sign in with this e-mail address.`].filter(Boolean).join("\n"),
       html: `<p>${access.facility.laboratoryName ?? "A hospital"} would like to connect with <b>${partner.name}</b> on Medic1905.</p><p><a href="${link}">Review the terms and accept</a></p><p>This link expires on ${expiresAt.toISOString().slice(0, 10)} and works once. Sign in with this e-mail address.</p>`,
       idempotencyKey: `partner-invite-${connection.id}-${hash.slice(0, 12)}`,

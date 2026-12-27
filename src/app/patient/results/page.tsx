@@ -62,6 +62,7 @@ export default async function PatientResultsPage({ searchParams }: { searchParam
                     className={`block rounded-lg border p-3 text-sm transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected?.id === r.id ? "border-border bg-muted" : "border-transparent"}`}
                   >
                     <span className="block font-medium">{r.panelType}</span>
+                    {r.analysisCategoryName && <span className="mt-1 block text-xs text-muted-foreground">{r.analysisCategoryName}</span>}
                     <span className="mt-1 block text-xs text-muted-foreground">{formatDate(r.testDate)}{r.labName ? ` · ${r.labName}` : ""}</span>
                     <span className="mt-2 block text-xs text-muted-foreground">{r.status === "VERIFIED" ? "Verified" : r.status === "PENDING" ? "Awaiting verification" : "Processing"}</span>
                   </Link>
@@ -81,6 +82,7 @@ export default async function PatientResultsPage({ searchParams }: { searchParam
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 id="selected-report" className="text-lg font-semibold">{selected.panelType}</h2>
+                {selected.analysisCategoryName && <p className="mt-1 text-xs text-muted-foreground">{selected.analysisCategoryName}</p>}
                 {selected.labName && <p className="mt-1 text-sm text-muted-foreground">{selected.labName}</p>}
               </div>
               <Badge variant="outline" className="rounded-full text-xs">

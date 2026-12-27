@@ -29,7 +29,7 @@ export const PATIENT_ACCOUNT_NAVIGATION: readonly NavItem[] = [
 ];
 
 export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
-  { href: "/patient/find-care", label: "Find healthcare services", icon: Search },
+  { href: "/patient/find-care", label: "Find doctors", icon: Search },
   { href: "/patient/languages", label: "My languages", icon: MessageSquare },
   { href: "/patient/dashboard", label: "Health overview", icon: LayoutDashboard },
   { href: "/patient/appointments", label: "Appointments", icon: Calendar },
@@ -61,8 +61,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/patient/results", label: "Results & reports", icon: FlaskConical },
     { href: "/patient/prescriptions", label: "Prescriptions", icon: Pill },
     { href: "/patient/my-doctor", label: "My doctor", icon: Stethoscope },
-    { href: "/patient/find-care", label: "Find care", icon: Search },
-    { href: "/pharmacies", label: "Pharmacy", icon: Store },
+    { href: "/patient/find-care", label: "Find doctors", icon: Search },
     { href: "/patient/orders", label: "Order", icon: ClipboardList },
   ],
   DOCTOR: [
@@ -118,7 +117,7 @@ export function getBottomNavigation(
   const home = { href: ROLE_POLICY[role].dashboard, label: "Home", icon: Home };
   switch (role) {
     case "PATIENT": return [
-      { href: "/patient/case-file", label: "Case file", icon: FolderOpen },
+      { href: "/patient/dashboard", label: "Overview", icon: LayoutDashboard },
       { href: "/patient/consult", label: "Consultations", icon: MessageSquare },
       { href: "/patient/prescriptions", label: "Prescription", icon: Pill },
       { href: "/patient/orders", label: "Order", icon: ClipboardList },

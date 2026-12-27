@@ -17,7 +17,7 @@ import PatientResultsPage from "./page";
 
 const result = (id: string, panelType: string) => ({
   id, panelType, status: "VERIFIED", testDate: new Date("2026-11-20T00:00:00Z"),
-  labName: "Laboratory", interpretation: null, values: [], files: [], aiAnalysis: null,
+  labName: "Laboratory", analysisCategoryName: "Haematology", interpretation: null, values: [], files: [], aiAnalysis: null,
 });
 
 beforeEach(() => {
@@ -42,6 +42,7 @@ it("shows the selected patient result and retains approved summary and downloads
   }));
   expect(html).toMatch(/<a aria-current="true"[^>]*href="\/patient\/results\?result=two"/);
   expect(html).toContain("Creatinine");
+  expect(html).toContain("Haematology");
   expect(html).toContain("Doctor-reviewed summary");
   expect(html).toContain("report.pdf");
 });

@@ -84,7 +84,12 @@ function ProviderCard({ provider }: { provider: DiscoveryResult }) {
     <article id={`provider-${provider.id}`} className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <Icon className="h-5 w-5" aria-hidden="true" />
+          {provider.type === "DOCTOR" && provider.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={provider.avatarUrl} alt={`${provider.name} profile image`} className="h-full w-full rounded-lg object-cover" />
+          ) : (
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          )}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -163,7 +168,7 @@ export function DiscoveryResults({ results }: { results: DiscoveryResult[] }) {
   if (results.length === 0) {
     return (
       <div className="rounded-xl border border-border bg-card p-8 text-center">
-        <h2 className="text-base font-semibold">No providers match these filters</h2>
+        <h2 className="text-base font-semibold">No doctors match these filters</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Try widening the distance, choosing a nearby city, or removing a specialty or language filter.
         </p>
@@ -174,7 +179,7 @@ export function DiscoveryResults({ results }: { results: DiscoveryResult[] }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground" aria-live="polite">{results.length} providers on this page</p>
+        <p className="text-sm text-muted-foreground" aria-live="polite">{results.length} doctors on this page</p>
         <div role="group" aria-label="Result view" className="inline-flex rounded-full border border-border p-0.5">
           <button
             type="button"

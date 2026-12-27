@@ -63,7 +63,7 @@ export async function createSupportTicket(input: NewTicket, actor?: Pick<User, "
 async function sendAcknowledgement(to: string, reference: string): Promise<void> {
   try {
     const mail = renderAcknowledgement(reference, appUrl());
-    await sendEmail({ to, ...mail, idempotencyKey: `support-ack-${reference}` });
+    await sendEmail({ to, ...mail, sender: "support", idempotencyKey: `support-ack-${reference}` });
   } catch (error) {
     // Email is best effort: the ticket exists and the reference is shown on screen.
     console.warn("Support acknowledgement not sent:", safeErrorMetadata(error));

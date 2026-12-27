@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ArrowRight, Download, MapPin, MessageCircle, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
@@ -32,16 +32,42 @@ export default async function PatientConsultPage() {
     <div className="w-full space-y-5">
       <header className="space-y-1">
         <p className="text-xs text-muted-foreground">Patient workspace <span aria-hidden="true">/</span> Consultation</p>
-        <h1 className="text-xl font-semibold tracking-tight">Consultation</h1>
-        <p className="text-sm text-muted-foreground">Message the doctors who are caring for you.</p>
+        <h1 className="text-xl font-semibold tracking-tight">Consultations</h1>
+        <p className="text-sm text-muted-foreground">Choose how you would like to meet with a doctor.</p>
       </header>
 
-      <Card className="rounded-xl border-border/80 bg-muted/40 shadow-none">
-        <CardContent className="p-4 text-sm text-muted-foreground">
-          Chat is for non-urgent questions. If you think you are having a medical emergency, contact your local emergency services or go to the nearest hospital.
-          Video consultations are not available yet.
-        </CardContent>
-      </Card>
+      <section aria-label="Consultation options" className="grid gap-3 md:grid-cols-3">
+        {[
+          { mode: "CHAT", title: "Chat", description: "Consult with your doctor by secure messaging.", Icon: MessageCircle },
+          { mode: "VIDEO", title: "Call / Video", description: "Meet your doctor remotely by call or video.", Icon: Video },
+          { mode: "IN_PERSON", title: "In Person", description: "Book a face-to-face appointment with a doctor.", Icon: MapPin },
+        ].map(({ mode, title, description, Icon }) => (
+          <Link
+            key={mode}
+            href={`/doctors?mode=${mode}`}
+            className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Card className="h-full rounded-xl border-border/80 shadow-none transition-colors hover:bg-muted/40">
+              <CardContent className="flex h-full items-start gap-3 p-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{title}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">{description}</span>
+                  <span className="mt-3 inline-flex items-center text-xs font-medium">
+                    Find a doctor <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </span>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </section>
+
+      <p className="rounded-xl border border-border/80 bg-muted/40 p-4 text-sm text-muted-foreground">
+        Chat is for non-urgent questions. If you think you are having a medical emergency, contact your local emergency services.
+      </p>
 
       <section aria-labelledby="reports-heading" className="space-y-3">
         <h2 id="reports-heading" className="text-base font-semibold">Consultation reports</h2>

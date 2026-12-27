@@ -21,6 +21,7 @@ const labValueSchema = z.object({
 
 const createSchema = z.object({
   panelType: z.string().trim().min(1).max(100),
+  analysisCategoryKey: z.string().trim().min(1).max(100),
   category: z.enum(categories).default("OTHER"),
   testDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid test date"),
   labName: z.string().trim().max(200).optional(),
@@ -35,6 +36,12 @@ function numericValue(value: number | string | undefined): number | null {
 
 export const POST = withAuth(["PATIENT"], async (req, { user }) => {
   const data = await parseBody(req, createSchema);
+  const analysisCategory = await prisma.investigation_categories.findFirst({
+    where: { key: data.analysisCategoryKey, domain: "LABORATORY", is_active: true },
+    select: { key: true, name: true },
+  });
+  if (!analysisCategory) throw badRequest("Choose a valid Laboratory Analysis category");
+
   const patient = await prisma.patient.findFirst({
     where: { userId: user.id, deletedAt: null },
     select: { id: true },
@@ -61,6 +68,8 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
       patientId: patient.id,
       panelType: data.panelType,
       category: data.category as LabCategory,
+      analysisCategoryKey: analysisCategory.key,
+      analysisCategoryName: analysisCategory.name,
       testDate,
       labName: data.labName || null,
       status: "PENDING",
@@ -92,7 +101,7 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
     action: "PATIENT_LAB_RESULT_UPLOADED",
     resourceType: "LabResult",
     resourceId: result.id,
-    details: { values: data.values.length, category: data.category },
+    details: { values: data.values.length, category: data.category, analysisCategoryKey: analysisCategory.key },
     req,
   });
 

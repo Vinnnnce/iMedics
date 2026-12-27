@@ -8,7 +8,7 @@ import { DOCTOR_DIAGNOSTIC_GROUPS } from "@/lib/investigations/seed-data";
 const schema = z.object({ domain: z.enum(["LABORATORY", "DIAGNOSTIC"]) });
 
 // GET /api/investigations/categories?domain= — the department / discipline tree for one domain.
-export const GET = withAuth(["DOCTOR", "LAB_SCIENTIST"], async (req) => {
+export const GET = withAuth(["DOCTOR", "LAB_SCIENTIST", "PATIENT"], async (req) => {
   const { domain } = parseQuery(req, schema);
   await ensureCatalogueSeeded();
   const categories = await prisma.investigation_categories.findMany({

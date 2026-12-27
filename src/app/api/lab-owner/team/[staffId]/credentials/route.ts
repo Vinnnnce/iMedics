@@ -55,6 +55,7 @@ export async function POST(
     const reason = data.notes || "No reason provided";
     await sendEmail({
       to: staff.email,
+      sender: "facilities",
       subject,
       text: `Hello ${staff.fullName},\n\nCredential: ${credential.type}\nDecision: ${data.decision}\nReason: ${reason}`,
       html: `<p>Hello ${staff.fullName},</p><p>Credential: ${credential.type}</p><p>Decision: ${data.decision}</p><p>Reason: ${reason}</p>`,

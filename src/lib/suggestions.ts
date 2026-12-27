@@ -66,7 +66,7 @@ export function patientSuggestions(state: PatientSuggestionState): Suggestion[] 
       title: "Read messages from your care team",
       description: `You have ${state.unreadMessages} unread ${
         state.unreadMessages === 1 ? "message" : "messages"
-      } from your doctors or facilities.`,
+      } from your doctors.`,
       href: "/patient/consult",
       cta: "Open messages",
     });
@@ -79,15 +79,6 @@ export function patientSuggestions(state: PatientSuggestionState): Suggestion[] 
       cta: "Update case file",
     });
   }
-  if (items.length < 3) {
-    items.push({
-      title: "Find a laboratory or diagnostic centre",
-      description: "Book laboratory tests and scans with verified facilities near you.",
-      href: "/facilities",
-      cta: "Browse facilities",
-    });
-  }
-
   return cap(items);
 }
 

@@ -21,12 +21,11 @@ describe("role-aware navigation", () => {
       ["/patient/results", "Results & reports"],
       ["/patient/prescriptions", "Prescriptions"],
       ["/patient/my-doctor", "My doctor"],
-      ["/patient/find-care", "Find care"],
-      ["/pharmacies", "Pharmacy"],
+      ["/patient/find-care", "Find doctors"],
       ["/patient/orders", "Order"],
     ];
     const bottom = [
-      ["/patient/case-file", "Case file"],
+      ["/patient/dashboard", "Overview"],
       ["/patient/consult", "Consultations"],
       ["/patient/prescriptions", "Prescription"],
       ["/patient/orders", "Order"],
@@ -39,7 +38,7 @@ describe("role-aware navigation", () => {
       ["/payments", "Payments"],
     ]);
     expect(PATIENT_HEALTH_LINKS.map(({ href, label }) => [href, label])).toEqual([
-      ["/patient/find-care", "Find healthcare services"],
+      ["/patient/find-care", "Find doctors"],
       ["/patient/languages", "My languages"],
       ["/patient/dashboard", "Health overview"],
       ["/patient/appointments", "Appointments"],
@@ -58,7 +57,7 @@ describe("role-aware navigation", () => {
     ]);
   });
   it.each(["PATIENT", "DOCTOR", "LAB_SCIENTIST", "ADMIN"] as const)("has real desktop and mobile routes for %s", role => {
-    // The patient dashboard is an explicit overview; the existing case-file home remains unchanged.
+    // The patient dashboard is the patient's home route.
     if (role !== "PATIENT") expect(getRoleNavigation(role)[0].href).toBe(ROLE_POLICY[role].dashboard);
     expect(getBottomNavigation(role)[0].href).toBe(ROLE_POLICY[role].dashboard);
     for (const item of [

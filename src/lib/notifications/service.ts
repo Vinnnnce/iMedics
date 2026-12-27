@@ -1,8 +1,9 @@
 import { after } from "next/server";
 import { prisma } from "../prisma";
-import { renderNotification, type NotificationEvent } from "./events";
+import { notificationEmailSender, renderNotification, type NotificationEvent } from "./events";
 import { getPreferenceMatrix, isChannelEnabled } from "./preferences";
 import { emailDeliveryErrorMetadata, renderEmail, sendEmail } from "./email";
+import { notificationEmailOptions } from "./email-details";
 import { sendPush } from "./push";
 import { deliverPendingNotifications, hasNotificationOutbox, persistQueuedNotification } from "./outbox";
 
@@ -21,11 +22,12 @@ interface NotifyOptions {
 export async function notifyUser(userId: string, event: NotificationEvent, options: NotifyOptions = {}): Promise<void> {
   const user = await prisma.user.findFirst({
     where: { id: userId, deletedAt: null, ...(options.anyStatus ? {} : { status: "ACTIVE" }) },
-    select: { id: true, role: true, email: true, testAccountExpiresAt: true },
+    select: { id: true, role: true, email: true, name: true, clerkId: true, status: true, testAccountExpiresAt: true },
   });
   if (!user) return;
 
   const rendered = renderNotification(event, user.role);
+  const sender = notificationEmailSender(event);
 
   if (event.kind === "MESSAGE_RECEIVED") {
     const recent = await prisma.notification.findFirst({
@@ -45,7 +47,7 @@ export async function notifyUser(userId: string, event: NotificationEvent, optio
   const queued = await hasNotificationOutbox();
 
   if (queued) {
-    await persistQueuedNotification(userId, rendered, isChannelEnabled(prefs, rendered.type, "IN_APP"));
+    await persistQueuedNotification(userId, rendered, isChannelEnabled(prefs, rendered.type, "IN_APP"), sender);
   } else {
     await prisma.notification.create({
       data: {
@@ -70,7 +72,10 @@ export async function notifyUser(userId: string, event: NotificationEvent, optio
     }
     const deliveries: Promise<unknown>[] = [];
     if (isChannelEnabled(prefs, rendered.type, "EMAIL") && user.email) {
-      deliveries.push(sendEmail({ to: user.email, ...renderEmail(rendered) }).catch((error: unknown) => {
+      deliveries.push((async () => {
+        const options = await notificationEmailOptions(user, rendered, sender);
+        await sendEmail({ to: user.email, ...renderEmail(rendered, options), sender });
+      })().catch((error: unknown) => {
         console.error("Notification email delivery failed", emailDeliveryErrorMetadata(error));
       }));
     }

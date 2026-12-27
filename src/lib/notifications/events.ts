@@ -78,6 +78,43 @@ export type NotificationEvent =
   | { kind: "CLINICAL_DOCUMENT_RELEASED"; documentId: string }
   | { kind: "PATIENT_RECORD_UPLOADED"; recordId: string; recordType: "LAB" | "DOCUMENT" };
 
+export function notificationEmailSender(event: NotificationEvent): "notifications" | "security" | "billing" | "facilities" {
+  switch (event.kind) {
+    case "ACCOUNT_SUSPENDED":
+    case "ACCOUNT_RESTORED":
+      return "security";
+    case "PAYMENT_SUCCESSFUL":
+    case "PAYMENT_FAILED":
+    case "PAYMENT_REFUND_PENDING":
+    case "PAYMENT_REFUNDED":
+    case "REFUND_REQUESTED":
+    case "REFUND_DECIDED":
+    case "DISPUTE_UPDATED":
+    case "SUBSCRIPTION_UPDATED":
+    case "SUBSCRIPTION_ACTIVATED":
+    case "SUBSCRIPTION_RENEWED":
+    case "SUBSCRIPTION_RENEWAL_DUE":
+    case "SUBSCRIPTION_EXPIRED":
+    case "SUBSCRIPTION_CANCELLED":
+    case "PLAN_CHANGED":
+    case "FACILITY_TRIAL_ENDING":
+    case "FACILITY_TRIAL_ENDED":
+    case "FACILITY_RENEWAL_DUE":
+    case "FACILITY_SUBSCRIPTION_ACTIVATED":
+    case "RECONCILIATION_ALERT":
+    case "REFUND_STUCK":
+      return "billing";
+    case "FACILITY_BOOKING_REQUESTED":
+    case "FACILITY_BOOKING_UPDATED":
+    case "FACILITY_STAFF_JOINED":
+    case "CREDENTIAL_EXPIRING":
+    case "CREDENTIAL_EXPIRED":
+      return "facilities";
+    default:
+      return "notifications";
+  }
+}
+
 export interface RenderedNotification {
   type: NotificationType;
   title: string;

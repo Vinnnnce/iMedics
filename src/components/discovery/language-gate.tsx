@@ -16,16 +16,18 @@ export function LanguageAwareBooking({
   mismatch,
   patientLanguage,
   alternativesHref,
+  initialMode,
 }: {
   doctorId: string;
   today: string;
   mismatch: boolean;
   patientLanguage: string | null;
   alternativesHref: string;
+  initialMode?: "CHAT" | "VIDEO" | "IN_PERSON";
 }) {
   const [acknowledged, setAcknowledged] = useState(!mismatch);
 
-  if (acknowledged) return <BookingPanel doctorId={doctorId} today={today} />;
+  if (acknowledged) return <BookingPanel doctorId={doctorId} today={today} initialMode={initialMode} />;
 
   return (
     <section className="rounded-xl border border-amber-300 bg-amber-50 p-4" aria-labelledby="language-warning">
