@@ -43,3 +43,9 @@ Administrators have **no access to patients' clinical records**: the account pag
 - Exports (`users`, `payments`, `audit`) respect the filters on the page they came from, cap at 5,000 rows, neutralise spreadsheet formulas, and are themselves audited.
 - Admin refunds refund the full amount through the payment gateway and cancel an upcoming appointment or booking paid for. A reason is required.
 - The older `/admin/dashboard` URL redirects to `/admin`. The former "AI insights" tab, which showed canned text rather than analysis, was removed; the overview shows real figures instead.
+
+### Support SLA escalation
+
+Vercel Hobby runs `GET /api/cron/support-sla` daily at 09:00 UTC as a fallback; invocation can occur within that hour. Daily execution is insufficient for the two-hour urgent response SLA. Until a more frequent scheduler is active, overdue escalations can be delayed by roughly a day.
+
+Configure a reliable external scheduler to send an HTTPS GET to the production deployment's `/api/cron/support-sla` every 15 minutes with `Authorization: Bearer <CRON_SECRET>`. Set `CRON_SECRET` in Vercel and store the same value securely in the scheduler; never put it in a URL, source code, or logs. Verify a successful response and monitor scheduler failures and overdue tickets. Each run processes up to 200 tickets. Concurrent invocations can produce duplicate escalation notifications; once the external schedule is verified, remove the Vercel fallback and prevent overlapping external runs.
