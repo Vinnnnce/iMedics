@@ -11,8 +11,9 @@ import { acceptanceRoster } from "./his/acceptance-config";
 import { createAcceptanceFixtures, type AcceptanceManifest } from "../../scripts/lib/his-fixtures";
 
 let currentClerkId: string | null = null;
+let secondFactorAge = 0;
 vi.mock("@clerk/nextjs/server", () => ({
-  auth: async () => ({ userId: currentClerkId }), currentUser: async () => null,
+  auth: async () => ({ userId: currentClerkId, sessionClaims: { fva: [0, secondFactorAge] } }), currentUser: async () => null,
   clerkClient: async () => ({ users: { getUserList: async () => ({ data: [], totalCount: 0 }) } }),
 }));
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (fn: () => unknown) => { void Promise.resolve().then(fn); } }));
@@ -91,6 +92,15 @@ describe.skipIf(!url)("admin facility plans and trials", () => {
     expect((await call(owner.clerkId, "POST", "admin/facility-plans", plan())).status).toBe(403);
     expect((await call(owner.clerkId, "GET", "admin/facility-subscriptions")).status).toBe(403);
     expect((await call(owner.clerkId, "PATCH", "admin/facility-subscriptions", { facilityId: facilityId(), days: 30, reason: "I would like more time please" })).status).toBe(403);
+  });
+
+  it("requires fresh MFA for administrators", async () => {
+    secondFactorAge = -1;
+    try {
+      expect((await call(adminClerk, "GET", "admin/facility-subscriptions")).status).toBe(403);
+    } finally {
+      secondFactorAge = 0;
+    }
   });
 
   it("lists facilities with their names and extends a trial with an audited reason", async () => {

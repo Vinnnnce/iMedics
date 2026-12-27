@@ -38,4 +38,4 @@ Every route is facility-scoped through `requireFacilityAccess`/`requireHisAccess
 
 ## Tests
 
-Unit tests cover each rule module; `src/lib/hospital-upgrade.int.test.ts` runs against a real `*_test` PostgreSQL database (migration backfill, append-only ledgers, overlap exclusion, concurrent dispensing, ICU governance).
+Unit tests cover each rule module; `src/lib/hospital-upgrade.int.test.ts` runs against a real disposable `*_test` PostgreSQL database specified by `HOSPITAL_UPGRADE_TEST_DATABASE_URL` (migration backfill, append-only ledgers, overlap exclusion, concurrent dispensing, ICU governance). Use a separate database from `HIS_TEST_DATABASE_URL`, because the acceptance suite refuses non-acceptance patient records.

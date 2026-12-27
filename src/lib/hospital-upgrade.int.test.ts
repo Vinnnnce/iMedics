@@ -1,12 +1,12 @@
 /**
  * Real-PostgreSQL checks for the hospital intelligence upgrade: migration constraints and triggers, the owner-membership
  * backfill, concurrency-safe dispensing, and ICU alert evaluation. Needs a disposable *_test database:
- *   HIS_TEST_DATABASE_URL=postgres://…/medic_test npx vitest run src/lib/hospital-upgrade.int.test.ts
+ *   HOSPITAL_UPGRADE_TEST_DATABASE_URL=postgres://…/medic_test npx vitest run src/lib/hospital-upgrade.int.test.ts
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const url = process.env.HIS_TEST_DATABASE_URL;
+const url = process.env.HOSPITAL_UPGRADE_TEST_DATABASE_URL;
 if (url && !new URL(url).pathname.endsWith("_test")) throw new Error("Upgrade integration tests require a disposable *_test database");
 
 describe.skipIf(!url)("hospital intelligence upgrade (real database)", () => {

@@ -18,7 +18,7 @@ vi.mock("@/lib/prisma", async () => {
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireRole } from "@/lib/auth";
 import { POST as createTemplate } from "@/app/api/facility/his/templates/route";
-import { GET as getTemplate } from "@/app/api/facility/his/templates/[id]/route";
+import { GET as getTemplate, PUT as saveTemplate } from "@/app/api/facility/his/templates/[id]/route";
 import { POST as templateAction } from "@/app/api/facility/his/templates/[id]/actions/route";
 import { POST as createDocument } from "@/app/api/facility/his/documents/route";
 import { GET as getDocument, PUT as saveDocument } from "@/app/api/facility/his/documents/[id]/route";
@@ -70,6 +70,13 @@ describe.skipIf(!url)("HIS real-database safety and workflows", () => {
   beforeAll(async () => {
     const identities = new Map(acceptanceRoster(runId).map((r) => [r.email, `local_test_${runId}_${r.hospital}_${r.role}`]));
     await createAcceptanceFixtures(prisma, manifest, identities);
+    const reviewer = manifest.users.find((u) => u.hospital === "a" && u.role === "reviewer")!;
+    const staff = await prisma.facilityStaff.findFirstOrThrow({ where: { facilityId: fac().id, userId: reviewer.userId } });
+    const department = await prisma.facilityDepartment.findFirstOrThrow({ where: { facilityId: fac().id, name: "General medicine" } });
+    const position = await prisma.organizationPosition.create({ data: { facilityId: fac().id, departmentId: department.id, title: "Synthetic department head", category: "CLINICAL" } });
+    const ownerId = manifest.users.find((u) => u.hospital === "a" && u.role === "owner")!.userId;
+    await prisma.staffAppointment.create({ data: { facilityId: fac().id, staffId: staff.id, positionId: position.id, effectiveAt: new Date(), reason: "Synthetic acceptance fixture", createdById: ownerId } });
+    await prisma.staffPatientAccess.create({ data: { facilityId: fac().id, staffId: staff.id, patientId: fac().patientId, grantedById: ownerId, expiresAt: new Date(manifest.expiresAt), justification: "Synthetic acceptance fixture" } });
   }, 30000);
   afterAll(async () => { await prisma.$disconnect(); });
 
@@ -83,6 +90,7 @@ describe.skipIf(!url)("HIS real-database safety and workflows", () => {
     const response = await createTemplate(request("/api/facility/his/templates", "POST", { mode: "custom", name: `Synthetic acceptance ${runId}`, groupCode: "B", definition: def }), { params: Promise.resolve({}) });
     expect(response.status).toBe(201);
     templateId = (await response.json()).template.id;
+    expect((await saveTemplate(request("/template", "PUT", { definition: def, departments: ["General medicine"] }), ctx(templateId))).status).toBe(200);
   });
   it("requires independent approval and isolates published versions", async () => {
     await as("owner");
@@ -97,14 +105,15 @@ describe.skipIf(!url)("HIS real-database safety and workflows", () => {
   });
   it("creates, saves, submits, independently reviews and signs a document", async () => {
     await as("author");
-    const response = await createDocument(request("/api/facility/his/documents", "POST", { templateId, patientId: fac().patientId, encounterId: fac().encounterIds[0] }), { params: Promise.resolve({}) });
+    const response = await createDocument(request("/api/facility/his/documents", "POST", { templateId, patientId: fac().patientId, encounterId: fac().encounterIds[0], department: "General medicine" }), { params: Promise.resolve({}) });
     expect(response.status).toBe(201);
     docId = (await response.json()).document.id;
     expect((await saveDocument(request("/document", "PUT", { content: { note: "SYNTHETIC ACCEPTANCE ONLY. Not a clinical record." } }), ctx(docId))).status).toBe(200);
     expect((await action({ action: "submit" })).status).toBe(200);
     expect((await action({ action: "review" })).status).toBe(403);
     await as("reviewer");
-    expect((await action({ action: "review" })).status).toBe(200);
+    const review = await action({ action: "review" });
+    expect(review.status, await review.text()).toBe(200);
     await as("author");
     expect((await action({ action: "finalize" })).status).toBe(400);
     expect((await action({ action: "sign", role: "AUTHOR" })).status).toBe(200);
@@ -302,6 +311,7 @@ describe.skipIf(!url)("HIS real-database safety and workflows", () => {
     }), { params: Promise.resolve({}) });
     expect(create.status).toBe(201);
     const pinnedTemplateId = (await create.json()).template.id;
+    expect((await saveTemplate(request("/template", "PUT", { definition: { ...def, output: { pageSize: "A4", letterheadId: radiologyLetterheadId } }, departments: ["General medicine"] }), ctx(pinnedTemplateId))).status).toBe(200);
     expect((await templateAction(request("/actions", "POST", { action: "submit" }), ctx(pinnedTemplateId))).status).toBe(200);
     await as("reviewer");
     expect((await templateAction(request("/actions", "POST", { action: "approve" }), ctx(pinnedTemplateId))).status).toBe(200);

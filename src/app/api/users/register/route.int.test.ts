@@ -135,6 +135,8 @@ describe.skipIf(!url)("POST /api/users/register", () => {
     const updated = await prisma.user.findUnique({ where: { id: user.id } });
     expect(updated?.onboardingComplete).toBe(true);
     expect(updated?.status).toBe("ACTIVE");
+    const audit = await prisma.auditLog.findFirst({ where: { userId: user.id, action: "REGISTRATION_SUBMITTED" } });
+    expect(audit).not.toBeNull();
   });
 
   it("registers a doctor (pending verification) with a mandatory profile photo", async () => {
@@ -198,8 +200,8 @@ describe.skipIf(!url)("POST /api/users/register", () => {
     });
   });
 
-  it.each(["laboratory", "diagnostic_centre", "hospital"] as const)(
-    "registers a %s without an internal server error",
+  it.each(["laboratory", "diagnostic_centre", "hospital", "pharmacy"] as const)(
+    "rejects %s registration while organisation accounts are unavailable",
     async (accountType) => {
       const key = imageKey();
       const response = await invoke({
@@ -211,49 +213,13 @@ describe.skipIf(!url)("POST /api/users/register", () => {
         facilityLicenseNumber: "FAC-67890",
         profileImageKey: key,
       });
-      expect(response.status).toBe(201);
-      await expect(response.json()).resolves.toMatchObject({
-        success: true,
-        status: "PENDING",
-        requiresVerification: true,
-      });
-
+      expect(response.status).toBe(400);
       const profile = await prisma.labStaffProfile.findUnique({
         where: { userId: user.id },
       });
-      expect(profile?.laboratoryName).toBe("Test Facility Ltd");
-      expect(profile?.country).toBe("NG");
-      expect(profile?.facilityLicenseNumber).toBe("FAC-67890");
-      expect(profile?.logoUrl).toBe(imageUrl(key));
-      expect(profile?.verificationStatus).toBe("PENDING");
-
-      // The audit-log write is part of registration; it must succeed (see the incident note).
-      const audit = await prisma.auditLog.findFirst({
-        where: { userId: user.id, action: "REGISTRATION_SUBMITTED" },
-      });
-      expect(audit).not.toBeNull();
-
+      expect(profile).toBeNull();
       const updated = await prisma.user.findUnique({ where: { id: user.id } });
-      expect(updated?.onboardingComplete).toBe(true);
-      expect(updated?.status).toBe("PENDING");
-    },
-  );
-
-  it.each(["laboratory", "diagnostic_centre", "hospital"] as const)(
-    "rejects a %s registration without a logo",
-    async (accountType) => {
-      const response = await invoke({
-        ...basePayload(),
-        accountType,
-        organisationName: "Test Facility Ltd",
-        organisationType: "Laboratory",
-        cacRegistrationNumber: "CAC-12345",
-        facilityLicenseNumber: "FAC-67890",
-      });
-      expect(response.status).toBe(400);
-      await expect(response.json()).resolves.toMatchObject({
-        error: "An organisation logo is required to complete your registration",
-      });
+      expect(updated?.onboardingComplete).toBe(false);
     },
   );
 });
