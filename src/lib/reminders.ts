@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { notifyUsers } from "./notifications/service";
+import { sendPhoneReminders } from "./messaging/appointment-reminders";
 
 const HOUR = 3_600_000;
 
@@ -21,7 +22,7 @@ export async function sendDueAppointmentReminders(now = new Date()) {
         [field]: null,
         scheduledAt: { gt: new Date(now.getTime() + minAhead), lte: new Date(now.getTime() + ahead) },
       },
-      select: { id: true, patient: { select: { userId: true } }, doctor: { select: { userId: true } } },
+      select: { id: true, scheduledAt: true, patient: { select: { userId: true } }, doctor: { select: { userId: true } } },
       take: 200,
     });
 
@@ -29,6 +30,7 @@ export async function sendDueAppointmentReminders(now = new Date()) {
       const claimed = await prisma.appointment.updateMany({ where: { id: a.id, [field]: null }, data: { [field]: now } });
       if (claimed.count === 0) continue;
       await notifyUsers([a.patient.userId, a.doctor.userId], { kind: "APPOINTMENT_REMINDER", appointmentId: a.id, window });
+      await sendPhoneReminders(a, [a.patient.userId, a.doctor.userId], window);
       sent += 1;
     }
   }

@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatClinicDateTime } from "@/lib/format";
 import { visibleToDoctor } from "@/lib/booking";
+import { callBlockReason } from "@/lib/calls/rules";
 import { formatMoney } from "@/lib/money";
 import Link from "next/link";
 import { buildClinicalWorkspaceHref } from "@/lib/clinical-workspace";
@@ -27,6 +28,15 @@ export default async function DoctorBookingRequestsPage() {
     take: 100,
     include: { patient: { select: { firstName: true, lastName: true, caseNumber: true } } },
   });
+
+  // Calls open now. Looked up separately because the lists below hide appointments once they start.
+  const now = new Date();
+  const nearby = await prisma.appointment.findMany({
+    where: { AND: [{ doctorId: doctor.id, mode: "VIDEO", status: { in: ["CONFIRMED", "IN_PROGRESS"] }, scheduledAt: { gte: new Date(now.getTime() - 12 * 60 * 60_000), lte: new Date(now.getTime() + 60 * 60_000) } }, visibleToDoctor] },
+    orderBy: { scheduledAt: "asc" },
+    include: { patient: { select: { firstName: true, lastName: true } }, payment: { select: { status: true } } },
+  });
+  const liveCalls = nearby.filter((a) => callBlockReason(a, now) === null);
 
   const requests = appointments.filter((a) => a.status === "BOOKED");
   const confirmed = appointments.filter((a) => a.status === "CONFIRMED");
@@ -75,6 +85,18 @@ export default async function DoctorBookingRequestsPage() {
           </p>
         </div>
       </div>
+
+      {liveCalls.length > 0 && (
+        <section aria-labelledby="live-calls" className="space-y-2">
+          <h2 id="live-calls" className="text-base font-semibold">Calls open now</h2>
+          {liveCalls.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4">
+              <p className="text-sm">{a.patient.firstName} {a.patient.lastName} · {formatClinicDateTime(a.scheduledAt)}</p>
+              <Link href={`/doctor/booking-requests/${a.id}/call`} className={buttonVariants({ size: "sm" })}>Join call</Link>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">

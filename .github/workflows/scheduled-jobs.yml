@@ -1,0 +1,29 @@
+name: Scheduled jobs
+
+# Vercel Hobby rejects crons that run more than daily, so frequent jobs are triggered from here.
+# Repository secrets: APP_URL (no trailing slash) and CRON_SECRET (same value as in Vercel).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [appointment-reminders, medication-reminders, call-audio-retention]
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Trigger ${{ matrix.job }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::APP_URL or CRON_SECRET is not set; skipping"
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 120 \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/${{ matrix.job }}"

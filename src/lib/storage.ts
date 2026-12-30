@@ -14,6 +14,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ApiError, badRequest } from "./errors";
 import { getStorageEndpoint, getStorageRegion } from "./storage-config";
+import { storageCredentials } from "./storage-credentials";
 
 /**
  * Private object storage (any S3-compatible service). Files are never public:
@@ -25,17 +26,12 @@ let cached: { client: S3Client; bucket: string } | null = null;
 
 export function getStorage() {
   if (cached) return cached;
-  const {
-    S3_BUCKET,
-    S3_REGION,
-    S3_ENDPOINT,
-    S3_ACCESS_KEY_ID,
-    S3_SECRET_ACCESS_KEY,
-  } = process.env;
-  if (!S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
+  const { S3_BUCKET, S3_REGION, S3_ENDPOINT } = process.env;
+  const endpoint = getStorageEndpoint(S3_ENDPOINT);
+  const credentials = storageCredentials(endpoint);
+  if (!S3_BUCKET || !credentials) {
     throw new ApiError(503, "File storage is not configured");
   }
-  const endpoint = getStorageEndpoint(S3_ENDPOINT);
   const region = getStorageRegion(S3_REGION, endpoint);
   cached = {
     bucket: S3_BUCKET,
@@ -43,10 +39,7 @@ export function getStorage() {
       region,
       endpoint,
       forcePathStyle: Boolean(endpoint && !endpoint.includes("amazonaws.com")),
-      credentials: {
-        accessKeyId: S3_ACCESS_KEY_ID,
-        secretAccessKey: S3_SECRET_ACCESS_KEY,
-      },
+      credentials,
     }),
   };
   return cached;
@@ -235,4 +228,10 @@ export async function abortMultipartUpload(key: string, uploadId: string): Promi
   } catch (error) {
     console.error("Failed to abort multipart upload:", key, error);
   }
+}
+
+/** Server-side write for data the platform itself produces (never a browser upload). */
+export async function writeObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  const { client, bucket } = getStorage();
+  await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
 }

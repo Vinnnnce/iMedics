@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppointmentActions } from "@/components/shared/appointment-actions";
+import { callWindow } from "@/lib/calls/rules";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
 import { PaymentStatusBadge } from "@/components/shared/payment-status-badge";
@@ -73,6 +74,9 @@ export default async function PatientAppointmentsPage() {
             {a.reason && <p className="mt-1 text-xs text-muted-foreground">Reason: {a.reason}</p>}
           </div>
         </div>
+        {a.mode === "VIDEO" && (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && now <= callWindow(a).closesAt && (
+          <Link href={`/patient/appointments/${a.id}/call`} className={buttonVariants({ size: "sm", className: "rounded-lg" })}>Join call</Link>
+        )}
         {cancellable && (
           <div className="flex flex-col items-start gap-2 sm:items-end">
             {a.payment && isPayable(a.payment) && (

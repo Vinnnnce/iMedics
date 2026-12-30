@@ -7,6 +7,7 @@ import { requirePageRole } from "@/lib/guards";
 import { formatDate } from "@/lib/format";
 import { spectrumLabel } from "@/lib/prescriptions/reference";
 import { FULFILMENT_STATUS_LABEL } from "@/lib/pharmacy/fulfilment";
+import { facilityServicesEnabled } from "@/lib/availability";
 import { SendToPharmacy } from "@/components/pharmacy/send-to-pharmacy";
 import { PrescriptionRefillButton } from "@/components/pharmacy/prescription-refill-button";
 
@@ -123,7 +124,7 @@ export default async function PatientPrescriptionsPage() {
             {(p.status === "ACTIVE" || p.fulfilments.length > 0) && (
               <SendToPharmacy
                 prescriptionId={p.id}
-                pharmacies={p.status === "ACTIVE" ? pharmacies.filter((ph) => !p.fulfilments.some((f) => f.facilityId === ph.id)).map((ph) => ({ id: ph.id, name: ph.laboratoryName ?? "Pharmacy" })) : []}
+                pharmacies={p.status === "ACTIVE" && facilityServicesEnabled() ? pharmacies.filter((ph) => !p.fulfilments.some((f) => f.facilityId === ph.id)).map((ph) => ({ id: ph.id, name: ph.laboratoryName ?? "Pharmacy" })) : []}
                 sent={p.fulfilments.map((f) => ({
                   id: f.id, pharmacy: f.facility.laboratoryName ?? "Pharmacy", status: f.status, statusLabel: FULFILMENT_STATUS_LABEL[f.status],
                   note: f.status === "REJECTED" ? f.rejectedReason : null, canCancel: f.status === "REQUESTED",

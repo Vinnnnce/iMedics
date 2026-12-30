@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AiFeature } from "./audit";
 import { AiUnavailableError } from "./errors";
+import { generateGemini, geminiModel } from "./gemini";
 import { assertAiAllowed } from "./governance";
 
 export { AiUnavailableError, AiDisabledError } from "./errors";
@@ -50,6 +51,18 @@ async function callKimi(system: string, user: string, maxTokens: number): Promis
   return content;
 }
 
+/** `AI_PROVIDER=gemini` switches drafting; Kimi stays the default until the two have been compared. */
+function provider() {
+  if (process.env.AI_PROVIDER === "gemini") {
+    return {
+      model: geminiModel(),
+      call: (system: string, user: string, maxTokens: number) =>
+        generateGemini({ system, parts: [{ text: user }], json: true, maxTokens, timeoutMs: TIMEOUT_MS }),
+    };
+  }
+  return { model: process.env.KIMI_MODEL || "kimi-k3", call: callKimi };
+}
+
 /**
  * Ask the model for a JSON object and validate it against a schema.
  * One retry on malformed output. Nothing unvalidated is ever returned.
@@ -63,9 +76,10 @@ export async function completeJson<S extends z.ZodType>(options: {
   feature: AiFeature;
   facilityId?: string | null;
 }): Promise<z.infer<S>> {
-  await assertAiAllowed({ feature: options.feature, facilityId: options.facilityId, model: process.env.KIMI_MODEL || "kimi-k3" });
+  const { model, call } = provider();
+  await assertAiAllowed({ feature: options.feature, facilityId: options.facilityId, model });
   for (let attempt = 0; attempt < 2; attempt++) {
-    const content = await callKimi(options.system, options.user, options.maxTokens ?? 2000);
+    const content = await call(options.system, options.user, options.maxTokens ?? 2000);
     try {
       return options.schema.parse(JSON.parse(extractJson(content)));
     } catch {

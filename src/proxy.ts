@@ -23,6 +23,11 @@ const isPublicRoute = createRouteMatcher([
   "/help(.*)",
   // Public contact form (rate limited and validated inside the route).
   "/api/support/contact",
+  // Twilio call events (the request signature is the credential).
+  "/api/webhooks/twilio/video",
+  // Invited call guests have no account: single-use link plus a code sent to their phone.
+  "/join/(.*)",
+  "/api/public/call-guest/(.*)",
   // Expiring, revocable, rate-limited imaging share links (the unguessable token is the credential).
   "/imaging/shared/(.*)",
   "/api/imaging/shared/(.*)",

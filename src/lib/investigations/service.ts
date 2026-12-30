@@ -1,3 +1,4 @@
+import { facilityServicesEnabled } from "@/lib/availability";
 import type { InvestigationDomain, InvestigationItemStatus, InvestigationPriority, Prisma, User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { notifyUsers } from "@/lib/notifications/service";
@@ -61,6 +62,7 @@ const FACILITY_KINDS: Record<InvestigationDomain, ("LABORATORY" | "DIAGNOSTIC_CE
 
 /** Verified facilities that actively offer each catalogue item. */
 export async function facilitiesOffering(itemIds: string[], domain: InvestigationDomain): Promise<Map<string, FacilityOption[]>> {
+  if (!facilityServicesEnabled()) return new Map();
   const rows = await prisma.facility_investigations.findMany({
     where: {
       catalogue_item_id: { in: itemIds },

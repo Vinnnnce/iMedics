@@ -9,6 +9,7 @@ import {
   notifySafely, recordStatus, refreshOrderStatus,
 } from "./service";
 import { newRow, touch } from "./db";
+import { facilityServicesEnabled } from "@/lib/availability";
 
 const uuid = z.string().uuid();
 
@@ -150,20 +151,23 @@ export async function submitOrder(user: User, orderId: string, options: { author
   const tat = new Map(catalogue.map((c) => [c.id, c.turnaround_minutes]));
 
   const routed: { id: string; facilityId: string | null; departmentKey: string; dueAt: Date | null; status: "NEW_REQUEST" | "REFERRAL_PENDING" }[] = [];
+  const facilitiesOpen = facilityServicesEnabled();
   for (const item of items) {
+    // Closed facility services: a saved draft may still name a facility, so ignore it.
+    const preferredId = facilitiesOpen ? item.preferred_facility_id : null;
     let facilityId: string | null = null;
     let departmentKey = item.department_key;
     let facilityTat: number | null = null;
     if (item.is_custom) {
-      if (item.preferred_facility_id) {
-        const ok = await prisma.labStaffProfile.findFirst({ where: { id: item.preferred_facility_id, verificationStatus: "VERIFIED" }, select: { id: true } });
+      if (preferredId) {
+        const ok = await prisma.labStaffProfile.findFirst({ where: { id: preferredId, verificationStatus: "VERIFIED" }, select: { id: true } });
         if (!ok) throw badRequest(`The preferred facility for "${item.name_snapshot}" is not available`);
         facilityId = ok.id;
       }
     } else {
       const options_ = offerings.get(item.catalogue_item_id as string) ?? [];
-      if (item.preferred_facility_id) {
-        const match = options_.find((o) => o.facilityId === item.preferred_facility_id);
+      if (preferredId) {
+        const match = options_.find((o) => o.facilityId === preferredId);
         if (!match) throw badRequest(`The selected facility does not offer "${item.name_snapshot}"`);
         facilityId = match.facilityId; departmentKey = match.departmentKey ?? departmentKey; facilityTat = match.turnaroundMinutes;
       } else if (options_.length === 1) {
@@ -187,7 +191,7 @@ export async function submitOrder(user: User, orderId: string, options: { author
     });
     for (const r of routed) {
       await tx.investigation_order_items.update({ where: { id: r.id }, data: { performing_facility_id: r.facilityId, department_key: r.departmentKey, due_at: r.dueAt, status: r.status, status_changed_at: now, updated_at: now } });
-      await recordStatus(tx, r.id, null, r.status, { userId: user.id }, r.status === "REFERRAL_PENDING" ? "No participating facility offers this service" : "Order submitted");
+      await recordStatus(tx, r.id, null, r.status, { userId: user.id }, r.status !== "REFERRAL_PENDING" ? "Order submitted" : facilitiesOpen ? "No participating facility offers this service" : "Patient to use an outside provider with the request form");
     }
     await refreshOrderStatus(tx, order.id);
   });

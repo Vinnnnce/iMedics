@@ -17,13 +17,14 @@ import {
 import { effectivePolicyRevisions, policyAllows, serviceResourceForAccountType } from "@/lib/platform/policy";
 import { renderEmailTemplate, sendBestEffortEmail } from "@/lib/notifications/email";
 import { renderRecommendedEmailTemplate } from "@/lib/notifications/templates";
+import { OPEN_ACCOUNT_TYPES } from "@/lib/availability";
 
 const TERMS_VERSION = POLICY_RELEASE.version;
 
 const text = z.string().trim().max(500).optional();
 
 const registerSchema = z.object({
-  accountType: z.enum(["patient", "doctor"]),
+  accountType: z.enum(OPEN_ACCOUNT_TYPES),
   termsAccepted: z.literal(true, {
     error: "You must accept the terms to continue",
   }),

@@ -1,3 +1,4 @@
+import { assertFacilityServicesEnabled } from "@/lib/availability";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -12,6 +13,7 @@ type Params = { id: string };
 // facility declined it, to another participating facility. The referral is tracked until the report returns.
 export const POST = withAuth<Params>(["DOCTOR"], async (req, { user, params }) => {
   const itemId = parseId((await params).id);
+  assertFacilityServicesEnabled();
   const { toFacilityId, reason } = await parseBody(req, z.object({ toFacilityId: z.string().uuid(), reason: z.string().trim().max(500).optional() }));
   const item = await prisma.investigation_order_items.findFirst({ where: { id: itemId, investigation_orders: { requested_by_id: user.id } }, include: { investigation_orders: { select: { id: true, patient_id: true } } } });
   if (!item) throw notFound("Investigation not found");

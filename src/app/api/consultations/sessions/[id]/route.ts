@@ -7,6 +7,8 @@ import { getVerifiedDoctorProfile } from "@/lib/access";
 import { conflict, notFound } from "@/lib/errors";
 import { canTransitionConsultationSession } from "@/lib/consultation-session";
 import { writeAudit } from "@/lib/audit";
+import { deleteSessionAudio } from "@/lib/calls/recording";
+import { safeErrorMetadata } from "@/lib/safe-error";
 
 const patchSchema = z.object({
   status: z.enum(["ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"]).optional(),
@@ -94,5 +96,12 @@ export const PATCH = withAuth<{ id: string }>(["DOCTOR"], async (req, { user, pa
     resourceId: id,
     req,
   });
+  // Retention: audio is only needed until the note is signed or abandoned.
+  if ((data.status === "COMPLETED" || data.status === "CANCELLED") && current.appointmentId) {
+    const call = await prisma.callSession.findUnique({ where: { appointmentId: current.appointmentId } });
+    if (call?.roomSids.length) {
+      await deleteSessionAudio(call).catch((error) => console.error("Call audio deletion failed", safeErrorMetadata(error)));
+    }
+  }
   return NextResponse.json({ session });
 });

@@ -54,6 +54,8 @@ import {
 
 type Step = "loading" | "terms" | "account-type" | "registration" | "pending";
 
+import { ACCOUNT_AVAILABILITY, isOpenAccountType } from "@/lib/availability";
+
 type AccountType =
   | "patient"
   | "doctor"
@@ -63,9 +65,6 @@ type AccountType =
   | "pharmacy"
   | null;
 
-function isAvailableAccountType(value: string | null | undefined): value is "patient" | "doctor" {
-  return value === "patient" || value === "doctor";
-}
 
 type UploadedDoc = {
   /** Which requirement this file satisfies, e.g. "mdcn_certificate". */
@@ -486,8 +485,8 @@ export default function PostSignupRedirect() {
       }
 
       if (termsAccepted) {
-        if (isAvailableAccountType(savedAccountType)) setAccountType(savedAccountType);
-        setStep(isAvailableAccountType(savedAccountType) ? "registration" : "account-type");
+        if (isOpenAccountType(savedAccountType)) setAccountType(savedAccountType);
+        setStep(isOpenAccountType(savedAccountType) ? "registration" : "account-type");
       } else {
         setStep("terms");
       }
@@ -532,7 +531,7 @@ export default function PostSignupRedirect() {
   };
 
   const handleAccountTypeSelect = async () => {
-    if (!isAvailableAccountType(accountType)) return;
+    if (!isOpenAccountType(accountType)) return;
     setReviewedForType(false);
     setSubmitting(true);
     setError("");
@@ -1092,7 +1091,7 @@ export default function PostSignupRedirect() {
             value: "patient",
             label: "Patient",
             desc: "Book consults, view results, manage your health",
-            comingSoon: false,
+            comingSoon: !ACCOUNT_AVAILABILITY.patient,
             icon: Heart,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1101,7 +1100,7 @@ export default function PostSignupRedirect() {
             value: "doctor",
             label: "Doctor",
             desc: "Review patients, write consultations, prescribe",
-            comingSoon: false,
+            comingSoon: !ACCOUNT_AVAILABILITY.doctor,
             icon: Stethoscope,
             color: "text-foreground",
             bgColor: "bg-foreground/10",
@@ -1115,7 +1114,7 @@ export default function PostSignupRedirect() {
             value: "laboratory",
             label: "Laboratory",
             desc: "Manage lab orders, upload results, verify tests",
-            comingSoon: true,
+            comingSoon: !ACCOUNT_AVAILABILITY.laboratory,
             icon: FlaskConical,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1124,7 +1123,7 @@ export default function PostSignupRedirect() {
             value: "diagnostic_centre",
             label: "Diagnostic Centre",
             desc: "Diagnostic services, imaging, test management",
-            comingSoon: true,
+            comingSoon: !ACCOUNT_AVAILABILITY.diagnostic_centre,
             icon: Microscope,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1133,7 +1132,7 @@ export default function PostSignupRedirect() {
             value: "hospital",
             label: "Hospital",
             desc: "Hospital management, admissions, departments",
-            comingSoon: true,
+            comingSoon: !ACCOUNT_AVAILABILITY.hospital,
             icon: Hospital,
             color: "text-muted-foreground",
             bgColor: "bg-muted",
@@ -1142,7 +1141,7 @@ export default function PostSignupRedirect() {
             value: "pharmacy",
             label: "Pharmacy",
             desc: "Dispense prescriptions, manage stock and formulary",
-            comingSoon: true,
+            comingSoon: !ACCOUNT_AVAILABILITY.pharmacy,
             icon: Pill,
             color: "text-muted-foreground",
             bgColor: "bg-muted",

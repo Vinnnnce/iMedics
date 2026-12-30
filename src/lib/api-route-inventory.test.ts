@@ -38,6 +38,9 @@ function handlers(): Handler[] {
 /** Handlers that are intentionally not behind withAuth, each with the control that protects it. */
 const REVIEWED: Record<string, string> = {
   "/api/support/contact POST": "public form: same-origin check, honeypot, strict per-address rate limit",
+  "/api/webhooks/twilio/video POST": "Twilio X-Twilio-Signature verified against the configured public URL; stores only call event metadata, deduplicated",
+  "/api/public/call-guest/[token]/code POST": "single-use hashed invite token, same-origin check, rate limited; only texts the already-invited number",
+  "/api/public/call-guest/[token]/join POST": "single-use hashed invite token plus one-time code to the invited phone, patient-approved, rate limited",
   "/api/health GET": "uptime probe: coarse status only, no data",
   "/api/imaging/shared/[token] GET": "unguessable single-study token (hash stored): expiring, revocable, view-limited, rate limited, every open logged, no patient identifiers returned",
   "/api/imaging/shared/[token]/instances/[instanceId] GET": "same share token; serves only instances of the shared study, rate limited, no-store",
@@ -109,8 +112,11 @@ describe("API route protection inventory", () => {
       "POST /api/lab-owner/team",
       "POST /api/lab-owner/team/[staffId]/credentials",
       "POST /api/payments/webhook/paystack",
+      "POST /api/public/call-guest/[token]/code",
+      "POST /api/public/call-guest/[token]/join",
       "POST /api/public/promotions/event",
       "POST /api/support/contact",
+      "POST /api/webhooks/twilio/video",
       "PUT /api/lab-owner/team/[staffId]",
       "PUT /api/lab-owner/team/[staffId]/permissions",
     ]);

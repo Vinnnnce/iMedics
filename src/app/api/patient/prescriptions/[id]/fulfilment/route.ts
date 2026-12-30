@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { assertFacilityServicesEnabled } from "@/lib/availability";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -33,6 +34,7 @@ export const GET = withAuth<{ id: string }>(["PATIENT"], async (_req, { user, pa
 
 // POST — send this prescription to a verified pharmacy. Only that pharmacy, and only this prescription, becomes visible to it.
 export const POST = withAuth<{ id: string }>(["PATIENT"], async (req, { user, params }) => {
+  assertFacilityServicesEnabled();
   const patient = await ownPatient(user.id);
   const prescriptionId = parseId((await params).id);
   const { pharmacyId } = await parseBody(req, bodySchema);

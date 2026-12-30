@@ -1,4 +1,7 @@
-import { FlaskConical, ScanLine } from "lucide-react";
+import Link from "next/link";
+import { Download, FlaskConical, ScanLine } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { facilityServicesEnabled } from "@/lib/availability";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
@@ -30,6 +33,7 @@ export default async function PatientOrdersPage() {
           id: true,
           name_snapshot: true,
           status: true,
+          performing_facility_id: true,
           scheduled_at: true,
           lab_staff_profiles: { select: { laboratoryName: true } },
         },
@@ -43,6 +47,13 @@ export default async function PatientOrdersPage() {
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Orders</h1>
         <p className="mt-2 text-muted-foreground">Laboratory and diagnostic tests your doctors have requested, and where each one stands</p>
       </div>
+
+      {!facilityServicesEnabled() && (
+        <p className="rounded-xl border border-border/80 bg-muted/40 p-4 text-sm text-muted-foreground">
+          Booking tests with a facility is coming soon. For now, download your request form, use any provider, then upload the result under{" "}
+          <Link href="/patient/results" className="font-medium underline underline-offset-4">Results &amp; reports</Link>.
+        </p>
+      )}
 
       {orders.length === 0 && <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">You have no test orders yet.</p>}
 
@@ -63,6 +74,11 @@ export default async function PatientOrdersPage() {
                   {PATIENT_STAGE_LABEL[outcome]}
                 </Badge>
               </div>
+              {outcome !== "CANCELLED" && order.investigation_order_items.some((i) => !i.performing_facility_id && i.status !== "CANCELLED") && (
+                <a href={`/api/patient/orders/${order.id}/request-form`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  <Download className="mr-1 h-4 w-4" aria-hidden="true" />Download request form
+                </a>
+              )}
               {order.investigation_order_items.map((item) => {
                 const stage = lifecycleStage(item.status);
                 const position = lifecycleIndex(stage);

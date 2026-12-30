@@ -212,4 +212,22 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
     expect(a.open).toBeGreaterThan(0);
     expect(a.releasedLast30Days).toBeGreaterThanOrEqual(1);
   });
+
+  it("routes to an outside provider and issues request forms while facility services are closed", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURE_FACILITY_SERVICES", "false");
+    try {
+      const catalogueItemId = await find("Haematocrit");
+      const id = await orders.saveDraft(doctorUser, { domain: "LABORATORY", patientId: ids.patient, priority: "ROUTINE", clinicalIndication: "Private indication", items: [{ catalogueItemId, preferredFacilityId: facility.id, duplicateOverrideReason: "Synthetic repeat request" }] });
+      await expect(orders.submitOrder(doctorUser, id, { authorise: true })).resolves.toMatchObject({ referralPending: 1 });
+
+      const { loadRequestForm, renderRequestFormPdf } = await import("./request-form");
+      const patientCopy = await loadRequestForm({ id }, "patient");
+      expect(patientCopy.clinicalIndication).toBeNull();
+      expect((await loadRequestForm({ id }, "clinician")).clinicalIndication).toBe("Private indication");
+      expect((await renderRequestFormPdf(patientCopy)).byteLength).toBeGreaterThan(0);
+      await expect(loadRequestForm({ id, patients: { userId: doctorUser.id } }, "patient")).rejects.toThrow(/no request form/i);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

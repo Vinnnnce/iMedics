@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { facilityServicesEnabled } from "@/lib/availability";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { REPORT_FORMAT_LABEL, STATUS_LABEL } from "@/lib/investigations/constants";
 import { workflowSteps } from "@/lib/investigations/workflow";
@@ -56,7 +57,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             <h2 className="text-xl font-semibold">{order.patient.firstName} {order.patient.lastName} <span className="text-sm font-normal text-muted-foreground">{order.patient.caseNumber}</span></h2>
             {order.clinicalIndication && <p className="mt-1 text-sm text-muted-foreground">Indication: {order.clinicalIndication}</p>}
           </div>
-          <div className="flex items-center gap-2"><PriorityBadge priority={order.priority} /><Badge variant="outline">{order.status.replace("_", " ").toLowerCase()}</Badge></div>
+          <div className="flex items-center gap-2">{order.status !== "DRAFT" && order.status !== "CANCELLED" && <a className={buttonVariants({ size: "sm", variant: "outline" })} href={`/api/investigations/orders/${order.id}/request-form`}><Download aria-hidden />Request form</a>}<PriorityBadge priority={order.priority} /><Badge variant="outline">{order.status.replace("_", " ").toLowerCase()}</Badge></div>
         </CardContent>
       </Card>
       {order.items.map((item) => <ItemCard key={item.id} item={item} patientId={order.patient.id} onChange={load} />)}
@@ -110,7 +111,7 @@ function ItemCard({ item, patientId, onChange }: { item: Item; patientId: string
           </Alert>
         )}
 
-        {item.status === "REFERRAL_PENDING" && <ReferPanel item={item} onDone={onChange} />}
+        {facilityServicesEnabled() && item.status === "REFERRAL_PENDING" && <ReferPanel item={item} onDone={onChange} />}
         {item.specimens.some((s) => s.status === "REJECTED" || s.status === "RECOLLECTION_REQUESTED") && (
           <Alert variant="warning"><TriangleAlert aria-hidden /><AlertTitle>Specimen issue</AlertTitle><AlertDescription>{item.specimens.filter((s) => s.rejectionReason).map((s) => `${s.accessionNumber}: ${s.rejectionReason}`).join(" · ")}</AlertDescription></Alert>
         )}

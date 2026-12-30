@@ -45,8 +45,12 @@ export const POST = withAuth(["DOCTOR"], async (req, { user }) => {
   if (data.appointmentId) {
     const appointment = await prisma.appointment.findFirst({
       where: { id: data.appointmentId, doctorId: doctor.id, patientId: data.patientId },
-      select: { id: true },
+      select: { id: true, mode: true, callSession: { select: { recordingConsentAt: true, aiConsentAt: true } } },
     });
+    // Online calls: only the patient's own choice counts, never the doctor's tick.
+    if (appointment?.mode === "VIDEO") {
+      data.consent = { recording: Boolean(appointment.callSession?.recordingConsentAt), aiProcessing: Boolean(appointment.callSession?.aiConsentAt) };
+    }
     if (!appointment) throw badRequest("The appointment does not belong to this patient and doctor");
   }
 

@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { facilityServicesEnabled } from "@/lib/availability";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { ELECTRONIC_AUTHORISATION_STATEMENT, PRIORITY_LABEL } from "@/lib/investigations/constants";
 import { fieldClass } from "./badges";
@@ -205,7 +206,7 @@ export function OrderBuilder({ domain, patients, initialPatientId, doctorName, g
       setDraftId(id);
       if (!submit) { toast.success("Draft saved"); return; }
       const r = await apiClient.post<{ id: string; referralPending: number }>(`/investigations/orders/${id}/submit`, { authorise: true });
-      toast.success(r.referralPending ? "Order sent - some items need a facility (see order details)" : "Order sent to the facility");
+      toast.success(!facilityServicesEnabled() ? "Request signed. The patient can download the request form." : r.referralPending ? "Order sent - some items need a facility (see order details)" : "Order sent to the facility");
       router.push(`/doctor/lab-requests/orders/${r.id}`);
       router.refresh();
     } catch (e) { toast.error(e instanceof ApiError ? e.message : "Could not save the order"); } finally { setBusy(null); }
@@ -350,7 +351,7 @@ export function OrderBuilder({ domain, patients, initialPatientId, doctorName, g
                               {i.dicomModality && <> · DICOM {i.dicomModality}</>}
                             </span>
                             <span className="mt-0.5 block text-xs">
-                              {i.facilities.length === 0 ? <span className="text-warning">No participating facility yet - will go to referral</span> : <span className="text-muted-foreground">{i.facilities.length} facilit{i.facilities.length === 1 ? "y" : "ies"} available</span>}
+                              {!facilityServicesEnabled() ? <span className="text-muted-foreground">Patient takes the request form to a provider of their choice</span> : i.facilities.length === 0 ? <span className="text-warning">No participating facility yet - will go to referral</span> : <span className="text-muted-foreground">{i.facilities.length} facilit{i.facilities.length === 1 ? "y" : "ies"} available</span>}
                             </span>
                           </span>
                         </label>
@@ -416,7 +417,7 @@ export function OrderBuilder({ domain, patients, initialPatientId, doctorName, g
                       {s.item.facilities.map((f) => <option key={f.facilityId} value={f.facilityId}>{f.name}{f.city ? `, ${f.city}` : ""}{f.priceMinor != null ? ` - ₦${(f.priceMinor / 100).toLocaleString()}` : ""}</option>)}
                     </select>
                   )}
-                  {s.item && s.item.facilities.length === 0 && <p className="text-xs text-warning">No facility offers this yet; it will wait for a referral.</p>}
+                  {facilityServicesEnabled() && s.item && s.item.facilities.length === 0 && <p className="text-xs text-warning">No facility offers this yet; it will wait for a referral.</p>}
                   {dupe && (
                     <Alert variant="warning">
                       <AlertTriangle aria-hidden />

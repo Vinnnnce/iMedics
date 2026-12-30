@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { assertFacilityServicesEnabled } from "@/lib/availability";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseQuery } from "@/lib/api";
 import { getVerifiedFacilityProfile } from "@/lib/access";
@@ -19,6 +20,7 @@ const bookSchema = z.object({
 // POST /api/facility-bookings — a patient books a priced service. The price is read from the service here, never
 // from the client, and frozen on the booking. Paid bookings reach the facility once payment succeeds.
 export const POST = withAuth(["PATIENT"], async (req, { user }) => {
+  assertFacilityServicesEnabled();
   const data = await parseBody(req, bookSchema);
   if (data.preferredAt.getTime() <= Date.now()) throw badRequest("Choose a time in the future");
 

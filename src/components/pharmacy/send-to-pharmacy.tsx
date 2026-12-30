@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { facilityServicesEnabled } from "@/lib/availability";
 import { apiClient } from "@/lib/api-client";
 
 export interface SentView { id: string; pharmacy: string; status: string; statusLabel: string; note: string | null; canCancel: boolean }
@@ -53,7 +54,7 @@ export function SendToPharmacy({ prescriptionId, pharmacies, sent }: { prescript
           </Button>
         </form>
       ) : (
-        <p className="text-xs text-muted-foreground">No other verified pharmacy is available to send this to.</p>
+        <p className="text-xs text-muted-foreground">{facilityServicesEnabled() ? "No other verified pharmacy is available to send this to." : "Sending prescriptions to a pharmacy is coming soon."}</p>
       )}
       <p className="text-xs text-muted-foreground">Only the pharmacy you choose can see this prescription.</p>
     </div>
