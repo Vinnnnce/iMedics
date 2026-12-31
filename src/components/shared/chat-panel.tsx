@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Send, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -200,8 +201,9 @@ export function ChatPanel({ contacts, startKey, layout = "split" }: Props) {
     }
   };
 
-  const pickImage = (file: File | undefined) => {
-    if (!file) return;
+  const pickImage = async (picked: File | undefined) => {
+    if (!picked) return;
+    const file = await preparePhoto(picked);
     if (!IMAGE_MIME_TYPES.includes(file.type)) {
       setError("Only PNG, JPEG or WebP images can be sent");
       return;

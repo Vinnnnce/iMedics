@@ -287,6 +287,8 @@ model DoctorProfile {
   consultationFee           Decimal?                     @map("consultation_fee") @db.Decimal(12, 2)
   currency                  String                       @default("NGN")
   acceptingPatients         Boolean                      @default(true) @map("accepting_patients")
+  /// IANA zone the weekly availability is written in.
+  timeZone                  String                       @default("Africa/Lagos") @map("time_zone") @db.VarChar(60)
   aiToolsEnabled            Boolean                      @default(false) @map("ai_tools_enabled")
   verificationStatus        VerificationStatus           @default(PENDING) @map("verification_status")
   verifiedAt                DateTime?                    @map("verified_at")

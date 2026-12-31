@@ -14,8 +14,9 @@ import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { clinicInstant, clinicToday } from "@/lib/clinic-time";
 import { countPendingReview } from "@/lib/data/ai-review";
+import { buildClinicalWorkspaceHref } from "@/lib/clinical-workspace";
 import { visibleToDoctor } from "@/lib/booking";
-import { formatClinicDateTime, formatDate } from "@/lib/format";
+import { formatClinicDateTime, formatDate, formatDoctorDateTime } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { NotificationsCard } from "@/components/shared/notifications-card";
 import { SuggestionsCard } from "@/components/shared/suggestions-card";
@@ -281,23 +282,23 @@ export default async function DoctorDashboardPage() {
           <CardContent className="p-0">
             {todaysAppointments.length ? (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] text-left text-sm">
+                <table className="w-full text-left text-sm">
                   <thead className="bg-muted/30 text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-4 py-2.5 font-medium">Time</th>
                       <th scope="col" className="px-4 py-2.5 font-medium">Patient</th>
-                      <th scope="col" className="px-4 py-2.5 font-medium">Visit</th>
-                      <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
+                      <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">Visit</th>
+                      <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">Status</th>
                       <th scope="col" className="px-4 py-2.5 font-medium"><span className="sr-only">Action</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {todaysAppointments.map((appointment) => (
                       <tr key={appointment.id}>
-                        <td className="whitespace-nowrap px-4 py-3 text-xs">{formatClinicDateTime(appointment.scheduledAt)}</td>
+                        <td className="px-4 py-3 text-xs">{formatDoctorDateTime(appointment.scheduledAt, doctor.timeZone)}</td>
                         <td className="px-4 py-3 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{APPOINTMENT_MODE_LABEL[appointment.mode] ?? "Consultation"}</td>
-                        <td className="px-4 py-3">
+                        <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{APPOINTMENT_MODE_LABEL[appointment.mode] ?? "Consultation"}</td>
+                        <td className="hidden px-4 py-3 sm:table-cell">
                           <Badge variant={appointment.status === "CONFIRMED" ? "secondary" : "outline"} className="rounded-md text-[11px]">
                             {appointment.status === "IN_PROGRESS" ? "In progress" : appointment.status === "CONFIRMED" ? "Confirmed" : "Awaiting reply"}
                           </Badge>
@@ -306,7 +307,7 @@ export default async function DoctorDashboardPage() {
                           {callBlockReason(appointment) === null ? (
                             <Link href={`/doctor/booking-requests/${appointment.id}/call`} className={buttonVariants({ size: "touch" })}>Start visit</Link>
                           ) : (
-                            <Link href={`/patients/${appointment.patient.id}`} className="text-xs font-medium underline-offset-4 hover:underline">Open</Link>
+                            <Link href={buildClinicalWorkspaceHref(appointment.patient.id, appointment.id)} className="text-xs font-medium underline-offset-4 hover:underline">Open consultation</Link>
                           )}
                         </td>
                       </tr>

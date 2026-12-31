@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -49,9 +50,10 @@ export function VerificationStatusPanel() {
 
   const editable = application.status !== "VERIFIED";
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
+  const onFile = async (picked: File | undefined) => {
+    if (!picked) return;
     setError("");
+    const file = await preparePhoto(picked);
     if (file.size > MAX_BYTES) return setError("That file is larger than 15 MB.");
     if (!["application/pdf", "image/png", "image/jpeg", "image/webp"].includes(file.type)) return setError("Only PDF, JPG, PNG or WebP files are allowed.");
     setBusy(true);

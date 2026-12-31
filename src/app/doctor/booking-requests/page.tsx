@@ -9,7 +9,7 @@ import { canReportDelay } from "@/lib/appointment-delay";
 import { clinicToday } from "@/lib/clinic-time";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
-import { formatClinicDateTime } from "@/lib/format";
+import { formatDoctorDateTime } from "@/lib/format";
 import { visibleToDoctor } from "@/lib/booking";
 import { OpenCallBanner } from "@/components/call/open-call-banner";
 import { findOpenCalls } from "@/lib/calls/open-calls";
@@ -63,7 +63,7 @@ export default async function DoctorBookingRequestsPage() {
                   {MODE_LABEL[a.mode]}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground">{formatClinicDateTime(a.scheduledAt)}</p>
+              <p className="text-xs text-muted-foreground">{formatDoctorDateTime(a.scheduledAt, doctor.timeZone)}</p>
               <p className="text-xs text-muted-foreground">
                 {Number(a.feeAmount) > 0 ? `${a.feeKind === "FOLLOW_UP" ? "Follow-up" : "Consultation"} · ${formatMoney(a.feeAmount.toString(), a.feeCurrency)} paid` : "No fee"}
               </p>

@@ -262,6 +262,7 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
       <CaseFileExplorer entries={caseEntries} viewLabel="All clinical documents for this patient" />
 
       {/* C. Medical history */}
+      {histories.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -269,7 +270,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {histories.length === 0 && <p className="text-sm text-muted-foreground">No medical history recorded yet.</p>}
           {histories.map((h) => (
             <Link key={h.id} href={`/patients/${patient.id}/history`} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm transition-colors hover:bg-muted/50">
               <div>
@@ -281,8 +281,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* C. Consultation documents */}
+      {consultations.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -290,7 +292,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {consultations.length === 0 && <p className="text-sm text-muted-foreground">No consultations recorded.</p>}
           {consultations.map((c) => (
             <div key={c.id} className="flex items-start justify-between gap-3 rounded-lg border border-border p-3 text-sm">
               <div className="min-w-0">
@@ -307,8 +308,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* E. Laboratory documents and results */}
+      {labResults.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -316,7 +319,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {labResults.length === 0 && <p className="text-sm text-muted-foreground">No laboratory results on file.</p>}
           {labResults.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
               <div>
@@ -331,8 +333,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* G. Prescriptions and medication records */}
+      {prescriptions.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -340,7 +344,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {prescriptions.length === 0 && <p className="text-sm text-muted-foreground">No prescriptions issued.</p>}
           {prescriptions.map((p) => (
             <div key={p.id} className="rounded-lg border border-border p-3 text-sm">
               <div className="flex items-center justify-between gap-3">
@@ -354,8 +357,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* I. Admission, ward and nursing records */}
+      {admissions.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -363,7 +368,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {admissions.length === 0 && <p className="text-sm text-muted-foreground">No admissions recorded.</p>}
           {admissions.map((a) => (
             <div key={a.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
               <div>
@@ -377,8 +381,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* Agreements, consent and other clinical documents */}
+      {clinicalDocuments.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -389,7 +395,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
-          {clinicalDocuments.length === 0 && <p className="text-sm text-muted-foreground">No documents released to the patient yet.</p>}
           {clinicalDocuments.map((d) => (
             <div key={d.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
               <div>
@@ -407,8 +412,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* Diagnostic examinations and imaging */}
+      {media.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -416,7 +423,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {media.length === 0 && <p className="text-sm text-muted-foreground">No diagnostic examinations on file.</p>}
           {media.map((m) => (
             <div key={m.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
               <div>
@@ -434,8 +440,10 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* Nursing observations */}
+      {nursingObservations.length > 0 && (
       <Card className="beeline-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -443,7 +451,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {nursingObservations.length === 0 && <p className="text-sm text-muted-foreground">No nursing observations recorded.</p>}
           {nursingObservations.map((n) => (
             <div key={n.id} className="flex items-center justify-between gap-3 text-sm">
               <div>
@@ -458,9 +465,11 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
           ))}
         </CardContent>
       </Card>
+      )}
 
       {/* Care cases and referrals */}
       <div className="grid gap-3 md:grid-cols-2">
+        {careCases.length > 0 && (
         <Card className="beeline-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -468,7 +477,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {careCases.length === 0 && <p className="text-sm text-muted-foreground">No care cases opened.</p>}
             {careCases.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-3 text-sm">
                 <div>
@@ -480,7 +488,9 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
             ))}
           </CardContent>
         </Card>
+        )}
 
+        {referrals.length > 0 && (
         <Card className="beeline-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -488,7 +498,6 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {referrals.length === 0 && <p className="text-sm text-muted-foreground">No referrals on file.</p>}
             {referrals.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-3 text-sm">
                 <div>
@@ -500,6 +509,7 @@ export default async function PatientCaseFilePage({ params }: { params: Promise<
             ))}
           </CardContent>
         </Card>
+        )}
       </div>
 
       <InvestigationReportFolders patientId={patient.id} viewer="DOCTOR" />

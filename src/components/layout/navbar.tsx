@@ -74,6 +74,25 @@ export function Navbar({ children }: { children?: ReactNode }) {
   const linkClass = (active: boolean) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${focusRing} ${active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`;
 
+  const renderMobileLink = (link: { href: string; label: string }) => (
+    <Link key={link.href + link.label} href={link.href} prefetch={prefetchFor(link.href)} aria-current={isActive(pathname, link.href) ? "page" : undefined} className={linkClass(isActive(pathname, link.href))}>
+      {link.label}
+    </Link>
+  );
+  const renderItem = (item: (typeof items)[number]) => {
+    const active = isActive(pathname, item.href);
+    const Icon = item.icon;
+    return (
+      <li key={item.href + item.label}>
+        <Link href={item.href} aria-current={active ? "page" : undefined} className={`relative flex items-center gap-3 ${linkClass(active)}`}>
+          {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{item.label}</span>
+        </Link>
+      </li>
+    );
+  };
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <a href="#main-content" className="sr-only z-100 rounded-md bg-background px-4 py-2 text-sm font-semibold text-foreground shadow focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
@@ -131,11 +150,13 @@ export function Navbar({ children }: { children?: ReactNode }) {
         {menuOpen && (
           <div id="mobile-navigation" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background">
             <nav aria-label="Mobile" className="flex flex-col gap-1 px-4 py-4">
-              {(me ? items.map((i) => ({ href: i.href, label: i.label })) : [...PUBLIC_LINKS]).map((link) => (
-                <Link key={link.href + link.label} href={link.href} prefetch={prefetchFor(link.href)} aria-current={isActive(pathname, link.href) ? "page" : undefined} className={linkClass(isActive(pathname, link.href))}>
-                  {link.label}
-                </Link>
-              ))}
+              {(me ? items.filter((i) => !i.secondary) : PUBLIC_LINKS).map(renderMobileLink)}
+              {me && items.some((i) => i.secondary) && (
+                <details>
+                  <summary className={`cursor-pointer ${linkClass(false)}`}>More</summary>
+                  <div className="flex flex-col gap-1">{items.filter((i) => i.secondary).map(renderMobileLink)}</div>
+                </details>
+              )}
               {navigationRole === "PATIENT" && (
                 <>
                   <p className="mt-3 border-t border-border pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
@@ -176,24 +197,16 @@ export function Navbar({ children }: { children?: ReactNode }) {
                   {staffOnly ? "Staff" : ROLE_POLICY[me.role].label} workspace
                 </p>
                 <ul className="flex flex-col gap-0.5">
-                  {items.map((item) => {
-                    const active = isActive(pathname, item.href);
-                    const Icon = item.icon;
-                    return (
-                      <li key={item.href + item.label}>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? "page" : undefined}
-                          className={`relative flex items-center gap-3 ${linkClass(active)}`}
-                        >
-                          {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
-                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{item.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {items.filter((item) => !item.secondary).map((item) => renderItem(item))}
                 </ul>
+                {items.some((item) => item.secondary) && (
+                  <details key={pathname} open={items.some((item) => item.secondary && isActive(pathname, item.href))} className="mt-1">
+                    <summary className={`cursor-pointer ${linkClass(false)}`}>More</summary>
+                    <ul className="mt-0.5 flex flex-col gap-0.5">
+                      {items.filter((item) => item.secondary).map((item) => renderItem(item))}
+                    </ul>
+                  </details>
+                )}
 
                 {navigationRole === "PATIENT" && (
                   <>

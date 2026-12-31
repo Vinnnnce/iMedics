@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useClerk } from "@clerk/nextjs";
@@ -109,18 +110,20 @@ export function SettingsClient({ initial }: { initial: SettingsInitial }) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const uploadAvatar = async (file: File) => {
+  const uploadAvatar = async (picked: File) => {
     setUploadingImage(true);
     try {
+      const file = await preparePhoto(picked);
       const presign = await apiClient.post<{ key: string; uploadUrl: string; headers: Record<string, string> }>(
         "/me/profile-image",
         { fileName: file.name, mimeType: file.type, sizeBytes: file.size },
       );
-      await fetch(presign.uploadUrl, {
+      const put = await fetch(presign.uploadUrl, {
         method: "PUT",
         headers: presign.headers,
         body: file,
       });
+      if (!put.ok) throw new Error("The upload did not complete");
       const confirmed = await apiClient.post<{ url: string }>("/me/profile-image/confirm", { key: presign.key });
       setAvatarUrl(confirmed.url);
       toast.success("Profile picture updated.");

@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Upload, Download, Trash2, Share2, Search, FileText, X } from "lucide-react";
@@ -72,11 +73,12 @@ export function PatientRecords() {
   const filtered = documents.filter((d) => category === "ALL" || d.category === category);
 
   const upload = async () => {
-    const file = fileRef.current?.files?.[0];
-    if (!file) {
+    const picked = fileRef.current?.files?.[0];
+    if (!picked) {
       toast.error("Choose a file to upload");
       return;
     }
+    const file = await preparePhoto(picked);
     if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(file.type as never)) {
       toast.error("Only PDF, JPEG, PNG and WebP files are supported");
       return;

@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
-import { DoctorTabNavigation } from "@/components/doctor/doctor-tab-navigation";
 
 export default async function DoctorLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePageRole("DOCTOR");
@@ -20,10 +19,5 @@ export default async function DoctorLayout({ children }: { children: React.React
     );
   }
 
-  return (
-    <>
-      <DoctorTabNavigation />
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }

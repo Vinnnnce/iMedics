@@ -78,8 +78,7 @@ function formatEntryDate(iso: string): string {
 
 /**
  * The organised case-file experience shared by the patient and professional
- * views: the twelve document folders from the case-file reference, a folder
- * grid with live counts, and a searchable, filterable, sortable document list.
+ * views: the folders that hold documents, with live counts, and a searchable, filterable, sortable document list.
  *
  * The component receives already-access-checked entries — it never queries or
  * exposes anything the calling server page did not authorise.
@@ -125,6 +124,9 @@ export function CaseFileExplorer({ entries, viewLabel }: { entries: CaseFileEntr
     });
   }, [entries, folder, department, year, query, sort]);
 
+  // Empty folders (for example mortality records) are not shown.
+  const folders = CASE_FILE_FOLDERS.filter((f) => counts.has(f.key));
+
   const activeFilters = folder !== "all" || department !== "all" || year !== "all" || query.trim() !== "";
 
   return (
@@ -136,9 +138,9 @@ export function CaseFileExplorer({ entries, viewLabel }: { entries: CaseFileEntr
         <p className="text-xs text-muted-foreground">{viewLabel}</p>
       </div>
 
-      {/* Folder grid — the twelve organised folders from the case-file reference. */}
+      {/* Folder grid: only folders with documents. */}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {CASE_FILE_FOLDERS.map((f) => {
+        {folders.map((f) => {
           const Icon = FOLDER_ICONS[f.key];
           const count = counts.get(f.key) ?? 0;
           const selected = folder === f.key;
@@ -189,7 +191,7 @@ export function CaseFileExplorer({ entries, viewLabel }: { entries: CaseFileEntr
           className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
         >
           <option value="all">All folders</option>
-          {CASE_FILE_FOLDERS.map((f) => (
+          {folders.map((f) => (
             <option key={f.key} value={f.key}>{f.title}</option>
           ))}
         </select>

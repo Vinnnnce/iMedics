@@ -29,7 +29,7 @@ export default async function DoctorSchedulePage() {
           </p>
         </div>
       </div>
-      <ScheduleEditor initial={windows} />
+      <ScheduleEditor initial={windows} initialTimeZone={doctor.timeZone} />
     </div>
   );
 }

@@ -11,6 +11,15 @@ export function readCookieConsent(): CookieConsent | null {
     return value;
   } catch { return null; }
 }
+// Closing the notice without choosing grants nothing; it only stops it asking again for a while.
+const DISMISSED_KEY = "medic1905.consent.dismissedAt";
+const DISMISS_MS = 30 * 86400000;
+export function cookieNoticeDismissed(): boolean {
+  try { return Date.now() - Number(localStorage.getItem(DISMISSED_KEY)) < DISMISS_MS; } catch { return false; }
+}
+export function dismissCookieNotice() {
+  try { localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch { /* storage blocked */ }
+}
 export function optionalProcessingAllowed(category: typeof OPTIONAL_CATEGORIES[number]) {
   return readCookieConsent()?.[category] === true;
 }

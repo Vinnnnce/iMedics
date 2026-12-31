@@ -230,9 +230,8 @@ export function PwaInstallProvider({
       window.__medicInstallPrompt = prompt;
       setDeferred(prompt);
     };
-    const onCustom = () => {
-      if (!checkStandalone()) setToastOpen(true);
-    };
+    // The browser offers installation on every page load: keep the prompt, but don't reopen the notice.
+    const onCustom = () => setDeferred(window.__medicInstallPrompt ?? null);
     const onInstalled = () => {
       rememberInstalled(window.localStorage);
       setInstalled(true);
@@ -257,7 +256,11 @@ export function PwaInstallProvider({
       !isStandaloneNow &&
       env.iosBrowser !== "inapp" &&
       shouldShowInstallToast({ installed: false, dismissedAt: stored.dismissedAt, now: Date.now() });
-    const timer = eligible ? window.setTimeout(() => setToastOpen(true), delayMs) : undefined;
+    const timer = eligible ? window.setTimeout(() => {
+      // Counted as seen once shown, so ignoring it does not bring it back on the next refresh.
+      rememberDismissal(window.localStorage);
+      setToastOpen(true);
+    }, delayMs) : undefined;
 
     return () => {
       window.removeEventListener("beforeinstallprompt", capture);

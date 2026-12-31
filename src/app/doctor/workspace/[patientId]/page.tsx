@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import { z } from "zod";
+import { AppointmentActions } from "@/components/shared/appointment-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { visibleToDoctor } from "@/lib/booking";
 import { findOpenCalls } from "@/lib/calls/open-calls";
@@ -63,6 +65,14 @@ export default async function DoctorClinicalWorkspacePage({
   const doctor = await getVerifiedDoctorProfile(user);
   const openCalls = await findOpenCalls({ AND: [{ doctorId: doctor.id, patientId: patient.id }, visibleToDoctor] });
 
+  // The visit being worked on can be closed from here once it has started.
+  const visit = appointmentId && z.uuid().safeParse(appointmentId).success
+    ? await prisma.appointment.findFirst({
+        where: { id: appointmentId, doctorId: doctor.id, patientId: patient.id, status: { in: ["CONFIRMED", "IN_PROGRESS"] }, scheduledAt: { lte: new Date() } },
+        select: { id: true },
+      })
+    : null;
+
   await writeAudit({
     userId: user.id,
     actorRole: user.role,
@@ -78,6 +88,13 @@ export default async function DoctorClinicalWorkspacePage({
       <WorkspaceHeader title="Patient consultation">
         {patient.firstName} {patient.lastName} · Case {patient.caseNumber}
       </WorkspaceHeader>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Link href="/doctor/booking-requests" className={buttonVariants({ variant: "ghost", size: "touch" })}>
+          <ArrowLeft aria-hidden="true" /> Appointments
+        </Link>
+        {visit && <AppointmentActions appointmentId={visit.id} actions={[{ label: "Mark visit completed", status: "COMPLETED", primary: true }]} />}
+      </div>
 
       {openCalls.map((call) => (
         <section key={call.id} aria-labelledby="video-consultation" className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">

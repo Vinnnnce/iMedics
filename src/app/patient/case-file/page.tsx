@@ -76,10 +76,10 @@ export default async function PatientCaseFilePage() {
           <CardTitle className="text-base">Personal details</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
-          {details.map(([label, value]) => (
+          {details.filter(([, value]) => value).map(([label, value]) => (
             <div key={label}>
               <p className="text-xs text-muted-foreground">{label}</p>
-              <p>{value || "—"}</p>
+              <p>{value}</p>
             </div>
           ))}
         </CardContent>

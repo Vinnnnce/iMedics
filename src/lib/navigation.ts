@@ -7,7 +7,7 @@ import type { Role } from "@prisma/client";
 import { doctorAssistantEnabled } from "./assistant/features";
 import { ROLE_POLICY } from "./roles";
 
-export interface NavItem { href: string; label: string; icon: LucideIcon }
+export interface NavItem { href: string; label: string; icon: LucideIcon; /** Shown under "More". */ secondary?: boolean }
 
 /** Mobile quick links, chosen per facility kind so no workspace inherits another's queue. */
 function facilityQuickLinks(kind?: "HOSPITAL" | "LABORATORY" | "DIAGNOSTIC_CENTRE" | "PHARMACY" | null): readonly NavItem[] {
@@ -71,27 +71,27 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/doctor/dashboard", label: "Home", icon: LayoutDashboard },
     { href: "/doctor/booking-requests", label: "Appointments", icon: Calendar },
     { href: "/doctor/consultations", label: "Consultations", icon: ClipboardList },
-    { href: "/doctor/referrals", label: "Referrals", icon: Share2 },
+    { secondary: true, href: "/doctor/referrals", label: "Referrals", icon: Share2 },
     { href: "/doctor/patients", label: "My Patients", icon: Users },
     { href: "/doctor/lab-requests", label: "Results & Reports", icon: FlaskConical },
     { href: "/doctor/chat", label: "Messages", icon: MessageSquare },
     { href: "/doctor/schedule", label: "Schedule", icon: CalendarClock },
-    { href: "/doctor/languages", label: "Languages", icon: MessageSquare },
-    { href: "/doctor/subscription", label: "Subscription", icon: CreditCard },
-    { href: "/doctor/analytics", label: "Analytics", icon: BarChart3 },
-    { href: "/doctor/performance", label: "My performance", icon: BarChart3 },
+    { secondary: true, href: "/doctor/languages", label: "Languages", icon: MessageSquare },
+    { secondary: true, href: "/doctor/subscription", label: "Subscription", icon: CreditCard },
+    { secondary: true, href: "/doctor/analytics", label: "Analytics", icon: BarChart3 },
+    { secondary: true, href: "/doctor/performance", label: "My performance", icon: BarChart3 },
     ...(doctorAssistantEnabled() ? [{ href: "/doctor/assistant", label: "Assistant", icon: Sparkles }] : []),
-    { href: "/doctor/ai-tools", label: "AI Review", icon: Sparkles },
-    { href: "/doctor/diagnostics", label: "Upload Media", icon: FileText },
-    { href: "/doctor/services", label: "Services", icon: Briefcase },
-    { href: "/doctor/fees", label: "Fees", icon: Tags },
-    { href: "/doctor/letterheads", label: "Letterheads", icon: FileText },
-    { href: "/doctor/portfolio", label: "Portfolio", icon: FolderOpen },
-    { href: "/doctor/admit", label: "Care Roster", icon: Building2 },
-    { href: "/doctor/profile", label: "My Profile", icon: IdCard },
-    { href: "/payments", label: "Payments & Earnings", icon: Wallet },
-    settings,
-    { href: "/help", label: "Help", icon: HelpCircle },
+    { secondary: true, href: "/doctor/ai-tools", label: "AI Review", icon: Sparkles },
+    { secondary: true, href: "/doctor/diagnostics", label: "Upload Media", icon: FileText },
+    { secondary: true, href: "/doctor/services", label: "Services", icon: Briefcase },
+    { secondary: true, href: "/doctor/fees", label: "Fees", icon: Tags },
+    { secondary: true, href: "/doctor/letterheads", label: "Letterheads", icon: FileText },
+    { secondary: true, href: "/doctor/portfolio", label: "Portfolio", icon: FolderOpen },
+    { secondary: true, href: "/doctor/admit", label: "Care Roster", icon: Building2 },
+    { secondary: true, href: "/doctor/profile", label: "My Profile", icon: IdCard },
+    { secondary: true, href: "/payments", label: "Payments & Earnings", icon: Wallet },
+    { ...settings, secondary: true },
+    { secondary: true, href: "/help", label: "Help", icon: HelpCircle },
   ],
   // Facility accounts receive their workspace menu from `facility-navigation.ts`,
   // selected by facility kind (hospital, laboratory, diagnostic centre or
@@ -128,7 +128,7 @@ export function getBottomNavigation(
       { href: "/patient/prescriptions", label: "Prescription", icon: Pill },
       { href: "/patient/orders", label: "Order", icon: ClipboardList },
     ];
-    case "DOCTOR": return [home, { href: "/doctor/patients", label: "Patients", icon: Users }, { href: "/doctor/consultations", label: "Notes", icon: ClipboardList }, { href: "/doctor/chat", label: "Messages", icon: MessageSquare }];
+    case "DOCTOR": return [home, { href: "/doctor/booking-requests", label: "Visits", icon: Calendar }, { href: "/doctor/patients", label: "Patients", icon: Users }, { href: "/doctor/chat", label: "Messages", icon: MessageSquare }];
     case "LAB_SCIENTIST": return facilityQuickLinks(facilityKind);
     case "ADMIN": return [home, { href: "/admin", label: "Admin", icon: Shield }, { href: "/workspace", label: "Ops", icon: ClipboardList }, profile];
   }

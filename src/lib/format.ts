@@ -7,6 +7,14 @@ export function formatClinicDateTime(value: Date | string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
+/** Nigeria time, plus the doctor's local time when they are in another zone. */
+export function formatDoctorDateTime(value: Date | string, timeZone: string = TIME_ZONE): string {
+  const clinic = formatClinicDateTime(value);
+  if (timeZone === TIME_ZONE) return clinic;
+  const local = new Intl.DateTimeFormat("en-GB", { timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return `${clinic} Nigeria · ${local} your time`;
+}
+
 export function formatDate(value: Date | string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, dateStyle: "medium" }).format(new Date(value));
 }

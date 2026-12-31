@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { COOKIE_CONSENT_EVENT, OPTIONAL_CATEGORIES, readCookieConsent, saveCookieConsent, type CookieConsent } from "@/lib/cookie-consent";
+import { COOKIE_CONSENT_EVENT, OPTIONAL_CATEGORIES, cookieNoticeDismissed, dismissCookieNotice, readCookieConsent, saveCookieConsent, type CookieConsent } from "@/lib/cookie-consent";
 
 const OPEN_EVENT = "medic1905:cookie-settings";
 export function CookieSettingsButton() {
@@ -12,10 +12,10 @@ export function CookiePreferences() {
   const [openOverride, setOpen] = useState<boolean | null>(null);
   const storedConsent = useSyncExternalStore(
     callback => { window.addEventListener(COOKIE_CONSENT_EVENT, callback); window.addEventListener("storage", callback); return () => { window.removeEventListener(COOKIE_CONSENT_EVENT, callback); window.removeEventListener("storage", callback); }; },
-    () => JSON.stringify(readCookieConsent()),
+    () => readCookieConsent() || cookieNoticeDismissed() ? "answered" : "ask",
     () => "pending",
   );
-  const open = openOverride ?? (storedConsent !== "pending" && storedConsent === "null");
+  const open = openOverride ?? storedConsent === "ask";
   const [customize, setCustomize] = useState(false);
   const [choices, setChoices] = useState({ preferences: false, analytics: false, performance: false, marketing: false });
   const first = useRef<HTMLButtonElement>(null);
@@ -26,6 +26,7 @@ export function CookiePreferences() {
     return () => window.removeEventListener(OPEN_EVENT, reopen);
   }, []);
   useEffect(() => { if (open) first.current?.focus({ preventScroll: true }); }, [open]);
+  const close = () => { dismissCookieNotice(); setOpen(false); };
   function save(all?: boolean) {
     const selected = all === undefined ? choices : { preferences: all, analytics: all, performance: all, marketing: all };
     const consent: CookieConsent = { ...selected, essential: true, version: 1, savedAt: new Date().toISOString() };
@@ -35,8 +36,8 @@ export function CookiePreferences() {
   return <>
     {!open && <div className="experience-settings"><CookieSettingsButton /></div>}
     {saved && <p role="status" className="sr-only">Cookie preferences saved. Reopen Cookie settings to change them.</p>}
-    {open && <section aria-label="Cookie preferences" className="cookie-panel" onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
-      <div className="flex items-center justify-between gap-4"><h2 className="text-lg font-semibold">Your privacy, your choice</h2><button ref={first} type="button" aria-label="Close cookie settings without changing choices" onClick={() => setOpen(false)} className="grid size-11 shrink-0 place-items-center"><X className="size-4" /></button></div>
+    {open && <section aria-label="Cookie preferences" className="cookie-panel" onKeyDown={e => { if (e.key === "Escape") close(); }}>
+      <div className="flex items-center justify-between gap-4"><h2 className="text-lg font-semibold">Your privacy, your choice</h2><button ref={first} type="button" aria-label="Close cookie settings without changing choices" onClick={close} className="grid size-11 shrink-0 place-items-center"><X className="size-4" /></button></div>
       <p className="my-4 text-sm leading-relaxed text-muted-foreground">Essential authentication and security storage keeps Medic1905 working. Optional processing is off until you choose. No analytics, performance or marketing trackers are currently installed.</p>
       {customize && <div className="mb-5 space-y-4">
         <p className="text-sm">Essential, authentication and security: always active.</p>

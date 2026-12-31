@@ -36,3 +36,14 @@ describe("deny-by-default optional storage", () => {
     expect(readCookieConsent()).toBeNull();
   });
 });
+
+it("stops asking for a while after the notice is closed, without granting anything", async () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+  const { cookieNoticeDismissed, dismissCookieNotice, optionalProcessingAllowed } = await import("./cookie-consent");
+  expect(cookieNoticeDismissed()).toBe(false);
+  dismissCookieNotice();
+  expect(cookieNoticeDismissed()).toBe(true);
+  expect(optionalProcessingAllowed("analytics")).toBe(false);
+  vi.unstubAllGlobals();
+});

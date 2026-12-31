@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Upload } from "lucide-react";
@@ -81,7 +82,8 @@ export function LabResultUpload() {
       setError("Enter a report name and choose a Laboratory Analysis category.");
       return;
     }
-    const unsupported = files.find((file) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type));
+    const ready = await Promise.all(files.map(preparePhoto));
+    const unsupported = ready.find((file) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type));
     if (unsupported) {
       setError("Only PDF, JPEG, PNG or WebP files are supported.");
       return;
@@ -105,7 +107,7 @@ export function LabResultUpload() {
         })),
       });
 
-      for (const file of files.slice(0, 10)) {
+      for (const file of ready.slice(0, 10)) {
         const upload = await apiClient.post<{ key: string; uploadUrl: string }>(
           `/patient/lab-results/${result.labResultId}/files`,
           { fileName: file.name, mimeType: file.type, sizeBytes: file.size },

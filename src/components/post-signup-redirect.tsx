@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
@@ -276,8 +277,9 @@ export default function PostSignupRedirect() {
   // Discards upload completions that race with a removal or account-type change.
   const uploadSequence = useRef(0);
 
-  const handleProfileImageSelect = async (file: File) => {
+  const handleProfileImageSelect = async (picked: File) => {
     const seq = ++uploadSequence.current;
+    const file = await preparePhoto(picked);
     const mimeType = file.type === "image/jpg" ? "image/jpeg" : file.type;
     if (!["image/png", "image/jpeg", "image/webp"].includes(mimeType)) {
       setFieldErrors((prev) => ({
@@ -307,10 +309,10 @@ export default function PostSignupRedirect() {
         delete next.profileImage;
         return next;
       });
-    } catch {
+    } catch (cause) {
       setFieldErrors((prev) => ({
         ...prev,
-        profileImage: "Failed to upload the image. Please try again.",
+        profileImage: `Failed to upload the image${cause instanceof Error ? `: ${cause.message}` : ""}. Please try again.`,
       }));
     } finally {
       setImageUploading(false);
@@ -356,7 +358,8 @@ export default function PostSignupRedirect() {
   );
 
   // Handle document upload
-  const handleFileUpload = (docKey: string, file: File) => {
+  const handleFileUpload = async (docKey: string, picked: File) => {
+    const file = await preparePhoto(picked);
     if (file.size > 5 * 1024 * 1024) {
       setError("File too large. Maximum size is 5MB.");
       return;

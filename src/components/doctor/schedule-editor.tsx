@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,8 +18,15 @@ export interface ScheduleWindow {
 
 const field = "h-9 rounded-lg border border-input bg-background px-2 text-sm";
 
-/** Edit and publish the weekly availability (clinic time, WAT). */
-export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
+const noSubscribe = () => () => {};
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Edit and publish the weekly availability, in the doctor's own time zone. */
+export function ScheduleEditor({ initial, initialTimeZone }: { initial: ScheduleWindow[]; initialTimeZone: string }) {
+  const [timeZone, setTimeZone] = useState(initialTimeZone);
+  // Unknown on the server, so it appears only after hydration.
+  const device = useSyncExternalStore(noSubscribe, deviceZone, () => null);
+  const zones = useMemo(() => [...new Set([timeZone, ...Intl.supportedValuesOf("timeZone")])], [timeZone]);
   const [windows, setWindows] = useState<ScheduleWindow[]>(initial);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
@@ -32,7 +39,7 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
     setMessage(null);
     startTransition(async () => {
       try {
-        await apiClient.put("/doctors/me/schedule", { slots: windows });
+        await apiClient.put("/doctors/me/schedule", { slots: windows, timeZone });
         setMessage({ type: "ok", text: "Availability published." });
       } catch (e) {
         setMessage({ type: "error", text: e instanceof Error ? e.message : "Could not save your schedule" });
@@ -52,6 +59,20 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-4">
+        <div className="space-y-2">
+          <label className="block text-xs text-muted-foreground">
+            Your time zone (the hours below are in this zone)
+            <select className={`${field} mt-1 block w-full sm:w-72`} value={timeZone} onChange={(e) => setTimeZone(e.target.value)}>
+              {zones.map((zone) => <option key={zone} value={zone}>{zone.replaceAll("_", " ")}</option>)}
+            </select>
+          </label>
+          {device && device !== timeZone && (
+            <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => setTimeZone(device)}>
+              Use this device&apos;s zone: {device.replaceAll("_", " ")}
+            </Button>
+          )}
+        </div>
+
         {windows.length === 0 && (
           <Card className="beeline-card border-dashed">
             <CardContent className="flex flex-col items-center px-6 py-10 text-center">
@@ -143,7 +164,7 @@ export function ScheduleEditor({ initial }: { initial: ScheduleWindow[] }) {
             </p>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">Times are in West Africa Time (WAT). Appointments that are already booked are not affected.</p>
+        <p className="text-xs text-muted-foreground">Patients in Nigeria see these hours converted to Nigeria time. Publish to apply. Appointments already booked do not move.</p>
       </div>
 
       <Card className="beeline-card h-fit xl:sticky xl:top-6">

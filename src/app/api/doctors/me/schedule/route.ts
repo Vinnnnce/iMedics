@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { getVerifiedDoctorProfile } from "@/lib/access";
 import { badRequest } from "@/lib/errors";
 import { HHMM, hhmmToMinutes } from "@/lib/clinic-time";
+import { isValidTimeZone } from "@/lib/analytics/periods";
 import { writeAudit } from "@/lib/audit";
 
 // GET /api/doctors/me/schedule — the doctor's published weekly availability
@@ -29,13 +30,16 @@ const windowSchema = z
     message: "Each window must be at least one slot long",
   });
 
-const scheduleSchema = z.object({ slots: z.array(windowSchema).max(50) });
+const scheduleSchema = z.object({
+  slots: z.array(windowSchema).max(50),
+  timeZone: z.string().max(60).refine(isValidTimeZone, "Unknown time zone").optional(),
+});
 
-// PUT /api/doctors/me/schedule — replace the weekly availability (clinic time, WAT).
+// PUT /api/doctors/me/schedule — replace the weekly availability, written in the doctor's time zone.
 // Appointments that are already booked are not affected.
 export const PUT = withAuth(["DOCTOR"], async (req, { user }) => {
   const doctor = await getVerifiedDoctorProfile(user);
-  const { slots } = await parseBody(req, scheduleSchema);
+  const { slots, timeZone } = await parseBody(req, scheduleSchema);
 
   // Windows on the same day must not overlap.
   const sorted = [...slots].sort(
@@ -52,6 +56,7 @@ export const PUT = withAuth(["DOCTOR"], async (req, { user }) => {
   await prisma.$transaction([
     prisma.doctorSchedule.deleteMany({ where: { doctorId: doctor.id } }),
     prisma.doctorSchedule.createMany({ data: sorted.map((slot) => ({ ...slot, doctorId: doctor.id })) }),
+    ...(timeZone ? [prisma.doctorProfile.update({ where: { id: doctor.id }, data: { timeZone } })] : []),
   ]);
 
   await writeAudit({

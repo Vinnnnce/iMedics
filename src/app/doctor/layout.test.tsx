@@ -7,19 +7,16 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/guards", () => mocks);
-vi.mock("@/components/doctor/doctor-tab-navigation", () => ({
-  DoctorTabNavigation: () => <nav aria-label="Doctor mobile tabs" />,
-}));
 
 import DoctorLayout from "./layout";
 
-it("renders doctor content and mobile tabs without another sidebar", async () => {
+it("renders doctor content without extra navigation", async () => {
   const html = renderToStaticMarkup(await DoctorLayout({ children: <p>Doctor content</p> }));
 
   expect(mocks.requirePageRole).toHaveBeenCalledWith("DOCTOR");
-  expect(html).toContain("Doctor mobile tabs");
   expect(html).toContain("Doctor content");
   expect(html).not.toContain("<aside");
+  expect(html).not.toContain("<nav");
 });
 
 it("keeps unverified doctors out of the portal", async () => {

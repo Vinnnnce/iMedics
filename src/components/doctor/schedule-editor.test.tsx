@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it("adds and publishes an availability window from the empty state", async () => {
-  render(<ScheduleEditor initial={[]} />);
+  render(<ScheduleEditor initial={[]} initialTimeZone="Europe/London" />);
 
   expect(screen.getByText("No availability windows yet")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Add window" }));
@@ -36,6 +36,7 @@ it("adds and publishes an availability window from the empty state", async () =>
   await waitFor(() => {
     expect(mocks.put).toHaveBeenCalledWith("/doctors/me/schedule", {
       slots: [{ dayOfWeek: 1, startTime: "09:00", endTime: "12:00", slotMinutes: 30, bufferMinutes: 0 }],
+      timeZone: "Europe/London",
     });
   });
   expect(screen.getByRole("status").textContent).toBe("Availability published.");

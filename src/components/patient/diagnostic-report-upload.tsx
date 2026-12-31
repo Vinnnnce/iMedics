@@ -1,5 +1,6 @@
 "use client";
 
+import { preparePhoto } from "@/lib/prepare-photo";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
@@ -21,11 +22,12 @@ export function DiagnosticReportUpload() {
   const [error, setError] = useState("");
 
   const submit = async () => {
-    const file = fileRef.current?.files?.[0];
-    if (!file) {
+    const picked = fileRef.current?.files?.[0];
+    if (!picked) {
       setError("Choose the diagnostic report or imaging file.");
       return;
     }
+    const file = await preparePhoto(picked);
     if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(file.type as never)) {
       setError("Only PDF, JPEG, PNG or WebP files are supported.");
       return;

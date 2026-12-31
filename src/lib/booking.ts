@@ -1,30 +1,18 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "./prisma";
 import { badRequest, conflict } from "./errors";
-import { clinicParts, hhmmToMinutes } from "./clinic-time";
+import { CLINIC_TIME_ZONE, hhmmToMinutes, zonedParts } from "./clinic-time";
 import { ACTIVE_APPOINTMENT_STATUSES, MAX_APPOINTMENT_MINUTES, addMinutes, overlaps } from "./appointments";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-/** The requested start must be in the future and exactly one of the doctor's published slots. Returns the slot length. */
-export async function findSlotMinutes(doctorId: string, start: Date, db: Db = prisma): Promise<number> {
-  if (start.getTime() <= Date.now()) throw badRequest("Appointments must be in the future");
-
-  const { dayOfWeek, minutes } = clinicParts(start);
-  const windows = await db.doctorSchedule.findMany({ where: { doctorId, dayOfWeek, isActive: true } });
-  const aligned = start.getUTCSeconds() === 0 && start.getUTCMilliseconds() === 0;
-  const window = windows.find((w) => {
-    const from = hhmmToMinutes(w.startTime);
-    return aligned && minutes >= from && minutes + w.slotMinutes <= hhmmToMinutes(w.endTime) && (minutes - from) % w.slotMinutes === 0;
-  });
-  if (!window) throw conflict("That time is not one of the doctor's available slots");
-  return window.slotMinutes;
-}
-
+/** The requested start must be in the future and exactly one of the doctor's published slots. */
 export async function findSlot(doctorId: string, start: Date, db: Db = prisma): Promise<{ durationMinutes: number; bufferMinutes: number }> {
   if (start.getTime() <= Date.now()) throw badRequest("Appointments must be in the future");
 
-  const { dayOfWeek, minutes } = clinicParts(start);
+  const doctor = await db.doctorProfile.findUnique({ where: { id: doctorId }, select: { timeZone: true } });
+  // Windows are written in the doctor's own time zone.
+  const { dayOfWeek, minutes } = zonedParts(start, doctor?.timeZone ?? CLINIC_TIME_ZONE);
   const windows = await db.doctorSchedule.findMany({ where: { doctorId, dayOfWeek, isActive: true } });
   const aligned = start.getUTCSeconds() === 0 && start.getUTCMilliseconds() === 0;
   const window = windows.find((w) => {

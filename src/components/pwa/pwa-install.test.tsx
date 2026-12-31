@@ -56,6 +56,15 @@ describe("install notification", () => {
     expect(window.localStorage.getItem(INSTALL_STORAGE_KEYS.dismissed)).toBeTruthy();
   });
 
+  it("stays away after a refresh, even if it was ignored", () => {
+    const first = renderProvider();
+    act(() => { vi.advanceTimersByTime(1000); });
+    first.unmount();
+    renderProvider();
+    act(() => { window.dispatchEvent(new Event("medicinstallprompt")); vi.advanceTimersByTime(5000); });
+    expect(screen.queryByTestId("pwa-install-toast")).toBeNull();
+  });
+
   it("does not appear once the app is already installed", () => {
     stubMatchMedia(true);
     renderProvider();
