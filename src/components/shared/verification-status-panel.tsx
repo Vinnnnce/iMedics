@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthenticityCheckbox } from "@/components/shared/authenticity-checkbox";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, FileText, Loader2, Trash2, Upload } from "lucide-react";
@@ -26,6 +27,7 @@ export function VerificationStatusPanel() {
   const [application, setApplication] = useState<Application | null | undefined>(undefined);
   const [kind, setKind] = useState("OTHER");
   const [busy, setBusy] = useState(false);
+  const [attested, setAttested] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
@@ -137,6 +139,8 @@ export function VerificationStatusPanel() {
           )}
         </div>
 
+        {editable && <AuthenticityCheckbox checked={attested} onChange={setAttested} />}
+
         {editable && (
           <div className="flex flex-col gap-2 sm:flex-row">
             <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 flex-1 rounded-lg border border-input bg-background px-2 text-sm" aria-label="Document type">
@@ -147,7 +151,7 @@ export function VerificationStatusPanel() {
               ))}
             </select>
             <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
-            <Button type="button" variant="outline" className="rounded-lg" disabled={busy} onClick={() => input.current?.click()}>
+            <Button type="button" variant="outline" className="rounded-lg" disabled={busy || !attested} onClick={() => input.current?.click()}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />} Add document
             </Button>
           </div>

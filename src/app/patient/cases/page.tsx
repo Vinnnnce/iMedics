@@ -85,7 +85,7 @@ export default async function PatientCasesPage({
       <div>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">My Cases</h1>
         <p className="mt-2 text-muted-foreground">
-          Every consultation, analysis, diagnostic booking and payment grouped into one care record. Case numbers follow MED1905-TYPE-YEAR-SEQUENCE.
+          Every consultation, analysis, diagnostic booking and payment grouped into one care record. Case numbers are short, for example C26-0001 for a consultation.
         </p>
       </div>
 

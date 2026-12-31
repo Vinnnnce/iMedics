@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client";
 interface Slot {
   startsAt: string;
   durationMinutes: number;
+  taken: boolean;
 }
 
 const timeOf = (iso: string) =>
@@ -82,11 +83,12 @@ export function ReschedulePanel({ appointmentId, doctorId, today }: { appointmen
         />
       </label>
       {loading && <p className="text-xs text-muted-foreground">Loading…</p>}
-      {!loading && slots.length === 0 && <p className="text-xs text-muted-foreground">No free slots on this date.</p>}
+      {!loading && slots.every((s) => s.taken) && <p className="text-xs text-muted-foreground">No free slots on this date.</p>}
       <div className="flex flex-wrap gap-2">
         {slots.map((s) => (
-          <Button key={s.startsAt} type="button" size="sm" variant={slot === s.startsAt ? "default" : "outline"} className={slot === s.startsAt ? "rounded-lg bg-foreground text-background" : "rounded-lg"} onClick={() => setSlot(s.startsAt)}>
+          <Button key={s.startsAt} type="button" size="sm" disabled={s.taken} variant={slot === s.startsAt ? "default" : "outline"} className={slot === s.startsAt ? "rounded-lg bg-foreground text-background" : "rounded-lg"} onClick={() => setSlot(s.startsAt)}>
             {timeOf(s.startsAt)}
+            {s.taken && " · Taken"}
           </Button>
         ))}
       </div>

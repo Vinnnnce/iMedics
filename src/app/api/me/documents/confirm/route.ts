@@ -67,7 +67,7 @@ export const POST = withAuth(
       action: "VERIFICATION_DOCUMENT_ADDED",
       resourceType: "User",
       resourceId: user.id,
-      details: { kind },
+      details: { kind, attestedAuthentic: true },
       req,
     });
     return NextResponse.json({ document }, { status: 201 });

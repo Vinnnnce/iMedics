@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthenticityCheckbox } from "@/components/shared/authenticity-checkbox";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ export function DiagnosticReportUpload() {
   const [issuingFacility, setIssuingFacility] = useState("");
   const [issuedOn, setIssuedOn] = useState("");
   const [busy, setBusy] = useState(false);
+  const [attested, setAttested] = useState(false);
   const [error, setError] = useState("");
 
   const submit = async () => {
@@ -48,6 +50,7 @@ export function DiagnosticReportUpload() {
         sizeBytes: file.size,
         issuingFacility: issuingFacility.trim() || undefined,
         issuedOn: issuedOn || undefined,
+        attested,
       });
       const uploaded = await fetch(created.uploadUrl, {
         method: "PUT",
@@ -105,7 +108,8 @@ export function DiagnosticReportUpload() {
           </p>
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="button" className="w-full rounded-full" disabled={busy} onClick={submit}>
+        <AuthenticityCheckbox checked={attested} onChange={setAttested} />
+        <Button type="button" className="w-full rounded-full" disabled={busy || !attested} onClick={submit}>
           <Upload className="mr-1 h-4 w-4" /> {busy ? "Uploading…" : "Upload diagnostic document"}
         </Button>
       </CardContent>

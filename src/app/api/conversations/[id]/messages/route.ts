@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId, parseQuery } from "@/lib/api";
 import { assertCanSend, findConversation, CHAT_IMAGE_MIME_TYPES } from "@/lib/chat";
 import { finalizeChatImage } from "@/lib/uploads";
+import { badRequest } from "@/lib/errors";
 import { queueNotification } from "@/lib/notifications/service";
 
 const listSchema = z.object({
@@ -13,14 +14,16 @@ const listSchema = z.object({
 
 // GET /api/conversations/[id]/messages — the latest messages, or only those after `after` (for polling).
 // Opening a conversation marks the other person's messages as read.
+const replyPreview = { replyTo: { select: { body: true, type: true, senderId: true } } } as const;
+
 export const GET = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, { user, params }) => {
   const id = parseId((await params).id);
   await findConversation(user, id);
   const { after, limit } = parseQuery(req, listSchema);
 
   const rows = after
-    ? await prisma.chatMessage.findMany({ where: { conversationId: id, createdAt: { gt: after } }, orderBy: { createdAt: "asc" }, take: limit })
-    : (await prisma.chatMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "desc" }, take: limit })).reverse();
+    ? await prisma.chatMessage.findMany({ where: { conversationId: id, createdAt: { gt: after } }, orderBy: { createdAt: "asc" }, take: limit, include: replyPreview })
+    : (await prisma.chatMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "desc" }, take: limit, include: replyPreview })).reverse();
 
   await prisma.chatMessage.updateMany({
     where: { conversationId: id, senderId: { not: user.id }, readAt: null },
@@ -36,6 +39,7 @@ export const GET = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, {
       attachmentKey: m.attachmentKey,
       createdAt: m.createdAt,
       readAt: m.readAt,
+      replyTo: m.replyTo && { body: m.replyTo.body || (m.replyTo.type === "IMAGE" ? "Photo" : ""), mine: m.replyTo.senderId === user.id },
     })),
   });
 });
@@ -43,6 +47,7 @@ export const GET = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, {
 const sendSchema = z
   .object({
     body: z.string().trim().max(4000),
+    replyToId: z.string().uuid().optional(),
     image: z
       .object({
         key: z.string().min(1).max(300),
@@ -62,6 +67,11 @@ export const POST = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, 
   await assertCanSend(conversation);
   const data = await parseBody(req, sendSchema);
 
+  // A reply may only quote a message from this same conversation.
+  if (data.replyToId && !(await prisma.chatMessage.findFirst({ where: { id: data.replyToId, conversationId: id }, select: { id: true } }))) {
+    throw badRequest("The message you are replying to was not found");
+  }
+
   let type: "TEXT" | "IMAGE" = "TEXT";
   let attachmentKey: string | null = null;
   if (data.image) {
@@ -78,7 +88,7 @@ export const POST = withAuth<{ id: string }>(["DOCTOR", "PATIENT"], async (req, 
   }
 
   const message = await prisma.chatMessage.create({
-    data: { conversationId: id, senderId: user.id, body: data.body, type, attachmentKey },
+    data: { conversationId: id, senderId: user.id, body: data.body, type, attachmentKey, replyToId: data.replyToId },
   });
 
   // Tell the other participant (the text itself is never included). Rapid-fire messages are coalesced.

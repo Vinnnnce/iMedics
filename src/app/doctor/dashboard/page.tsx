@@ -1,3 +1,4 @@
+import { LocalGreeting } from "@/components/shared/local-greeting";
 import { APPOINTMENT_MODE_LABEL } from "@/lib/appointment-labels";
 import { callBlockReason } from "@/lib/calls/rules";
 import { findOpenCalls } from "@/lib/calls/open-calls";
@@ -219,7 +220,7 @@ export default async function DoctorDashboardPage() {
       <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs text-muted-foreground">Doctor workspace <span aria-hidden="true">/</span> Overview</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Good morning, {user.name ?? "Doctor"}</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight"><LocalGreeting name={user.name ?? "Doctor"} /></h1>
           <p className="mt-1 text-sm text-muted-foreground">Your day at a glance. Here is what needs your attention.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {doctorData.verificationStatus === "VERIFIED" && (

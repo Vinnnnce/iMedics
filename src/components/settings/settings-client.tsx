@@ -1,5 +1,6 @@
 "use client";
 
+import { fileDropProps } from "@/lib/file-drop";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -170,7 +171,7 @@ export function SettingsClient({ initial }: { initial: SettingsInitial }) {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4" {...fileDropProps((file) => void uploadAvatar(file))}>
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- account avatar from the profile-image API
                   <img
@@ -204,7 +205,7 @@ export function SettingsClient({ initial }: { initial: SettingsInitial }) {
                   >
                     {uploadingImage ? "Uploading…" : "Change picture"}
                   </Button>
-                  <p className="text-xs text-muted-foreground">PNG, JPG or WEBP, up to 5MB.</p>
+                  <p className="text-xs text-muted-foreground">Choose or drag in a photo. Large and iPhone photos are resized for you.</p>
                 </div>
               </div>
 

@@ -88,7 +88,7 @@ export const POST = withAuth(["PATIENT", "DOCTOR"], async (req: NextRequest, { u
     },
   });
 
-  await auditDocumentAccess(user, document.id, patientId, "DOCUMENT_UPLOAD_CREATED", { category: body.category, sizeBytes: body.sizeBytes });
+  await auditDocumentAccess(user, document.id, patientId, "DOCUMENT_UPLOAD_CREATED", { category: body.category, sizeBytes: body.sizeBytes, attestedAuthentic: true });
 
   if (user.role === "PATIENT") {
     const assignments = await prisma.patientAssignment.findMany({

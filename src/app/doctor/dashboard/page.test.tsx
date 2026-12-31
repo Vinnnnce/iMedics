@@ -41,7 +41,7 @@ it("renders the reference-style overview and keeps secondary practice details av
     where: expect.objectContaining({ status: "PENDING" }),
   }));
   expect(html).toContain("Doctor workspace");
-  expect(html).toContain("Good morning, Dr Patel");
+  expect(html).toContain("Welcome, Dr Patel");
   expect(html).toContain("Clinical tasks");
   expect(html).toContain("Results to review");
   expect(html).toContain("More workspace details");

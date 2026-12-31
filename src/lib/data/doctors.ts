@@ -4,6 +4,7 @@ import { portfolioItemIsPublic } from "../doctor-profile";
 
 const publicSelect = {
   id: true,
+  doctorNumber: true,
   specialty: true,
   subSpecialty: true,
   affiliation: true,

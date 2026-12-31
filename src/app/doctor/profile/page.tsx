@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { ProfessionalProfileForm } from "@/components/doctor/professional-profile-form";
+import { formatDoctorNumber } from "@/lib/doctor-number";
 import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
 export default async function DoctorProfilePage() {
@@ -14,7 +15,7 @@ export default async function DoctorProfilePage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
       <WorkspaceHeader title="Professional profile">
-          What patients see on your public profile. Nothing is published until you provide it.
+          Doctor number {formatDoctorNumber(doctor.doctorNumber)}. What patients see on your public profile; nothing is published until you provide it.
       </WorkspaceHeader>
       <ProfessionalProfileForm
         initial={{

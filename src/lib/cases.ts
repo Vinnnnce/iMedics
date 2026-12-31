@@ -8,7 +8,7 @@ import { badRequest, conflict, notFound } from "@/lib/errors";
  * Conventions (docs/SPECIFICATION.md, "Unified case management"):
  * - The patient's permanent MC- number stays on `Patient` — it is the record ID,
  *   never an episode identifier.
- * - Episode case numbers follow `MED1905-<TYPE>-<YEAR>-<SEQUENCE>` where TYPE
+ * - Episode case numbers follow `<TYPE><YY>-<SEQUENCE>` (e.g. C26-0001) where TYPE
  *   is a single letter (C, L, D, R, H) and SEQUENCE is a per-type-per-year
  *   counter allocated inside a transaction, so numbers are unique and gap-free
  *   per allocation order.
@@ -18,8 +18,6 @@ import { badRequest, conflict, notFound } from "@/lib/errors";
  *   appended to `CareCaseEvent` and validated against the transition table
  *   below so history cannot be silently rewritten.
  */
-
-export const CASE_NUMBER_PREFIX = "MED1905";
 
 const CASE_TYPE_CODES: Record<CareCaseType, string> = {
   CONSULTATION: "C",
@@ -59,7 +57,7 @@ async function allocateCaseNumber(
     create: { id: counterId(type, year), sequence: 1 },
     update: { sequence: { increment: 1 } },
   });
-  return `${CASE_NUMBER_PREFIX}-${CASE_TYPE_CODES[type]}-${year}-${String(counter.sequence).padStart(5, "0")}`;
+  return `${CASE_TYPE_CODES[type]}${String(year).slice(-2)}-${String(counter.sequence).padStart(4, "0")}`;
 }
 
 export type CreateCareCaseInput = {

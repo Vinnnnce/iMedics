@@ -44,6 +44,7 @@ const invoke = (analysisCategoryKey = "haematology") =>
         analysisCategoryKey,
         testDate: "2026-12-01",
         values: [{ name: "Haemoglobin", value: "13.2" }],
+        attested: true,
       }),
     }),
     { params: Promise.resolve({}) },

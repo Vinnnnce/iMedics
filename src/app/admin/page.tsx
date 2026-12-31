@@ -3,6 +3,8 @@ import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, PageHeader, StatCard, ago } from "@/components/admin/ui";
 import { getOverview } from "@/lib/admin/overview";
+import { getLicenceTracker } from "@/lib/admin/licences";
+import { LicenceTracker } from "@/components/admin/licence-tracker";
 import { describeAction } from "@/lib/admin/audit-labels";
 import { formatMoney } from "@/lib/money";
 import { formatClinicDateTime } from "@/lib/format";
@@ -12,7 +14,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
   await requirePageRole("ADMIN");
-  const o = await getOverview();
+  const [o, licences] = await Promise.all([getOverview(), getLicenceTracker()]);
+  const expired = licences.expiring.filter((l) => l.days <= 0).length;
   const oldestDays = o.verifications.oldestPendingDays;
 
   const attention = [
@@ -24,6 +27,7 @@ export default async function AdminOverviewPage() {
     o.payments.stuckRefunds > 0 && { key: "refunds", href: "/admin/payments?status=REFUND_PENDING", tone: "danger" as const, title: `${o.payments.stuckRefunds} refund${o.payments.stuckRefunds === 1 ? "" : "s"} pending for over a day`, hint: "Check the payment gateway" },
     o.payments.failed7 > 0 && { key: "failed", href: "/admin/payments?status=FAILED", tone: "warning" as const, title: `${o.payments.failed7} failed payment${o.payments.failed7 === 1 ? "" : "s"} this week`, hint: "" },
     o.users.suspended + o.users.banned > 0 && { key: "restricted", href: "/admin/users?status=SUSPENDED", tone: "warning" as const, title: `${o.users.suspended + o.users.banned} restricted account${o.users.suspended + o.users.banned === 1 ? "" : "s"}`, hint: `${o.users.suspended} suspended, ${o.users.banned} banned` },
+    licences.expiring.length > 0 && { key: "licences", href: "#licences", tone: expired > 0 ? ("danger" as const) : ("warning" as const), title: `${licences.expiring.length} doctor licence${licences.expiring.length === 1 ? "" : "s"} expired or expiring`, hint: expired > 0 ? `${expired} already expired` : "" },
   ].filter(Boolean) as { key: string; href: string; tone: "warning" | "danger"; title: string; hint: string }[];
 
   const paymentLabels: [string, string][] = [["SUCCESSFUL", "Successful"], ["PENDING", "Awaiting payment"], ["FAILED", "Failed"], ["REFUND_PENDING", "Refund in progress"], ["REFUNDED", "Refunded"], ["CANCELLED", "Cancelled"]];
@@ -77,6 +81,8 @@ export default async function AdminOverviewPage() {
           href="/admin/payments"
         />
       </section>
+
+      <LicenceTracker {...licences} />
 
       <section aria-label="Trends" className="grid gap-4 lg:grid-cols-3">
         <Card className="beeline-card"><CardContent className="p-4"><BarChart data={o.series.registrations} label="New registrations" /></CardContent></Card>

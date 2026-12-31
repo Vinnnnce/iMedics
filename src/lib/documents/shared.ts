@@ -1,3 +1,4 @@
+import { attestedSchema } from "../attestation";
 import { z } from "zod";
 
 /**
@@ -50,6 +51,7 @@ export const createDocumentSchema = z.object({
   issuedOn: z.coerce.date().optional(),
   issuingFacility: z.string().trim().max(200).optional(),
   notes: z.string().trim().max(1000).optional(),
+  attested: attestedSchema,
 });
 
 export const updateDocumentSchema = z.object({

@@ -1,12 +1,14 @@
-/**
- * Time-of-day greeting in the platform's clinic timezone (Africa/Lagos, WAT).
- * Pure function so it can be unit-tested without a server environment.
- */
-export function greetingFor(date: Date = new Date()): "Good morning" | "Good afternoon" | "Good evening" {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Lagos" }).format(date)
-  );
+export type Greeting = "Good morning" | "Good afternoon" | "Good evening";
+
+export function greetingForHour(hour: number): Greeting {
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
+}
+
+/** Greeting in the clinic timezone (Africa/Lagos), for server-rendered content. */
+export function greetingFor(date: Date = new Date()): Greeting {
+  return greetingForHour(
+    Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Lagos" }).format(date)),
+  );
 }

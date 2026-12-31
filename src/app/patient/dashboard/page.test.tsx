@@ -99,7 +99,7 @@ beforeEach(() => {
 it("presents the patient overview using the patient's available records", async () => {
   const html = renderToStaticMarkup(await PatientDashboard());
 
-  expect(html).toContain("Good morning, Amina");
+  expect(html).toContain("Welcome, Amina");
   expect(html).toContain("Dr Sample");
   expect(html).toContain("Kidney function");
   expect(html).toContain("Sample medicine");

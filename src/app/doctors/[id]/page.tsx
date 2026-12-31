@@ -14,6 +14,7 @@ import { getDoctorProfileView } from "@/lib/data/doctors";
 import { clinicToday } from "@/lib/clinic-time";
 import { formatDate, initials } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
+import { formatDoctorNumber } from "@/lib/doctor-number";
 import { z } from "zod";
 
 export default async function DoctorProfilePage({
@@ -82,6 +83,7 @@ export default async function DoctorProfilePage({
           <div className="flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold">{doctor.name}</h1>
+              <span className="text-xs text-muted-foreground">{formatDoctorNumber(doctor.doctorNumber)}</span>
               {doctor.specialty && <Badge variant="secondary" className="rounded-lg">{doctor.specialty}</Badge>}
             </div>
             <p className="text-sm text-muted-foreground">{[doctor.affiliation, doctor.location].filter(Boolean).join(" — ")}</p>

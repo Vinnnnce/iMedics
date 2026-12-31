@@ -4,6 +4,7 @@ import type { LabCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { badRequest, conflict } from "@/lib/errors";
+import { attestedSchema } from "@/lib/attestation";
 import { writeAudit } from "@/lib/audit";
 import { labValueSchema, toLabValueRow } from "@/lib/documents/lab-values";
 import { queueNotification } from "@/lib/notifications/service";
@@ -19,6 +20,7 @@ const createSchema = z.object({
   values: z.array(labValueSchema).max(200),
   /** A file will follow and AI may read it, so typing the values is optional. */
   allowAiReading: z.boolean().default(false),
+  attested: attestedSchema,
 }).refine((data) => data.values.length > 0 || data.allowAiReading, { message: "Enter at least one value, or attach a report and allow AI to read it", path: ["values"] });
 
 export const POST = withAuth(["PATIENT"], async (req, { user }) => {
@@ -75,7 +77,7 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
     action: "PATIENT_LAB_RESULT_UPLOADED",
     resourceType: "LabResult",
     resourceId: result.id,
-    details: { values: data.values.length, category: data.category, analysisCategoryKey: analysisCategory.key },
+    details: { attestedAuthentic: true, values: data.values.length, category: data.category, analysisCategoryKey: analysisCategory.key },
     req,
   });
 

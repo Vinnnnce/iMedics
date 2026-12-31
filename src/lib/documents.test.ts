@@ -52,6 +52,7 @@ beforeEach(resetMocks);
 describe("createDocumentSchema", () => {
   it("accepts a valid document payload", () => {
     const parsed = createDocumentSchema.parse({
+      attested: true,
       title: "Chest X-ray",
       category: "IMAGING_REPORT",
       fileName: "xray.png",

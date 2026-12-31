@@ -15,7 +15,8 @@ export async function uploadVerificationDocument(file: File, kind: string): Prom
   const confirm = await fetch("/api/me/documents/confirm", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key, fileName: file.name, mimeType, kind }),
+    // Every caller shows the authenticity checkbox and only uploads once it is ticked.
+    body: JSON.stringify({ key, fileName: file.name, mimeType, kind, attested: true }),
   });
   if (!confirm.ok) throw new Error((await confirm.json().catch(() => null))?.error ?? "Could not attach the document");
 }

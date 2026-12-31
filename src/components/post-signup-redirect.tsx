@@ -1,5 +1,7 @@
 "use client";
 
+import { AuthenticityCheckbox } from "@/components/shared/authenticity-checkbox";
+import { ATTESTATION_REQUIRED } from "@/lib/attestation";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import Link from "next/link";
+import { fileDropProps } from "@/lib/file-drop";
 import { uploadVerificationDocument } from "@/lib/verification-upload";
 import { uploadProfileImage } from "@/lib/profile-image-upload";
 import { VerificationStatusPanel } from "@/components/shared/verification-status-panel";
@@ -242,6 +245,7 @@ export default function PostSignupRedirect() {
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [reviewedForType, setReviewedForType] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [attested, setAttested] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [, setDirection] = useState<"forward" | "backward">("forward");
@@ -629,6 +633,11 @@ export default function PostSignupRedirect() {
       return;
     }
 
+    if (regData.documents.length > 0 && !attested) {
+      setError(ATTESTATION_REQUIRED);
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -779,6 +788,7 @@ export default function PostSignupRedirect() {
     round?: boolean;
   }) => (
     <div
+      {...fileDropProps((file) => void handleProfileImageSelect(file))}
       className={`rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
         fieldErrors.profileImage
           ? "border-destructive"
@@ -1812,6 +1822,8 @@ export default function PostSignupRedirect() {
                 {error}
               </div>
             )}
+
+            {regData.documents.length > 0 && <AuthenticityCheckbox checked={attested} onChange={setAttested} />}
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <Button

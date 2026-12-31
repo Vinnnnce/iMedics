@@ -60,6 +60,7 @@ it("announces reminder schedule selections", async () => {
 it("labels the source file input and announces upload validation errors", () => {
   render(<LabResultUpload />);
   expect(screen.getByLabelText("Original report files")).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox", { name: /authentic/ }));
   fireEvent.click(screen.getByRole("button", { name: /Upload laboratory report/ }));
   expect(screen.getByRole("alert").textContent).toContain("at least one test result");
 });

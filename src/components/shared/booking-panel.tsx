@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/money";
 interface Slot {
   startsAt: string;
   durationMinutes: number;
+  taken: boolean;
 }
 
 interface Fee {
@@ -159,18 +160,20 @@ export function BookingPanel({
         <div>
           <p className="mb-2 text-xs text-muted-foreground">Available times (West Africa Time)</p>
           {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
-          {!loading && slots.length === 0 && <p className="text-sm text-muted-foreground">No free slots on this date.</p>}
+          {!loading && slots.every((s) => s.taken) && <p className="text-sm text-muted-foreground">No free slots on this date.</p>}
           <div className="flex flex-wrap gap-2">
             {slots.map((s) => (
               <Button
                 key={s.startsAt}
                 type="button"
                 size="sm"
+                disabled={s.taken}
                 variant={slot === s.startsAt ? "default" : "outline"}
                 className={slot === s.startsAt ? "bg-foreground text-background rounded-lg" : "rounded-lg"}
                 onClick={() => setSlot(s.startsAt)}
               >
                 {timeOf(s.startsAt)}
+                {s.taken && " · Taken"}
               </Button>
             ))}
           </div>

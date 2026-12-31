@@ -1,3 +1,4 @@
+import { attestedSchema } from "./attestation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { badRequest } from "./errors";
@@ -144,6 +145,7 @@ export const verificationUploadRequestSchema = z.object({
   mimeType: z.enum(VERIFICATION_MIME_TYPES, { error: "Only PDF, JPG, PNG or WebP files are allowed" }),
   sizeBytes: z.number().int().min(1).max(MAX_UPLOAD_BYTES),
   kind: z.enum(DOCUMENT_KIND_KEYS).default("OTHER"),
+  attested: attestedSchema,
 });
 
 export const verificationConfirmSchema = z.object({

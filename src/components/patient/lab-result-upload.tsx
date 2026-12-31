@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthenticityCheckbox } from "@/components/shared/authenticity-checkbox";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ export function LabResultUpload() {
   const [files, setFiles] = useState<File[]>([]);
   const [allowAiReading, setAllowAiReading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [attested, setAttested] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -96,6 +98,7 @@ export function LabResultUpload() {
         panelType,
         analysisCategoryKey,
         testDate,
+        attested,
         labName: labName || undefined,
         allowAiReading: allowAiReading && files.length > 0,
         values: filled.map((row) => ({
@@ -219,7 +222,8 @@ export function LabResultUpload() {
       </Card>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="button" className="w-full rounded-full" disabled={busy} onClick={submit}>
+      <AuthenticityCheckbox checked={attested} onChange={setAttested} />
+        <Button type="button" className="w-full rounded-full" disabled={busy || !attested} onClick={submit}>
         <Upload className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Upload laboratory report"}
       </Button>
     </div>

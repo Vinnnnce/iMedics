@@ -262,6 +262,7 @@ model ProductTour {
 }
 
 model DoctorProfile {
+  doctorNumber              Int                          @unique @default(autoincrement()) @map("doctor_number")
   id                        String                       @id @default(uuid()) @db.Uuid
   userId                    String                       @unique @map("user_id") @db.Uuid
   gender                    Gender?
@@ -1264,6 +1265,9 @@ model ChatMessage {
   attachmentKey  String?      @map("attachment_key")
   readAt         DateTime?    @map("read_at")
   createdAt      DateTime     @default(now()) @map("created_at")
+  replyToId      String?      @map("reply_to_id") @db.Uuid
+  replyTo        ChatMessage? @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        ChatMessage[] @relation("ChatReply")
   appointment    Appointment? @relation(fields: [appointmentId], references: [id])
   conversation   Conversation @relation(fields: [conversationId], references: [id])
   sender         User         @relation(fields: [senderId], references: [id])

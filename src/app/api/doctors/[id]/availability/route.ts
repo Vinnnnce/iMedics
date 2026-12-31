@@ -9,7 +9,7 @@ import { ACTIVE_APPOINTMENT_STATUSES, MAX_APPOINTMENT_MINUTES, addMinutes, overl
 
 const querySchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD") });
 
-// GET /api/doctors/[id]/availability?date=YYYY-MM-DD — free booking slots on a Nigeria (WAT) date.
+// GET /api/doctors/[id]/availability?date=YYYY-MM-DD — future booking slots (with a taken flag) on a Nigeria (WAT) date.
 export const GET = withAuth<{ id: string }>(null, async (req, { params }) => {
   const doctorId = parseId((await params).id);
   const { date } = parseQuery(req, querySchema);
@@ -38,9 +38,13 @@ export const GET = withAuth<{ id: string }>(null, async (req, { params }) => {
 
   const now = new Date();
   const slots = slotsOnClinicDate(windows, date, doctor.timeZone)
-    .filter(({ startsAt, durationMinutes, bufferMinutes }) =>
-      startsAt > now && !booked.some((b) => overlaps(startsAt, durationMinutes + bufferMinutes, b.scheduledAt, b.durationMinutes + b.bufferMinutes)))
-    .map(({ startsAt, durationMinutes }) => ({ startsAt: startsAt.toISOString(), durationMinutes }));
+    .filter(({ startsAt }) => startsAt > now)
+    // Booked times are returned as taken, not hidden, so patients can see why they cannot pick them.
+    .map(({ startsAt, durationMinutes, bufferMinutes }) => ({
+      startsAt: startsAt.toISOString(),
+      durationMinutes,
+      taken: booked.some((b) => overlaps(startsAt, durationMinutes + bufferMinutes, b.scheduledAt, b.durationMinutes + b.bufferMinutes)),
+    }));
 
   return NextResponse.json({ date, slots });
 });

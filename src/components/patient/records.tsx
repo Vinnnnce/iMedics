@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthenticityCheckbox } from "@/components/shared/authenticity-checkbox";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ export function PatientRecords() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [attested, setAttested] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [shareTarget, setShareTarget] = useState<DocumentRow | null>(null);
   const [shareUserId, setShareUserId] = useState("");
@@ -95,6 +97,7 @@ export function PatientRecords() {
         fileName: file.name,
         mimeType: file.type,
         sizeBytes: file.size,
+        attested,
       };
       const created = await apiClient.post<{ document: { id: string }; uploadUrl: string }>("/patient/documents", body);
       // PUT the file to the presigned URL (no content-type header: it is bound to the signature).
@@ -103,6 +106,7 @@ export function PatientRecords() {
       // Verify the stored object matches its declared type.
       await apiClient.post(`/patient/documents/${created.document.id}`, {});
       toast.success("Document uploaded");
+      setAttested(false);
       setShowUpload(false);
       if (fileRef.current) fileRef.current.value = "";
       void Promise.resolve().then(load);
@@ -227,7 +231,8 @@ export function PatientRecords() {
                 ))}
               </select>
             </div>
-            <Button onClick={upload} disabled={uploading}>{uploading ? "Uploading…" : "Upload securely"}</Button>
+            <AuthenticityCheckbox checked={attested} onChange={setAttested} />
+            <Button onClick={upload} disabled={uploading || !attested}>{uploading ? "Uploading…" : "Upload securely"}</Button>
           </CardContent>
         </Card>
       )}
