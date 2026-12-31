@@ -654,6 +654,7 @@ model Patient {
   languagePreferences     PatientLanguagePreference[]
   dataRequests            PatientDataRequest[]
   consultationSessions    ConsultationSession[] @relation("ConsultationSessionPatient")
+  fhirGrants              FhirGrant[]
   recordingConsents       ConsultationRecordingConsent[] @relation("RecordingConsentPatient")
   mergedInto              Patient?                    @relation("PatientMerge", fields: [mergedIntoPatientId], references: [id], onDelete: SetNull)
   mergedRecords           Patient[]                   @relation("PatientMerge")
@@ -7631,4 +7632,26 @@ model PatientStudyImage {
 
   @@index([studyId])
   @@map("patient_study_images")
+}
+
+/// Patient-approved, time-limited access for an external FHIR app. Only hashes of codes and tokens are stored.
+model FhirGrant {
+  id            String    @id @default(uuid()) @db.Uuid
+  patientId     String    @map("patient_id") @db.Uuid
+  clientId      String    @map("client_id") @db.VarChar(120)
+  clientName    String    @map("client_name") @db.VarChar(160)
+  scopes        String[]
+  redirectUri   String    @map("redirect_uri")
+  codeChallenge String    @map("code_challenge") @db.VarChar(128)
+  codeHash      String    @unique @map("code_hash") @db.VarChar(64)
+  codeExpiresAt DateTime  @map("code_expires_at")
+  codeUsedAt    DateTime? @map("code_used_at")
+  tokenHash     String?   @unique @map("token_hash") @db.VarChar(64)
+  expiresAt     DateTime? @map("expires_at")
+  revokedAt     DateTime? @map("revoked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  patient       Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, createdAt])
+  @@map("fhir_grants")
 }

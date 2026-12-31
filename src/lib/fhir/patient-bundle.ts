@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import { labCoding, quantity } from "./terminology";
 
 /**
  * Patient-level FHIR R4 export of the unified electronic case file.
@@ -135,15 +136,12 @@ export function patientCaseFileFhirBundle(input: CaseFileFhirInput, now = new Da
           resourceType: "Observation",
           id,
           status: r.status === "VERIFIED" ? "final" : "preliminary",
-          code: { text: v.name, ...(v.code ? { coding: [{ system: "http://loinc.org", code: v.code, display: v.name }] } : {}) },
+          code: { text: v.name, ...(v.code ? { coding: [labCoding(v.code, v.name)] } : {}) },
           subject: { reference: patientUrl },
           effectiveDateTime: iso(r.testDate),
           ...(v.numericValue != null
             ? {
-                valueQuantity: {
-                  value: v.numericValue,
-                  ...(v.unit ? { unit: v.unit, system: "http://unitsofmeasure.org", code: v.unit } : {}),
-                },
+                valueQuantity: quantity(v.numericValue, v.unit),
               }
             : { valueString: v.value }),
           ...(v.refLow != null || v.refHigh != null

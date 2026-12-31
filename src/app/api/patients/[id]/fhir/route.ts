@@ -29,7 +29,7 @@ export const GET = withAuth<Params>(["DOCTOR", "PATIENT"], async (req, { user, p
       take: 100,
       include: { items: true },
     }),
-    prisma.consultation.findMany({ where: { patientId: id }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.consultation.findMany({ where: { patientId: id, status: "FINALIZED" }, orderBy: { createdAt: "desc" }, take: 100 }),
     prisma.admission.findMany({ where: { patientId: id }, orderBy: { admissionDate: "desc" }, take: 100 }),
   ]);
 

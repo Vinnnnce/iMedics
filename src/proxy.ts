@@ -25,6 +25,9 @@ const isPublicRoute = createRouteMatcher([
   "/api/support/contact",
   // Twilio call events (the request signature is the credential).
   "/api/webhooks/twilio/video",
+  // External FHIR apps: discovery and token exchange are public; reads require a bearer token.
+  "/api/fhir/r4/(.*)",
+  "/api/fhir/oauth/token",
   // Invited call guests have no account: single-use link plus a code sent to their phone.
   "/join/(.*)",
   "/api/public/call-guest/(.*)",

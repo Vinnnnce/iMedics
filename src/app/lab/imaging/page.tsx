@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DicomViewer, type ViewerInstance } from "@/components/imaging/dicom-viewer";
+import { PacsImport } from "@/components/imaging/pacs-import";
+import { pacsImportEnabled } from "@/lib/imaging/features";
 
 interface StudyRow { id: string; modality: string; bodyPart: string | null; description: string | null; studyDate: string | null; patientMatch: string; patient: { firstName: string; lastName: string; caseNumber: string } }
 interface StudyDetail { id: string; patientMatch: string; patient: { firstName: string; lastName: string; caseNumber: string }; series: { id: string; description: string | null; instances: { id: string; mimeType: string; frames: number }[] }[] }
@@ -66,6 +68,7 @@ export default function ImagingPage() {
         <p className="mt-1 text-sm text-muted-foreground">Select a study to view its images and identity status.</p>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {pacsImportEnabled() && <PacsImport onImported={() => setAttempt((n) => n + 1)} />}
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <Card>
           <CardHeader><CardTitle className="text-sm">Studies</CardTitle></CardHeader>

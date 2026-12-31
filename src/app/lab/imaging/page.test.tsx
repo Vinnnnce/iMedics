@@ -4,6 +4,9 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, it, vi } from "vitest";
 import ImagingPage from "./page";
 
+// These cover the worklist; PACS import makes its own requests.
+vi.mock("@/lib/imaging/features", () => ({ pacsImportEnabled: () => false }));
+
 vi.mock("@/components/imaging/dicom-viewer", () => ({
   DicomViewer: () => <div>Study viewer</div>,
 }));

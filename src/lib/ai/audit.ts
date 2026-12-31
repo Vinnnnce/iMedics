@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { geminiModel } from "./gemini";
 
 /**
  * AI governance audit trail. Every AI feature call records the acting user,
@@ -18,11 +19,12 @@ export type AiFeature =
   | "CLINICAL_DOCUMENTATION";
 
 export function aiProviderName(): string {
+  if (process.env.AI_PROVIDER === "gemini") return "gemini";
   return process.env.KIMI_API_KEY ? "kimi" : "none";
 }
 
 export function aiModelName(): string | null {
-  return process.env.KIMI_MODEL ?? "kimi-k3";
+  return process.env.AI_PROVIDER === "gemini" ? geminiModel() : process.env.KIMI_MODEL ?? "kimi-k3";
 }
 
 export async function logAiUsage(input: {

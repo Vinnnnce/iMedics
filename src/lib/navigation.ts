@@ -1,9 +1,10 @@
 import {
   BarChart3, BedDouble, Bell, Briefcase, Building2, Calendar, CalendarClock, ClipboardList, CreditCard, FileText, HelpCircle,
   FlaskConical, FolderOpen, Home, IdCard, LayoutDashboard, MessageSquare, Pill, Receipt, Search, Settings, Store,
-  Share2, Shield, Sparkles, Stethoscope, Tags, UserCog, User, Users, Wallet, HeartPulse, type LucideIcon,
+  Share2, Shield, Sparkles, Stethoscope, Tags, UserCog, User, Users, Wallet, HeartPulse, Link2, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@prisma/client";
+import { doctorAssistantEnabled } from "./assistant/features";
 import { ROLE_POLICY } from "./roles";
 
 export interface NavItem { href: string; label: string; icon: LucideIcon }
@@ -43,6 +44,7 @@ export const PATIENT_HEALTH_LINKS: readonly NavItem[] = [
   { href: "/patient/reminders", label: "Medication reminders", icon: Bell },
   { href: "/patient/documents", label: "Documents", icon: FileText },
   { href: "/patient/safety", label: "Medical alerts", icon: Shield },
+  { href: "/patient/connected-apps", label: "Connected apps", icon: Link2 },
   { href: "/patient/emergency-profile", label: "Emergency profile", icon: HeartPulse },
   { href: "/patient/case-reports?tab=documents", label: "Hospital documents", icon: FileText },
   { href: "/patient/case-reports", label: "Case reports", icon: FileText },
@@ -78,6 +80,7 @@ export const ROLE_NAVIGATION: Record<Role, readonly NavItem[]> = {
     { href: "/doctor/subscription", label: "Subscription", icon: CreditCard },
     { href: "/doctor/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/doctor/performance", label: "My performance", icon: BarChart3 },
+    ...(doctorAssistantEnabled() ? [{ href: "/doctor/assistant", label: "Assistant", icon: Sparkles }] : []),
     { href: "/doctor/ai-tools", label: "AI Review", icon: Sparkles },
     { href: "/doctor/diagnostics", label: "Upload Media", icon: FileText },
     { href: "/doctor/services", label: "Services", icon: Briefcase },

@@ -29,6 +29,17 @@ Use made-up people and anonymised or sample files only.
 | 15 | Doctor writes a prescription and a referral | Patient sees both | |
 | 16 | Book and pay, doctor never joins | Listed on `/admin/calls` after the window closes | |
 
+## Optional features (phases 7 to 9)
+All are off by default. Test Telemedicine above first, then switch on one at a time.
+
+| Feature | Switch on with | Also needed | Test | Pass |
+|---|---|---|---|---|
+| FHIR patient access (`docs/FHIR_API.md`) | `NEXT_PUBLIC_FEATURE_FHIR_API=true`, `FHIR_CLIENTS` | migration `fhir_patient_access` | Approve an app, read the record, remove access; reading then fails | |
+| PACS import (`docs/PACS.md`) | `NEXT_PUBLIC_FEATURE_PACS_IMPORT=true` | DICOMweb server, S3, a diagnostic-centre account | Import a sample study; a wrong date of birth is refused | |
+| Doctor assistant | `NEXT_PUBLIC_FEATURE_DOCTOR_ASSISTANT=true` | AI enabled including `DOCTOR_ASSISTANT`; Gemini key for voice | Ask for a summary; another doctor's patient is never found; a draft is not sent until Send | |
+
+These switches are read at build time, so redeploy after changing one.
+
 ## Before real patients
 - [ ] Legal review: Nigeria Data Protection Act, transfer of data abroad, telemedicine practice rules.
 - [ ] Agreements and data terms with Twilio, Google (paid tier) and AWS.
@@ -41,6 +52,7 @@ Use made-up people and anonymised or sample files only.
 ## Known limitations
 - Viewer cannot show compressed or colour DICOM.
 - Only lab reports are read by AI.
-- Transcription runs inside the request; long calls may time out. No live captions.
+- Transcription runs inside the request; long calls may time out. No live call captions.
 - Chat opens beside the call in a new tab.
 - Automated browser tests are not included.
+- Not built: sending studies to a PACS, modality worklist, OHIF, importing FHIR data, clinical decision support.
