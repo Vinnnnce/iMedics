@@ -12,7 +12,7 @@ export async function requireCallAppointment(user: User, id: string) {
       : { patient: { userId: user.id, deletedAt: null } };
   const appointment = await prisma.appointment.findFirst({
     where: { AND: [{ id }, access] },
-    include: { payment: { select: { status: true } }, patient: { select: { userId: true } }, callSession: true },
+    include: { payment: { select: { status: true } }, patient: { select: { userId: true } }, doctor: { select: { userId: true } }, callSession: true },
   });
   if (!appointment) throw notFound("Appointment not found");
   return appointment;

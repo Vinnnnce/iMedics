@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { PhoneReminders } from "@/components/shared/phone-reminders";
+import { NotificationTest } from "@/components/shared/notification-test";
 import { apiClient } from "@/lib/api-client";
 import { subscribeWithVapidKey } from "@/lib/notifications/browser-push";
 
@@ -155,6 +156,7 @@ export function NotificationPreferences() {
           )}
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
+        <NotificationTest />
         <PhoneReminders />
       </CardContent>
     </Card>

@@ -39,21 +39,21 @@ export function ConsentPanel({ appointmentId, isDoctor, inCall }: { appointmentI
   if (!consent) return null;
 
   return (
-    <section aria-labelledby="consent-heading" className="space-y-2 rounded-xl border p-4 text-sm">
+    <section aria-labelledby="consent-heading" className="space-y-3 rounded-2xl border border-border bg-card p-5 text-sm">
       <h2 id="consent-heading" className="font-semibold">Recording and AI notes</h2>
       {isDoctor ? (
         <>
           <p>{consent.recording ? `Your patient allows recording${consent.aiProcessing ? " and AI notes" : ", but not AI notes"}.` : "Your patient has not allowed recording."}</p>
           {!inCall && consent.aiProcessing && !consent.active && (
             <>
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => run(async () => { await apiClient.post(`${base}/transcript`); setDone(true); })}>
+              <Button size="touch" variant="outline" disabled={busy} onClick={() => run(async () => { await apiClient.post(`${base}/transcript`); setDone(true); })}>
                 {busy ? "Transcribing…" : "Create transcript"}
               </Button>
               {done && <p role="status">Transcript saved. Open the clinical workspace to draft and sign the note.</p>}
             </>
           )}
           {inCall && (consent.recording || consent.active) && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => apiClient.post(`${base}/recording`, { recording: !consent.active }))}>
+            <Button size="touch" variant="outline" disabled={busy} onClick={() => run(() => apiClient.post(`${base}/recording`, { recording: !consent.active }))}>
               {consent.active ? "Stop recording" : "Start recording"}
             </Button>
           )}
@@ -66,8 +66,8 @@ export function ConsentPanel({ appointmentId, isDoctor, inCall }: { appointmentI
             and you can change your mind at any time.
           </p>
           <div className="flex flex-wrap gap-2">
-            {!consent.aiProcessing && <Button size="sm" variant="outline" disabled={busy} onClick={() => choose(true, true)}>Allow recording and AI notes</Button>}
-            {consent.recording && <Button size="sm" variant="destructive" disabled={busy} onClick={() => choose(false, false)}>Withdraw and delete audio</Button>}
+            {!consent.aiProcessing && <Button size="touch" variant="outline" disabled={busy} onClick={() => choose(true, true)}>Allow recording and AI notes</Button>}
+            {consent.recording && <Button size="touch" variant="destructive" disabled={busy} onClick={() => choose(false, false)}>Withdraw and delete audio</Button>}
           </div>
           <p role="status">{consent.recording ? `You allow recording${consent.aiProcessing ? " and AI notes" : ""}.` : "Nothing will be recorded."}</p>
         </>

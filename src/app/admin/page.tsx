@@ -59,6 +59,7 @@ export default async function AdminOverviewPage() {
             ))}
           </div>
         )}
+        <Link href="/admin/calls" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">Telemedicine call metrics →</Link>
       </section>
 
       <section aria-label="Key figures" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

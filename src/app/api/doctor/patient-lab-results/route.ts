@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/api";
 import { getVerifiedDoctorProfile } from "@/lib/access";
+import { openExternalItems } from "@/lib/investigations/external";
 
 export const GET = withAuth(["DOCTOR"], async (_req, { user }) => {
   const doctor = await getVerifiedDoctorProfile(user);
@@ -26,5 +27,16 @@ export const GET = withAuth(["DOCTOR"], async (_req, { user }) => {
         },
       })
     : [];
-  return NextResponse.json({ results });
+  const openRequests = await prisma.investigation_order_items.findMany({
+    where: openExternalItems(patientIds),
+    select: { id: true, name_snapshot: true, investigation_orders: { select: { patient_id: true, order_number: true } } },
+  });
+  return NextResponse.json({
+    results: results.map((result) => ({
+      ...result,
+      openRequests: openRequests
+        .filter((item) => item.investigation_orders.patient_id === result.patientId)
+        .map((item) => ({ id: item.id, label: `${item.name_snapshot} (${item.investigation_orders.order_number})` })),
+    })),
+  });
 });

@@ -1,46 +1,80 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Loader2, LogOut, Mic, MicOff, Phone, Radio, Video, VideoOff, Wifi, WifiOff } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { useVideoCall } from "./use-video-call";
 
 type Call = ReturnType<typeof useVideoCall>;
 export type CallStageProps = Omit<Call, "join"> & { onJoin: () => void; waitingFor: string; error: string | null; children?: ReactNode };
 
-/** The call screen shared by patients, doctors and invited guests. */
+/** The call surface shared by patients, doctors and invited guests. */
 export function CallStage({ recording, state, others, videoOn, muted, weakNetwork, error, localRef, remoteRef, onJoin, leave, toggleVideo, toggleMute, waitingFor, children }: CallStageProps) {
   const inCall = state === "connected" || state === "reconnecting";
-  const status = {
-    idle: "Calls start with audio only to save data. Turn video on whenever you like.",
+  const busy = state === "connecting" || state === "reconnecting";
+  const headline = {
+    idle: "Ready when you are",
     connecting: "Connecting…",
     connected: others === 0 ? `Waiting for ${waitingFor} to join…` : "Connected",
     reconnecting: "Connection lost. Reconnecting…",
-    left: "You have left the call.",
+    left: "You have left the call",
   }[state];
+  const hint = state === "idle"
+    ? "Calls start with audio only to save data. Turn video on whenever you like."
+    : state === "connected" && others === 0 ? "We have let them know you are here. Keep this page open." : null;
 
   return (
-    <div className="space-y-4">
-      <p role="status" className="text-sm text-muted-foreground">{status}</p>
-      {recording && (
-        <p role="alert" className="flex items-center gap-2 rounded-lg border border-destructive px-3 py-2 text-sm font-semibold text-destructive">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-destructive" />Recording: audio from this call is being recorded
-        </p>
+    <div className="@container space-y-3">
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {inCall && weakNetwork && videoOn && <p className="text-sm text-muted-foreground">Your network is weak. Turning video off will keep the audio clearer.</p>}
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <div ref={remoteRef} className="space-y-2" />
-        <div ref={localRef} />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" aria-pressed={videoOn} onClick={toggleVideo}>{videoOn ? "Turn video off" : "Turn video on"}</Button>
+
+      <section aria-label="Call" className="relative aspect-3/4 overflow-hidden rounded-2xl border border-border bg-muted @lg:aspect-video">
+        {/* Sits under the remote video, so nothing shifts when it arrives. */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+          {busy ? <Loader2 aria-hidden="true" className="size-8 text-muted-foreground motion-safe:animate-spin" /> : <Phone aria-hidden="true" className="size-8 text-muted-foreground" />}
+          <p role="status" className="text-base font-medium">{headline}</p>
+          {hint && <p className="max-w-sm text-sm text-muted-foreground">{hint}</p>}
+        </div>
+        <div ref={remoteRef} className="absolute inset-0 [&_video]:size-full [&_video]:object-cover" />
+        <div ref={localRef} className="absolute end-3 bottom-3 w-1/4 min-w-24 overflow-hidden rounded-lg border border-border bg-background empty:hidden [&_video]:w-full" />
+
+        <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-2">
+          {recording && (
+            <Badge role="alert" variant="outline" className="border-destructive bg-background text-destructive">
+              <Radio aria-hidden="true" />Recording audio
+            </Badge>
+          )}
+          {inCall && (
+            <Badge variant="outline" className="bg-background">
+              {weakNetwork ? <WifiOff aria-hidden="true" /> : <Wifi aria-hidden="true" />}
+              {weakNetwork ? (videoOn ? "Weak network: turn video off" : "Weak network") : "Network good"}
+            </Badge>
+          )}
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {inCall && (
+          <Button type="button" size="touch" variant={muted ? "secondary" : "outline"} aria-pressed={muted} onClick={toggleMute}>
+            {muted ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}{muted ? "Unmute" : "Mute"}
+          </Button>
+        )}
+        <Button type="button" size="touch" variant="outline" onClick={toggleVideo}>
+          {videoOn ? <VideoOff aria-hidden="true" /> : <Video aria-hidden="true" />}{videoOn ? "Turn video off" : "Turn video on"}
+        </Button>
         {inCall ? (
-          <>
-            <Button type="button" variant="outline" aria-pressed={muted} onClick={toggleMute}>{muted ? "Unmute" : "Mute"}</Button>
-            <Button type="button" variant="outline" onClick={leave}>Leave</Button>
-          </>
+          <Button type="button" size="touch" variant="destructive" onClick={leave}>
+            <LogOut aria-hidden="true" />Leave
+          </Button>
         ) : (
-          <Button type="button" disabled={state === "connecting"} onClick={onJoin}>{state === "left" ? "Rejoin" : "Join call"}</Button>
+          <Button type="button" size="touch" disabled={busy} onClick={onJoin}>
+            <Phone aria-hidden="true" />{state === "left" ? "Rejoin" : "Join call"}
+          </Button>
         )}
         {children}
       </div>

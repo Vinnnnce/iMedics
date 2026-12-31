@@ -728,6 +728,7 @@ model MedicalHistory {
   patient                   Patient      @relation(fields: [patientId], references: [id])
 
   @@index([patientId])
+  @@index([patientId, source, createdAt(sort: Desc)], map: "medical_histories_patient_source_created_idx")
   @@map("medical_histories")
 }
 
@@ -787,8 +788,8 @@ model AppointmentWaitlist {
   patient          Patient               @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctor           DoctorProfile         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
-  @@index([doctorId, status, earliestAt])
-  @@index([patientId, status, createdAt(sort: Desc)])
+  @@index([doctorId, status, earliestAt], map: "appointment_waitlists_doctor_status_earliest_idx")
+  @@index([patientId, status, createdAt(sort: Desc)], map: "appointment_waitlists_patient_status_created_idx")
   @@map("appointment_waitlists")
 }
 
@@ -905,7 +906,7 @@ model ConsultationRecordingConsent {
   patient   Patient             @relation("RecordingConsentPatient", fields: [patientId], references: [id], onDelete: Cascade)
   capturedBy User               @relation("RecordingConsentCapturedBy", fields: [capturedById], references: [id], onDelete: Restrict)
 
-  @@index([patientId, status, capturedAt])
+  @@index([patientId, status, capturedAt], map: "consultation_recording_consents_patient_id_status_captured_at_i")
   @@map("consultation_recording_consents")
 }
 
@@ -1153,6 +1154,10 @@ model LabResult {
   labName        String?              @map("lab_name")
   interpretation String?
   status         LabResultStatus      @default(PENDING)
+  /// The patient's permission for AI to read the uploaded report; null means never send it.
+  aiConsentAt    DateTime?            @map("ai_consent_at")
+  /// The requested test this result answers, set when a doctor verifies it.
+  investigationItemId String?         @map("investigation_item_id") @db.Uuid
   uploadedById   String?              @map("uploaded_by_id") @db.Uuid
   verifiedById   String?              @map("verified_by_id") @db.Uuid
   verifiedAt     DateTime?            @map("verified_at")
@@ -2359,7 +2364,7 @@ model PatientConsentRecord {
   createdById      String                       @map("created_by_id") @db.Uuid
   action           PatientConsentAction
   status           PatientConsentStatus         @default(GRANTED)
-  legalBasis       PatientDataRequestLegalBasis
+  legalBasis       PatientDataRequestLegalBasis @map("legal_basis")
   resourceType     String                       @map("resource_type") @db.VarChar(80)
   resourceId       String?                      @map("resource_id") @db.Uuid
   scope            Json                         @default("{}")
@@ -2375,7 +2380,7 @@ model PatientConsentRecord {
   facility         LabStaffProfile              @relation("PatientConsentFacility", fields: [facilityId], references: [id], onDelete: Restrict)
   patient          Patient                      @relation("PatientConsentPatient", fields: [patientId], references: [id], onDelete: Cascade)
 
-  @@index([patientId, action, status, capturedAt])
+  @@index([patientId, action, status, capturedAt], map: "patient_consent_records_patient_id_action_status_captured_at_id")
   @@index([facilityId, action, status])
   @@index([resourceType, resourceId])
   @@map("patient_consent_records")
@@ -2388,7 +2393,7 @@ model PatientDataRequest {
   requesterId        String                       @map("requester_id") @db.Uuid
   clinicalDocumentId String?                      @map("clinical_document_id") @db.Uuid
   type               PatientDataRequestType
-  legalBasis         PatientDataRequestLegalBasis @default(PATIENT_AUTHORIZATION)
+  legalBasis         PatientDataRequestLegalBasis @default(PATIENT_AUTHORIZATION) @map("legal_basis")
   consentCapturedAt  DateTime?                    @map("consent_captured_at")
   consentVersion     String?                      @map("consent_version") @db.VarChar(100)
   status             PatientDataRequestStatus     @default(PENDING)
@@ -2421,8 +2426,8 @@ model PatientVital {
   createdAt  DateTime @default(now()) @map("created_at")
   patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
-  @@index([patientId, recordedAt(sort: Desc)])
-  @@index([patientId, type, recordedAt(sort: Desc)])
+  @@index([patientId, recordedAt(sort: Desc)], map: "patient_vitals_patient_recorded_idx")
+  @@index([patientId, type, recordedAt(sort: Desc)], map: "patient_vitals_patient_type_recorded_idx")
   @@map("patient_vitals")
 }
 
@@ -6167,7 +6172,7 @@ model AnalyticsPerformanceTarget {
   updatedAt    DateTime        @updatedAt @map("updated_at")
   facility     LabStaffProfile @relation("AnalyticsTargetFacility", fields: [facilityId], references: [id], onDelete: Cascade)
 
-  @@unique([facilityId, metricKey, scopeKey])
+  @@unique([facilityId, metricKey, scopeKey], map: "analytics_performance_targets_facility_id_metric_key_scope_key_")
   @@index([facilityId])
   @@map("analytics_performance_targets")
 }
@@ -6303,7 +6308,7 @@ model NurseAssignment {
   admission    Admission       @relation("NurseAssignmentAdmission", fields: [admissionId], references: [id], onDelete: Cascade)
   nurse        FacilityStaff   @relation("NurseAssignmentNurse", fields: [nurseId], references: [id], onDelete: Cascade)
 
-  @@unique([shiftId, admissionId], map: "nurse_assignments_active_unique", where: raw("(status = 'ACTIVE')"))
+  @@unique([shiftId, admissionId], map: "nurse_assignments_active_unique", where: raw("((status)::text = 'ACTIVE'::text)"))
   @@index([facilityId, status])
   @@index([nurseId, status])
   @@map("nurse_assignments")
@@ -6455,7 +6460,7 @@ model DiagnosticStudy {
   shares               StudyShare[]
   accessLogs           StudyAccessLog[]
 
-  @@unique([performingFacilityId, studyInstanceUid])
+  @@unique([performingFacilityId, studyInstanceUid], map: "diagnostic_studies_facility_study_uid_key")
   @@index([patientId, studyDate(sort: Desc)])
   @@index([accessionNumber])
   @@map("diagnostic_studies")
@@ -6559,7 +6564,7 @@ model PharmacyProduct {
   batches          PharmacyStockBatch[]
   transactions     InventoryTransaction[]
 
-  @@unique([facilityId, genericName, strength, dosageForm, brandName])
+  @@unique([facilityId, genericName, strength, dosageForm, brandName], map: "pharmacy_products_identity_key")
   @@index([facilityId, active])
   @@map("pharmacy_products")
 }
@@ -6699,7 +6704,7 @@ model IcuAdmission {
   observations IcuObservation[]
   alerts       IcuAlert[]
 
-  @@unique([admissionId], map: "icu_admissions_active_unique", where: raw("(status = 'ACTIVE')"))
+  @@unique([admissionId], map: "icu_admissions_active_unique", where: raw("((status)::text = 'ACTIVE'::text)"))
   @@index([facilityId, unitId, status])
   @@map("icu_admissions")
 }
@@ -7361,8 +7366,8 @@ model PrescriptionRefillRequest {
   prescription   Prescription           @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   patient        Patient                @relation(fields: [patientId], references: [id])
 
-  @@index([patientId, status, requestedAt(sort: Desc)])
-  @@index([prescriptionId, status, requestedAt(sort: Desc)])
+  @@index([patientId, status, requestedAt(sort: Desc)], map: "prescription_refill_requests_patient_status_requested_idx")
+  @@index([prescriptionId, status, requestedAt(sort: Desc)], map: "prescription_refill_requests_prescription_status_requested_idx")
   @@map("prescription_refill_requests")
 }
 
@@ -7594,4 +7599,36 @@ model CallAudio {
 
   @@index([sessionId])
   @@map("call_audio")
+}
+
+/// A DICOM study shared for an online consultation. Separate from facility imaging, which is facility-scoped.
+model PatientStudy {
+  id           String              @id @default(uuid()) @db.Uuid
+  patientId    String              @map("patient_id") @db.Uuid
+  uploadedById String              @map("uploaded_by_id") @db.Uuid
+  title        String              @db.VarChar(160)
+  studyUid     String              @map("study_uid") @db.VarChar(128)
+  modality     String              @db.VarChar(40)
+  studyDate    String?             @map("study_date") @db.VarChar(8)
+  /// Why the names or dates inside the images disagree with the chart; empty when they agree.
+  warnings     String[]            @default([])
+  createdAt    DateTime            @default(now()) @map("created_at")
+  images       PatientStudyImage[]
+
+  @@unique([patientId, studyUid])
+  @@index([patientId, createdAt])
+  @@map("patient_studies")
+}
+
+model PatientStudyImage {
+  storageKey     String       @id @map("storage_key")
+  studyId        String       @map("study_id") @db.Uuid
+  seriesNumber   Int          @default(0) @map("series_number")
+  instanceNumber Int          @default(0) @map("instance_number")
+  frames         Int          @default(1)
+  sizeBytes      Int          @map("size_bytes")
+  study          PatientStudy @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  @@index([studyId])
+  @@map("patient_study_images")
 }

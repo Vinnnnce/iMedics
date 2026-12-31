@@ -1,3 +1,7 @@
+import { APPOINTMENT_MODE_LABEL } from "@/lib/appointment-labels";
+import { callBlockReason } from "@/lib/calls/rules";
+import { findOpenCalls } from "@/lib/calls/open-calls";
+import { OpenCallBanner } from "@/components/call/open-call-banner";
 import Link from "next/link";
 import {
   Calendar, ClipboardList, FlaskConical, Users, Sparkles, MessageSquare, Building2, BadgeCheck,
@@ -5,7 +9,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { clinicInstant, clinicToday } from "@/lib/clinic-time";
@@ -67,10 +71,10 @@ export default async function DoctorDashboardPage() {
     prisma.doctorPortfolioItem.count({ where: { doctorId: doctor.id } }),
     // Today's schedule — booked or confirmed appointments later today.
     prisma.appointment.findMany({
-      where: { AND: [{ doctorId: doctor.id, status: { in: ["BOOKED", "CONFIRMED"] }, scheduledAt: { gte: dayStart, lt: dayEnd } }, visibleToDoctor] },
+      where: { AND: [{ doctorId: doctor.id, status: { in: ["BOOKED", "CONFIRMED", "IN_PROGRESS"] }, scheduledAt: { gte: dayStart, lt: dayEnd } }, visibleToDoctor] },
       orderBy: { scheduledAt: "asc" },
       take: 6,
-      include: { patient: { select: { id: true, firstName: true, lastName: true } } },
+      include: { patient: { select: { id: true, firstName: true, lastName: true } }, payment: { select: { status: true } } },
     }),
     // Recent consultations for the doctor's record overview.
     prisma.consultation.findMany({
@@ -198,6 +202,8 @@ export default async function DoctorDashboardPage() {
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 6);
 
+  const openCalls = await findOpenCalls({ AND: [{ doctorId: doctor.id }, visibleToDoctor] });
+
   const modules = [
     { href: "/doctor/patients", label: "My patients", desc: "Search patient records and history", icon: Users },
     { href: "/doctor/consultations", label: "Write consultation", desc: "Create consultation reports", icon: ClipboardList },
@@ -244,6 +250,8 @@ export default async function DoctorDashboardPage() {
         </div>
       </header>
 
+      <OpenCallBanner isDoctor calls={openCalls.map((a) => ({ id: a.id, scheduledAt: a.scheduledAt, withName: `${a.patient.firstName} ${a.patient.lastName}` }))} />
+
       <section aria-label="Practice overview" className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         {stats.map((stat) => (
           <Link key={stat.label} href={stat.href} className="min-w-0">
@@ -288,14 +296,18 @@ export default async function DoctorDashboardPage() {
                       <tr key={appointment.id}>
                         <td className="whitespace-nowrap px-4 py-3 text-xs">{formatClinicDateTime(appointment.scheduledAt)}</td>
                         <td className="px-4 py-3 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">Consultation</td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">{APPOINTMENT_MODE_LABEL[appointment.mode] ?? "Consultation"}</td>
                         <td className="px-4 py-3">
                           <Badge variant={appointment.status === "CONFIRMED" ? "secondary" : "outline"} className="rounded-md text-[11px]">
-                            {appointment.status === "CONFIRMED" ? "Confirmed" : "Awaiting reply"}
+                            {appointment.status === "IN_PROGRESS" ? "In progress" : appointment.status === "CONFIRMED" ? "Confirmed" : "Awaiting reply"}
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Link href={`/patients/${appointment.patient.id}`} className="text-xs font-medium underline-offset-4 hover:underline">Open</Link>
+                          {callBlockReason(appointment) === null ? (
+                            <Link href={`/doctor/booking-requests/${appointment.id}/call`} className={buttonVariants({ size: "touch" })}>Start visit</Link>
+                          ) : (
+                            <Link href={`/patients/${appointment.patient.id}`} className="text-xs font-medium underline-offset-4 hover:underline">Open</Link>
+                          )}
                         </td>
                       </tr>
                     ))}

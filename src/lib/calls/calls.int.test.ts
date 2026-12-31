@@ -37,6 +37,22 @@ describe.skipIf(!url)("call guests and phone reminders", () => {
     ({ id: sessionId } = await prisma.callSession.create({ data: { appointmentId, roomName: `appt-${appointmentId}` } }));
   });
 
+  it("gives a call only to its own patient and doctor", async () => {
+    const { prisma } = await import("@/lib/prisma");
+    const { requireCallAppointment } = await import("./access");
+    const owner = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    await expect(requireCallAppointment(owner, appointmentId)).resolves.toMatchObject({ id: appointmentId });
+    const stranger = await prisma.user.create({ data: { clerkId: `x-${randomUUID()}`, email: `${randomUUID()}@example.test`, name: "Other", role: "PATIENT" } });
+    await expect(requireCallAppointment(stranger, appointmentId)).rejects.toThrow(/not found/i);
+  });
+
+  it("lists a call as open only inside its window and scope", async () => {
+    const { findOpenCalls } = await import("./open-calls");
+    expect((await findOpenCalls({ id: appointmentId })).map((a) => a.id)).toEqual([appointmentId]);
+    expect(await findOpenCalls({ id: appointmentId }, new Date(scheduledAt.getTime() - 60 * 60_000))).toEqual([]);
+    expect(await findOpenCalls({ id: appointmentId, patientId: randomUUID() })).toEqual([]);
+  });
+
   it("sends nothing until approval, then lets the link be used once", async () => {
     const { prisma } = await import("@/lib/prisma");
     const { approveInvite, redeemInvite } = await import("./guests");

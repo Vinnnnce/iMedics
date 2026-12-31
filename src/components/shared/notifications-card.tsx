@@ -6,6 +6,7 @@ import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiClient } from "@/lib/api-client";
+import { announceNotificationsChanged } from "@/lib/notifications/client-events";
 import { formatClinicDateTime } from "@/lib/format";
 
 interface Item {
@@ -26,6 +27,7 @@ export function NotificationsCard({ items }: { items: Item[] }) {
     startTransition(async () => {
       try {
         await apiClient.post("/notifications/read");
+        announceNotificationsChanged();
         router.refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Something went wrong");

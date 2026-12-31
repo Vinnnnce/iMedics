@@ -35,6 +35,7 @@ jobs:
       ANALYTICS_TEST_DATABASE_URL: postgresql://imedics_ci:ci-only-disposable@localhost:5432/imedics_analytics_test
       RLS_TEST_DATABASE_URL: postgresql://imedics_ci:ci-only-disposable@localhost:5432/imedics_rls_test
       SA_TEST_DATABASE_URL: postgresql://imedics_ci:ci-only-disposable@localhost:5432/imedics_sa_test
+      ORG_TEST_DATABASE_URL: postgresql://imedics_ci:ci-only-disposable@localhost:5432/imedics_org_test
       PGPASSWORD: ci-only-disposable
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuZXhhbXBsZS5jb20k
       CLERK_SECRET_KEY: sk_test_dummy
@@ -58,9 +59,8 @@ jobs:
           # database with the facility-subscriptions suite.
           psql -h localhost -U imedics_ci -d imedics_ci -c 'CREATE DATABASE imedics_plans_admin'
           DATABASE_URL="$PLANS_ADMIN_TEST_DATABASE_URL" DIRECT_URL="$PLANS_ADMIN_TEST_DATABASE_URL" npx prisma migrate deploy
-          # One database per suite. ORG_TEST_DATABASE_URL is left unset: that suite has a known
-          # failing restriction test that must be fixed before it can gate CI.
-          for url in "$INVESTIGATIONS_TEST_DATABASE_URL" "$ANALYTICS_TEST_DATABASE_URL" "$RLS_TEST_DATABASE_URL" "$SA_TEST_DATABASE_URL"; do
+          # One database per suite.
+          for url in "$INVESTIGATIONS_TEST_DATABASE_URL" "$ANALYTICS_TEST_DATABASE_URL" "$RLS_TEST_DATABASE_URL" "$SA_TEST_DATABASE_URL" "$ORG_TEST_DATABASE_URL"; do
             psql -h localhost -U imedics_ci -d imedics_ci -c "CREATE DATABASE ${url##*/}"
             DATABASE_URL="$url" DIRECT_URL="$url" npx prisma migrate deploy
           done

@@ -4,12 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppointmentActions } from "@/components/shared/appointment-actions";
 import { ReschedulePanel } from "@/components/shared/reschedule-panel";
+import { RunningLate } from "@/components/appointments/running-late";
+import { canReportDelay } from "@/lib/appointment-delay";
 import { clinicToday } from "@/lib/clinic-time";
 import { prisma } from "@/lib/prisma";
 import { getDoctorProfile, requirePageRole } from "@/lib/guards";
 import { formatClinicDateTime } from "@/lib/format";
 import { visibleToDoctor } from "@/lib/booking";
-import { callBlockReason } from "@/lib/calls/rules";
+import { OpenCallBanner } from "@/components/call/open-call-banner";
+import { findOpenCalls } from "@/lib/calls/open-calls";
 import { formatMoney } from "@/lib/money";
 import Link from "next/link";
 import { buildClinicalWorkspaceHref } from "@/lib/clinical-workspace";
@@ -29,14 +32,16 @@ export default async function DoctorBookingRequestsPage() {
     include: { patient: { select: { firstName: true, lastName: true, caseNumber: true } } },
   });
 
-  // Calls open now. Looked up separately because the lists below hide appointments once they start.
-  const now = new Date();
-  const nearby = await prisma.appointment.findMany({
-    where: { AND: [{ doctorId: doctor.id, mode: "VIDEO", status: { in: ["CONFIRMED", "IN_PROGRESS"] }, scheduledAt: { gte: new Date(now.getTime() - 12 * 60 * 60_000), lte: new Date(now.getTime() + 60 * 60_000) } }, visibleToDoctor] },
-    orderBy: { scheduledAt: "asc" },
-    include: { patient: { select: { firstName: true, lastName: true } }, payment: { select: { status: true } } },
+  // Looked up separately because the lists below hide appointments once they start.
+  const openCalls = await findOpenCalls({ AND: [{ doctorId: doctor.id }, visibleToDoctor] });
+
+  // Past visits still open: completing them unlocks the patient's rating.
+  const toFinish = await prisma.appointment.findMany({
+    where: { AND: [{ doctorId: doctor.id, status: { in: ["CONFIRMED", "IN_PROGRESS"] }, scheduledAt: { lt: new Date() } }, visibleToDoctor] },
+    orderBy: { scheduledAt: "desc" },
+    take: 50,
+    include: { patient: { select: { firstName: true, lastName: true, caseNumber: true } } },
   });
-  const liveCalls = nearby.filter((a) => callBlockReason(a, now) === null);
 
   const requests = appointments.filter((a) => a.status === "BOOKED");
   const confirmed = appointments.filter((a) => a.status === "CONFIRMED");
@@ -86,15 +91,28 @@ export default async function DoctorBookingRequestsPage() {
         </div>
       </div>
 
-      {liveCalls.length > 0 && (
-        <section aria-labelledby="live-calls" className="space-y-2">
-          <h2 id="live-calls" className="text-base font-semibold">Calls open now</h2>
-          {liveCalls.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4">
-              <p className="text-sm">{a.patient.firstName} {a.patient.lastName} · {formatClinicDateTime(a.scheduledAt)}</p>
-              <Link href={`/doctor/booking-requests/${a.id}/call`} className={buttonVariants({ size: "sm" })}>Join call</Link>
-            </div>
-          ))}
+      <OpenCallBanner isDoctor calls={openCalls.map((a) => ({ id: a.id, scheduledAt: a.scheduledAt, withName: `${a.patient.firstName} ${a.patient.lastName}` }))} />
+
+      {toFinish.length > 0 && (
+        <section className="space-y-3" aria-labelledby="finish-heading">
+          <h2 id="finish-heading" className="text-sm font-semibold">Visits to finish ({toFinish.length})</h2>
+          {toFinish.map((a) =>
+            renderCard(
+              a,
+              <div className="flex flex-wrap items-start justify-end gap-2">
+                <Link href={buildClinicalWorkspaceHref(a.patientId, a.id)} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg" })}>
+                  Open workspace
+                </Link>
+                <AppointmentActions
+                  appointmentId={a.id}
+                  actions={[
+                    { label: "Mark completed", status: "COMPLETED", primary: true },
+                    ...(a.status === "CONFIRMED" ? [{ label: "Patient did not attend", status: "NO_SHOW" as const }] : []),
+                  ]}
+                />
+              </div>,
+            ),
+          )}
         </section>
       )}
 
@@ -150,6 +168,7 @@ export default async function DoctorBookingRequestsPage() {
               >
                 Open workspace
               </Link>
+              {canReportDelay(a.scheduledAt) && <RunningLate appointmentId={a.id} />}
               <ReschedulePanel appointmentId={a.id} doctorId={doctor.id} today={clinicToday()} />
               <AppointmentActions appointmentId={a.id} actions={[{ label: "Cancel", status: "CANCELLED" }]} />
             </div>,

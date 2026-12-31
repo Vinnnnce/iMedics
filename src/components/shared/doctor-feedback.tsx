@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api-client";
 
 export function LikeButton({ doctorId, initialLiked, initialCount }: { doctorId: string; initialLiked: boolean; initialCount: number }) {
@@ -32,11 +33,13 @@ export function LikeButton({ doctorId, initialLiked, initialCount }: { doctorId:
   );
 }
 
-export function ReviewForm({ doctorId }: { doctorId: string }) {
+export function ReviewForm({ doctorId, title = "Rate this doctor" }: { doctorId: string; title?: string }) {
   const router = useRouter();
+  const id = useId();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const submit = () =>
@@ -45,6 +48,7 @@ export function ReviewForm({ doctorId }: { doctorId: string }) {
       try {
         await apiClient.post(`/doctors/${doctorId}/reviews`, { rating, comment: comment || undefined });
         setComment("");
+        setSaved(true);
         router.refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not save your review");
@@ -54,20 +58,24 @@ export function ReviewForm({ doctorId }: { doctorId: string }) {
   return (
     <Card className="beeline-card">
       <CardHeader>
-        <CardTitle className="text-base">Rate this doctor</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex gap-1">
+        <fieldset className="flex gap-1">
+          <legend className="sr-only">Your rating out of 5</legend>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)}>
-              <Star className={`h-6 w-6 ${n <= rating ? "fill-current" : "text-muted-foreground"}`} />
-            </button>
+            <label key={n} className="flex size-11 cursor-pointer items-center justify-center rounded-lg has-focus-visible:outline-2 has-focus-visible:outline-ring">
+              <input type="radio" name={`${id}-rating`} value={n} checked={rating === n} onChange={() => { setRating(n); setSaved(false); }} className="sr-only" />
+              <Star aria-hidden="true" className={`size-7 ${n <= rating ? "fill-current" : "text-muted-foreground"}`} />
+              <span className="sr-only">{n} star{n > 1 ? "s" : ""}</span>
+            </label>
           ))}
-        </div>
-        <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-2 text-sm" maxLength={1000} placeholder="Share your experience (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button className="bg-foreground text-background rounded-lg" disabled={pending || rating === 0} onClick={submit}>
-          Submit review
+        </fieldset>
+        <Textarea aria-label="Comment (optional)" maxLength={1000} placeholder="Share your experience (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <p role="status" className="text-sm text-success empty:hidden">{saved ? "Thank you. Your review was saved." : ""}</p>
+        <Button size="touch" disabled={pending || rating === 0} onClick={submit}>
+          {pending ? "Saving…" : "Submit review"}
         </Button>
       </CardContent>
     </Card>

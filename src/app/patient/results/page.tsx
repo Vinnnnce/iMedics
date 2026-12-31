@@ -41,6 +41,7 @@ export default async function PatientResultsPage({ searchParams }: { searchParam
           <h1 className="mt-1 text-xl font-semibold tracking-tight">Results &amp; reports</h1>
           <p className="mt-1 text-sm text-muted-foreground">Your results, securely stored. Please discuss them with your doctor.</p>
         </div>
+        <Link href="/patient/imaging" className={buttonVariants({ variant: "outline", className: "h-10 rounded-full" })}>Scans</Link>
         <Link href="/patient/lab-results/upload" className={buttonVariants({ className: "h-10 rounded-full" })}>
           Upload laboratory report
         </Link>

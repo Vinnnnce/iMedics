@@ -1,3 +1,6 @@
+import { APPOINTMENT_MODE_LABEL } from "@/lib/appointment-labels";
+import { findOpenCalls } from "@/lib/calls/open-calls";
+import { OpenCallBanner } from "@/components/call/open-call-banner";
 import Link from "next/link";
 import { ArrowRight, Calendar, CalendarDays, FileText, Heart, Pill, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -138,6 +141,13 @@ export default async function PatientDashboard() {
     hasBloodGroup: Boolean(patient.bloodGroup),
   });
 
+  const openCalls = await findOpenCalls({ patientId: patient.id });
+  const unrated = await prisma.appointment.findFirst({
+    where: { patientId: patient.id, status: "COMPLETED", doctor: { reviews: { none: { patientId: patient.id } } } },
+    orderBy: { scheduledAt: "desc" },
+    select: { id: true, doctor: { select: { user: { select: { name: true } } } } },
+  });
+
   const summary = [
     { label: "Upcoming appointments", value: appointmentCount, note: upcomingAppointments[0] ? `Next visit · ${formatDate(upcomingAppointments[0].scheduledAt)}` : "No visits booked", icon: CalendarDays },
     { label: "Active prescriptions", value: prescriptionCount, note: "View and manage your medicines", icon: Pill },
@@ -157,6 +167,15 @@ export default async function PatientDashboard() {
           <Link href="/patient/find-care">Find care <ArrowRight className="ml-2 h-4 w-4" /></Link>
         </Button>
       </header>
+
+      <OpenCallBanner isDoctor={false} calls={openCalls.map((a) => ({ id: a.id, scheduledAt: a.scheduledAt, withName: a.doctor.user.name ?? "your doctor" }))} />
+
+      {unrated && (
+        <p className="rounded-xl border border-border p-4 text-sm">
+          How was your visit with {unrated.doctor.user.name ?? "your doctor"}?{" "}
+          <Link href={`/patient/appointments#rate-${unrated.id}`} className="font-semibold text-primary underline">Rate your visit</Link>
+        </p>
+      )}
 
       <section aria-label="Health overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summary.map(({ label, value, note, icon: Icon }) => (
@@ -213,7 +232,7 @@ export default async function PatientDashboard() {
                         <p className="mt-1 text-sm text-muted-foreground">
                           {appointment.doctor?.user?.name || "Doctor"} · {appointment.doctor?.specialty || "Consultation"}
                         </p>
-                        <p className="mt-1 text-sm text-muted-foreground">{appointment.mode}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{APPOINTMENT_MODE_LABEL[appointment.mode] ?? "Consultation"}</p>
                       </div>
                       {index === 0 && (
                         <Button asChild variant="outline" className="shrink-0 rounded-full">

@@ -4,6 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppointmentActions } from "@/components/shared/appointment-actions";
+import { ProgressSteps } from "@/components/appointments/progress-steps";
+import { ReviewForm } from "@/components/shared/doctor-feedback";
+import { appointmentProgress } from "@/lib/appointment-progress";
 import { callWindow } from "@/lib/calls/rules";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/guards";
@@ -43,6 +46,18 @@ export default async function PatientAppointmentsPage() {
     include: { doctor: { select: { id: true, specialty: true, user: { select: { name: true } } } } },
   });
 
+  const reviewed = await prisma.doctorReview.findMany({
+    where: { patient: { userId: user.id }, doctorId: { in: appointments.map((a) => a.doctor.id) } },
+    select: { doctorId: true },
+  });
+  // One review per doctor, so prompt only on their latest completed visit (the list is newest first).
+  const awaitingRating = new Map<string, string>();
+  const done = new Set(reviewed.map((r) => r.doctorId));
+  for (const a of appointments) {
+    if (a.status === "COMPLETED" && !done.has(a.doctor.id) && !awaitingRating.has(a.doctor.id)) awaitingRating.set(a.doctor.id, a.id);
+  }
+  const toRate = new Set(awaitingRating.values());
+
   const now = new Date();
   const isUpcoming = (a: (typeof appointments)[number]) => (a.status === "BOOKED" || a.status === "CONFIRMED") && a.scheduledAt >= now;
   const upcoming = appointments.filter(isUpcoming).reverse();
@@ -72,6 +87,7 @@ export default async function PatientAppointmentsPage() {
               {a.payment && <PaymentStatusBadge status={a.payment.status} />}
             </div>
             {a.reason && <p className="mt-1 text-xs text-muted-foreground">Reason: {a.reason}</p>}
+            {cancellable && <div className="mt-2"><ProgressSteps steps={appointmentProgress(a) ?? []} /></div>}
           </div>
         </div>
         {a.mode === "VIDEO" && (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && now <= callWindow(a).closesAt && (
@@ -89,6 +105,11 @@ export default async function PatientAppointmentsPage() {
           </div>
         )}
       </CardContent>
+      {toRate.has(a.id) && (
+        <div id={`rate-${a.id}`} className="scroll-mt-20 px-4 pb-4">
+          <ReviewForm doctorId={a.doctor.id} title={`How was your visit with ${a.doctor.user.name ?? "your doctor"}?`} />
+        </div>
+      )}
     </Card>
   );
 

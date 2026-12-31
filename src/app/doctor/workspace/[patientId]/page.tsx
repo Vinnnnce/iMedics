@@ -1,9 +1,14 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { visibleToDoctor } from "@/lib/booking";
+import { findOpenCalls } from "@/lib/calls/open-calls";
 import { ClinicalWorkspace } from "@/components/doctor/clinical-workspace";
 import { requirePageRole } from "@/lib/guards";
-import { findAccessiblePatient } from "@/lib/access";
+import { findAccessiblePatient, getVerifiedDoctorProfile } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
-import { ageFromDob, formatDate } from "@/lib/format";
+import { ageFromDob, formatClinicDateTime, formatDate } from "@/lib/format";
 import { writeAudit } from "@/lib/audit";
 import { WorkspaceHeader } from "@/components/doctor/workspace-header";
 
@@ -55,6 +60,9 @@ export default async function DoctorClinicalWorkspacePage({
     }),
   ]);
 
+  const doctor = await getVerifiedDoctorProfile(user);
+  const openCalls = await findOpenCalls({ AND: [{ doctorId: doctor.id, patientId: patient.id }, visibleToDoctor] });
+
   await writeAudit({
     userId: user.id,
     actorRole: user.role,
@@ -70,6 +78,19 @@ export default async function DoctorClinicalWorkspacePage({
       <WorkspaceHeader title="Patient consultation">
         {patient.firstName} {patient.lastName} · Case {patient.caseNumber}
       </WorkspaceHeader>
+
+      {openCalls.map((call) => (
+        <section key={call.id} aria-labelledby="video-consultation" className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="video-consultation" className="text-base font-semibold">Video consultation</h2>
+            <p className="text-sm font-medium text-success">Open now · {formatClinicDateTime(call.scheduledAt)} (WAT)</p>
+            <p className="text-xs text-muted-foreground">Opens in a new tab, so your notes stay here.</p>
+          </div>
+          <Link href={`/doctor/booking-requests/${call.id}/call`} target="_blank" className={buttonVariants({ variant: "outline", size: "touch" })}>
+            Open video window <ExternalLink aria-hidden="true" />
+          </Link>
+        </section>
+      ))}
 
       <ClinicalWorkspace
         patient={{

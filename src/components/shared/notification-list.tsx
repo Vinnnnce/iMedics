@@ -7,6 +7,7 @@ import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { apiClient } from "@/lib/api-client";
+import { announceNotificationsChanged } from "@/lib/notifications/client-events";
 import { formatClinicDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ export function NotificationList({ items }: { items: Item[] }) {
 
   const markRead = async (ids?: string[]) => {
     await apiClient.post("/notifications/read", ids ? { ids } : undefined).catch(() => undefined);
+    announceNotificationsChanged();
     setReadIds((prev) => new Set([...prev, ...(ids ?? items.map((n) => n.id))]));
     router.refresh();
   };

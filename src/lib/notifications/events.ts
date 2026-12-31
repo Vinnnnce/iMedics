@@ -10,6 +10,9 @@ export type NotificationEvent =
   | { kind: "APPOINTMENT_CONFIRMED"; appointmentId: string }
   | { kind: "APPOINTMENT_CANCELLED"; appointmentId: string }
   | { kind: "APPOINTMENT_RESCHEDULED"; appointmentId: string }
+  | { kind: "CALL_WAITING"; appointmentId: string }
+  | { kind: "APPOINTMENT_DELAYED"; appointmentId: string; minutes: number }
+  | { kind: "VISIT_COMPLETED"; appointmentId: string }
   | { kind: "APPOINTMENT_REMINDER"; appointmentId: string; window: "24h" | "1h" }
   | { kind: "MESSAGE_RECEIVED"; conversationId: string }
   | { kind: "PAYMENT_SUCCESSFUL"; paymentId: string }
@@ -248,6 +251,30 @@ export function renderNotification(event: NotificationEvent, role: Role): Render
         type: "APPOINTMENT",
         title: "Appointment rescheduled",
         body: "An appointment time has changed. Sign in to see the new time.",
+        href: appointmentsHref(role),
+        data: { appointmentId: event.appointmentId },
+      };
+    case "CALL_WAITING":
+      return {
+        type: "APPOINTMENT",
+        title: role === "DOCTOR" ? "Your patient is waiting" : "Your doctor has joined",
+        body: "Your video consultation is open now.",
+        href: role === "DOCTOR" ? `/doctor/booking-requests/${event.appointmentId}/call` : `/patient/appointments/${event.appointmentId}/call`,
+        data: { appointmentId: event.appointmentId, event: event.kind },
+      };
+    case "APPOINTMENT_DELAYED":
+      return {
+        type: "APPOINTMENT",
+        title: "Your doctor is running late",
+        body: `Your appointment will start about ${event.minutes} minutes late.`,
+        href: appointmentsHref(role),
+        data: { appointmentId: event.appointmentId },
+      };
+    case "VISIT_COMPLETED":
+      return {
+        type: "APPOINTMENT",
+        title: "Visit completed",
+        body: "You can now rate your visit.",
         href: appointmentsHref(role),
         data: { appointmentId: event.appointmentId },
       };

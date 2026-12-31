@@ -47,7 +47,7 @@ export function GuestPanel({ appointmentId, isDoctor }: { appointmentId: string;
   if (!isDoctor && invites.length === 0) return null;
 
   return (
-    <section aria-labelledby="guest-heading" className="space-y-2 rounded-xl border p-4">
+    <section aria-labelledby="guest-heading" className="space-y-3 rounded-2xl border border-border bg-card p-5">
       <h2 id="guest-heading" className="text-sm font-semibold">Caregiver or interpreter</h2>
       {invites.map((i) => (
         <div key={i.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -57,11 +57,11 @@ export function GuestPanel({ appointmentId, isDoctor }: { appointmentId: string;
           </span>
           {i.status === "PENDING" && !isDoctor ? (
             <>
-              <Button size="sm" disabled={busy} onClick={() => answer(i.id, "approve")}>Allow</Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => answer(i.id, "decline")}>Decline</Button>
+              <Button size="touch" disabled={busy} onClick={() => answer(i.id, "approve")}>Allow</Button>
+              <Button size="touch" variant="outline" disabled={busy} onClick={() => answer(i.id, "decline")}>Decline</Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => answer(i.id, "remove")}>Remove</Button>
+            <Button size="touch" variant="outline" disabled={busy} onClick={() => answer(i.id, "remove")}>Remove</Button>
           )}
         </div>
       ))}
@@ -73,7 +73,7 @@ export function GuestPanel({ appointmentId, isDoctor }: { appointmentId: string;
             <option value="CAREGIVER">Caregiver</option>
             <option value="INTERPRETER">Interpreter</option>
           </select>
-          <Button size="sm" type="submit" disabled={busy}>Ask patient</Button>
+          <Button size="touch" type="submit" disabled={busy}>Ask patient</Button>
         </form>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

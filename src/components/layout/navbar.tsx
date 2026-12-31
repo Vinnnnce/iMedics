@@ -4,7 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Bell, LifeBuoy, Menu, UserCog, X } from "lucide-react";
+import { LifeBuoy, Menu, UserCog, X } from "lucide-react";
+import { NotificationBell } from "@/components/layout/notification-bell";
+import { GlobalSearch } from "@/components/layout/global-search";
 import { SignOutButton } from "@/components/shared/sign-out-button";
 import { Footer } from "@/components/layout/footer";
 import { SubscriptionBanner } from "@/components/facility/subscription-banner";
@@ -96,11 +98,8 @@ export function Navbar({ children }: { children?: ReactNode }) {
           <div className="flex items-center gap-2">
             {me ? (
               <>
-                {!blocked && (
-                  <Link href="/notifications" aria-label="Notifications" className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground ${focusRing}`}>
-                    <Bell className="h-4.5 w-4.5" aria-hidden="true" />
-                  </Link>
-                )}
+                {!blocked && (me.role === "PATIENT" || me.role === "DOCTOR") && !staffOnly && <GlobalSearch role={me.role} />}
+                {!blocked && <NotificationBell />}
                 <span className="hidden max-w-56 truncate text-sm sm:inline" title={me.email}>
                   <span className="font-medium">{me.name}</span>
                   <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{staffOnly ? "Staff" : ROLE_POLICY[me.role].label}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { UrgentCareNotice } from "@/components/shared/urgent-care-notice";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,7 @@ export function BookingPanel({
         <CardTitle className="text-lg">Book an appointment</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {mode !== "IN_PERSON" && <UrgentCareNotice />}
         <label className="block text-xs text-muted-foreground">
           Date
           <input type="date" min={today} value={date} onChange={(e) => {

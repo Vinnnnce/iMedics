@@ -77,7 +77,7 @@ export async function deliverPendingNotifications(ownerId?: string) {
     UPDATE workspace_delivery SET lease_until = now() + interval '5 minutes', attempts = attempts + 1
     WHERE id IN (SELECT id FROM workspace_delivery WHERE (NOT email_done OR NOT push_done) AND attempts < 5
       AND (${ownerId ?? null}::uuid IS NULL OR owner_id = ${ownerId ?? null}::uuid)
-      AND (lease_until IS NULL OR lease_until < now()) ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+      AND (lease_until IS NULL OR lease_until < now()) ORDER BY lease_until NULLS FIRST, created_at LIMIT 100 FOR UPDATE SKIP LOCKED)
     RETURNING id, owner_id, title, href, event_key, email_done, push_done`;
   let completed = 0;
   for (const job of jobs) {
@@ -123,7 +123,8 @@ export async function deliverPendingNotifications(ownerId?: string) {
       if (!pushDone) {
         if (!isChannelEnabled(prefs, type, "PUSH")) pushDone = true;
         else if (!isPushConfigured()) blocked = true;
-        else if (!await prisma.pushSubscription.count({ where: { userId: job.owner_id } })) blocked = true;
+        // Nothing to deliver to. Waiting would pile up jobs that crowd out real ones, then burst on enrolment.
+        else if (!await prisma.pushSubscription.count({ where: { userId: job.owner_id } })) pushDone = true;
         else {
           try { pushDone = await sendPush(job.owner_id, notification); if (!pushDone) failed = true; }
           catch { failed = true; }

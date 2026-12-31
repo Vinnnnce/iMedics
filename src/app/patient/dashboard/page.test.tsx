@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   },
   appointment: {
     count: vi.fn().mockResolvedValue(1),
+    findFirst: vi.fn().mockResolvedValue(null),
     findMany: vi.fn().mockResolvedValue([{
       id: "appointment-1",
       scheduledAt: new Date("2026-12-21T09:30:00.000Z"),

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,7 @@ export function LabResultUpload() {
     { name: "", value: "", unit: "", refLow: "", refHigh: "" },
   ]);
   const [files, setFiles] = useState<File[]>([]);
+  const [allowAiReading, setAllowAiReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -71,8 +73,8 @@ export function LabResultUpload() {
 
   const submit = async () => {
     const filled = rows.filter((row) => row.name.trim() && row.value.trim());
-    if (filled.length === 0) {
-      setError("Enter at least one test result before uploading.");
+    if (filled.length === 0 && !(allowAiReading && files.length > 0)) {
+      setError("Enter at least one test result, or attach your report and allow AI to read it.");
       return;
     }
     if (!panelType.trim() || !analysisCategoryKey) {
@@ -93,6 +95,7 @@ export function LabResultUpload() {
         analysisCategoryKey,
         testDate,
         labName: labName || undefined,
+        allowAiReading: allowAiReading && files.length > 0,
         values: filled.map((row) => ({
           name: row.name,
           value: row.value,
@@ -206,6 +209,10 @@ export function LabResultUpload() {
           <p className="text-xs text-muted-foreground">
             PDF, JPEG, PNG or WebP. The original remains available. Uploaded values remain unverified until a clinician reviews them.
           </p>
+          <label className="flex min-h-11 items-start gap-2 pt-1 text-sm">
+            <Checkbox className="mt-0.5" checked={allowAiReading} onChange={(event) => setAllowAiReading(event.target.checked)} />
+            <span>Let AI (Google) read my report so I do not have to type the values. My doctor checks them before they count.</span>
+          </label>
         </CardContent>
       </Card>
 

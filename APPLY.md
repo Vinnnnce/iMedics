@@ -1,29 +1,17 @@
-# Medic1905 Telemedicine update (Phases 0 to 3)
+# Medic1905 Telemedicine release (Phases 0 to 6)
 
-Only new and changed files, in their original paths. No files were deleted.
+All new (96) and changed (50) files since your original upload. No files were deleted. This replaces every earlier export.
 
 ## Apply
-1. Commit or branch your project first. This overwrites 33 files; if you changed any since your upload, merge them by hand.
-2. Unzip over the project root.
-3. `npm install`
-4. `npx prisma migrate deploy` (try on staging first; 3 new migrations)
-5. `npx prisma generate && npm run build`
+1. Commit or branch first. If you edited any of these files since your upload (including during testing), merge by hand.
+2. Unzip over the project root, then `npm install`.
+3. On **staging**: `npx prisma migrate status`, then `npx prisma migrate deploy`. There are 5 new migrations; ones you already applied are skipped.
+4. `npx prisma generate && npm run build`
+5. Check settings against `.env.example`.
 
-## Settings (all described in `.env.example`)
-- Calls: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `NEXT_PUBLIC_APP_URL`
-- Reminders and guests: `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_SMS_FROM`, WhatsApp values
-- Transcription: `GEMINI_API_KEY`, `GEMINI_MODEL`; a Super Admin must enable AI
-- Storage: see `docs/AWS_STORAGE.md`
-- GitHub secrets for scheduled jobs: `APP_URL`, `CRON_SECRET`
-- Facility features are now COMING SOON unless `NEXT_PUBLIC_FEATURE_FACILITY_SERVICES=true`
+## Test
+Follow `docs/TELEMEDICINE_LAUNCH.md`. Storage setup is in `docs/AWS_STORAGE.md`.
 
-## First real test (use dummy data only)
-1. Book and confirm a video appointment; join from two phones on mobile data.
-2. As patient, allow recording and AI notes. As doctor, start and stop recording. Check the banner.
-3. Leave the call, then "Create transcript". This is the untested `.mka` audio step.
-4. Sign the note and confirm the audio is gone from Twilio and S3.
-
-## Known issues
-- `organization.int.test.ts` has one failure that also occurs on the original code (a facility STAFF restriction is not enforced).
-- Transcription runs inside the request; long calls may time out.
-- Outside lab results are not linked back to their order.
+## Correction
+An earlier note said a facility STAFF restriction was not enforced. That was wrong: a disabled feature deliberately
+stays readable and blocks changes. The test was out of date and has been fixed.

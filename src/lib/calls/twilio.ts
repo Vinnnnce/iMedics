@@ -1,4 +1,5 @@
 import twilio from "twilio";
+import { ApiError } from "@/lib/errors";
 import { twilioClient, twilioConfig } from "@/lib/twilio-config";
 import type { CallProvider } from "./provider";
 
@@ -43,6 +44,9 @@ export function getCallProvider(): CallProvider {
         await client.video.v1.rooms(room.sid).recordingRules.update({ rules: on ? [stopAll, { type: "include", kind: "audio" }] : [stopAll] });
       } catch (error) {
         // A closed room records nothing, so stopping it has already happened.
+        if (/trial account/i.test((error as Error).message ?? "")) {
+          throw new ApiError(503, "Recording is not available on this Twilio account. Upgrade the account to turn it on.");
+        }
         if (on || statusOf(error).status !== 404) throw error;
       }
     },

@@ -60,3 +60,8 @@ export function callMetrics(calls: MeasuredCall[]) {
     completionRate: rate(calls.filter((c) => c.completed).length, calls.length),
   };
 }
+
+/** A paid call whose window has closed without the doctor ever joining needs a refund decision. */
+export function doctorMissed(call: MeasuredCall & { paid: boolean }, windowClosedAt: Date, now = new Date()): boolean {
+  return call.paid && !call.completed && now > windowClosedAt && !call.events.some((e) => e.type === "JOINED" && e.participant === "DOCTOR");
+}

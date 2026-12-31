@@ -50,6 +50,7 @@ run put-bucket-logging --bucket "$BUCKET" --bucket-logging-status \
 if may_write get-bucket-lifecycle-configuration NoSuchLifecycleConfiguration; then
   run put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration '{"Rules":[
     {"ID":"abort-incomplete-uploads","Status":"Enabled","Filter":{"Prefix":""},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":7}},
+    {"ID":"expire-abandoned-scan-uploads","Status":"Enabled","Filter":{"Prefix":"patient-imaging-staging/"},"Expiration":{"Days":1}},
     {"ID":"expire-old-versions","Status":"Enabled","Filter":{"Prefix":""},"NoncurrentVersionExpiration":{"NoncurrentDays":30}}]}'
 fi
 if may_write get-bucket-cors NoSuchCORSConfiguration; then

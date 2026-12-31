@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { callBlockReason, type CallableAppointment } from "./rules";
-import { callMetrics, type MeasuredCall } from "./metrics";
+import { callMetrics, doctorMissed, type MeasuredCall } from "./metrics";
 import { callIdentity, roleFromIdentity } from "./provider";
 
 const start = new Date("2026-01-05T10:00:00Z");
@@ -28,6 +28,17 @@ describe("call identity", () => {
   it("round-trips the role and rejects anything else", () => {
     expect(roleFromIdentity(callIdentity("DOCTOR", "abc"))).toBe("DOCTOR");
     expect(roleFromIdentity("someone")).toBeNull();
+  });
+});
+
+describe("doctorMissed", () => {
+  const call = { scheduledAt: start, completed: false, endedAt: null, paid: true, events: [] };
+
+  it("flags only paid, closed calls the doctor never joined", () => {
+    expect(doctorMissed(call, at(60), at(61))).toBe(true);
+    expect(doctorMissed(call, at(60), at(59))).toBe(false);
+    expect(doctorMissed({ ...call, paid: false }, at(60), at(61))).toBe(false);
+    expect(doctorMissed({ ...call, events: [{ type: "JOINED", participant: "DOCTOR", occurredAt: at(1) }] }, at(60), at(61))).toBe(false);
   });
 });
 

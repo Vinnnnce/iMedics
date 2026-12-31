@@ -95,6 +95,15 @@ function WorkspaceSummary({ label, values, fallback }: { label: string; values: 
   );
 }
 
+interface OpenSession {
+  id: string;
+  status: "ACTIVE" | "PAUSED" | "COMPLETED" | "CANCELLED";
+  appointmentId: string | null;
+  soapDraft: Record<string, unknown> | null;
+  consent: { recording: boolean; aiProcessing: boolean } | null;
+  transcripts: { originalText: string | null; editedText: string | null }[];
+}
+
 function SessionControls({ patientId, appointmentId }: { patientId: string; appointmentId?: string }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<"NOT_STARTED" | "ACTIVE" | "PAUSED" | "COMPLETED" | "CANCELLED">("NOT_STARTED");
@@ -114,6 +123,25 @@ function SessionControls({ patientId, appointmentId }: { patientId: string; appo
     missingInformation: [] as string[],
     contradictoryInformation: [] as string[],
   });
+
+  // Resume an open session, e.g. one holding the transcript of a recorded call.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(apiClient.get<{ sessions?: OpenSession[] }>(`/consultations/sessions?patientId=${patientId}`))
+      .then((data) => {
+        const open = data?.sessions?.find((s) => (s.status === "ACTIVE" || s.status === "PAUSED") && (!appointmentId || s.appointmentId === appointmentId));
+        if (cancelled || !open) return;
+        // Restored together with the id, so autosave never writes a blank draft over a saved one.
+        setSoapDraft((blank) => ({ ...blank, ...open.soapDraft }));
+        setTranscript(open.transcripts[0]?.editedText ?? open.transcripts[0]?.originalText ?? "");
+        setRecordingConsent(Boolean(open.consent?.recording));
+        setAiConsent(Boolean(open.consent?.aiProcessing));
+        setSessionId(open.id);
+        setStatus(open.status);
+      })
+      .catch(() => { if (!cancelled) setError("Could not check for an open session. Reload before starting a new one."); });
+    return () => { cancelled = true; };
+  }, [patientId, appointmentId]);
 
   useEffect(() => {
     if (!sessionId || status === "COMPLETED" || status === "CANCELLED") return;

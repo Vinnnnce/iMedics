@@ -5,19 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { badRequest, conflict } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
-import { computePatientLabFlag } from "@/lib/patient-lab-intake";
+import { labValueSchema, toLabValueRow } from "@/lib/documents/lab-values";
 import { queueNotification } from "@/lib/notifications/service";
 
 const categories = ["BLOOD", "URINE", "STOOL", "SWAB", "XRAY", "CT", "ULTRASOUND", "MRI", "OTHER"] as const;
-
-const labValueSchema = z.object({
-  code: z.string().trim().min(1).max(50).optional(),
-  name: z.string().trim().min(1).max(200),
-  value: z.string().trim().min(1).max(100),
-  unit: z.string().trim().max(50).optional(),
-  refLow: z.union([z.number().finite(), z.string().trim().max(50)]).optional(),
-  refHigh: z.union([z.number().finite(), z.string().trim().max(50)]).optional(),
-});
 
 const createSchema = z.object({
   panelType: z.string().trim().min(1).max(100),
@@ -25,14 +16,10 @@ const createSchema = z.object({
   category: z.enum(categories).default("OTHER"),
   testDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Invalid test date"),
   labName: z.string().trim().max(200).optional(),
-  values: z.array(labValueSchema).min(1).max(200),
-});
-
-function numericValue(value: number | string | undefined): number | null {
-  if (value === undefined || value === "") return null;
-  const number = typeof value === "number" ? value : Number.parseFloat(value);
-  return Number.isFinite(number) ? number : null;
-}
+  values: z.array(labValueSchema).max(200),
+  /** A file will follow and AI may read it, so typing the values is optional. */
+  allowAiReading: z.boolean().default(false),
+}).refine((data) => data.values.length > 0 || data.allowAiReading, { message: "Enter at least one value, or attach a report and allow AI to read it", path: ["values"] });
 
 export const POST = withAuth(["PATIENT"], async (req, { user }) => {
   const data = await parseBody(req, createSchema);
@@ -74,22 +61,9 @@ export const POST = withAuth(["PATIENT"], async (req, { user }) => {
       labName: data.labName || null,
       status: "PENDING",
       uploadedById: user.id,
+      aiConsentAt: data.allowAiReading ? new Date() : null,
       values: {
-        create: data.values.map((row) => {
-          const numeric = numericValue(row.value);
-          const low = numericValue(row.refLow);
-          const high = numericValue(row.refHigh);
-          return {
-            code: row.code || row.name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").slice(0, 50),
-            name: row.name,
-            value: row.value,
-            numericValue: numeric,
-            unit: row.unit || null,
-            refLow: low,
-            refHigh: high,
-            flag: computePatientLabFlag(numeric, low, high),
-          };
-        }),
+        create: data.values.map(toLabValueRow),
       },
     },
   });

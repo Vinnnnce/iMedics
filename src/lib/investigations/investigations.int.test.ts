@@ -226,6 +226,14 @@ describe.skipIf(!url)("investigations pipeline (database)", () => {
       expect((await loadRequestForm({ id }, "clinician")).clinicalIndication).toBe("Private indication");
       expect((await renderRequestFormPdf(patientCopy)).byteLength).toBeGreaterThan(0);
       await expect(loadRequestForm({ id, patients: { userId: doctorUser.id } }, "patient")).rejects.toThrow(/no request form/i);
+
+      // A verified outside result closes the request, once.
+      const { closeExternalItem, openExternalItems } = await import("./external");
+      const { prisma } = await import("@/lib/prisma");
+      const item = await prisma.investigation_order_items.findFirstOrThrow({ where: { AND: [{ order_id: id }, openExternalItems([ids.patient])] } });
+      await prisma.$transaction((tx) => closeExternalItem(tx, item.id, ids.patient, doctorUser.id));
+      expect((await prisma.investigation_order_items.findUniqueOrThrow({ where: { id: item.id } })).status).toBe("DELIVERED");
+      await expect(prisma.$transaction((tx) => closeExternalItem(tx, item.id, ids.patient, doctorUser.id))).rejects.toThrow(/no longer open/);
     } finally {
       vi.unstubAllEnvs();
     }

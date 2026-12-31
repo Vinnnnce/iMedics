@@ -235,3 +235,18 @@ export async function writeObject(key: string, body: Uint8Array, contentType: st
   const { client, bucket } = getStorage();
   await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
 }
+
+/** Whole object in memory: only for files already limited to the upload maximum. */
+export async function readObject(key: string): Promise<Uint8Array> {
+  const { client, bucket } = getStorage();
+  const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  if (!result.Body) throw badRequest("The file is empty");
+  return result.Body.transformToByteArray();
+}
+
+/** The first `length` bytes of an object, e.g. a file header. */
+export async function readObjectStart(key: string, length: number): Promise<Uint8Array> {
+  const { client, bucket } = getStorage();
+  const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${length - 1}` }));
+  return (await result.Body?.transformToByteArray()) ?? new Uint8Array();
+}

@@ -119,17 +119,17 @@ function InstanceView({ instance, index, setIndex, count, patientBanner, reviewW
   return (
     <div className="space-y-2" data-testid="dicom-viewer" onKeyDown={onKey} tabIndex={0} aria-label="Image viewer. Arrow keys change image, plus and minus zoom, I inverts.">
       {patientBanner && <p className="text-xs font-medium" data-testid="viewer-patient-banner">{patientBanner}</p>}
-      {reviewWarning && <p role="alert" className="rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-xs">{reviewWarning}</p>}
+      {reviewWarning && <p role="alert" className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs">{reviewWarning}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {(["windowLevel", "pan", "measure"] as Tool[]).map((t) => (
-          <Button key={t} type="button" size="sm" variant={tool === t ? "default" : "outline"} onClick={() => setTool(t)} aria-pressed={tool === t}>
+          <Button key={t} type="button" size="touch" variant={tool === t ? "default" : "outline"} onClick={() => setTool(t)} aria-pressed={tool === t}>
             {t === "windowLevel" ? "Window/Level" : t === "pan" ? "Pan" : "Measure"}
           </Button>
         ))}
-        <Button type="button" size="sm" variant="outline" onClick={() => setZoom((z) => clampZoom(z * 1.25))}>Zoom +</Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => setZoom((z) => clampZoom(z / 1.25))}>Zoom −</Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => setInvert((v) => !v)} aria-pressed={invert}>Invert</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={reset}>Reset</Button>
+        <Button type="button" size="touch" variant="outline" onClick={() => setZoom((z) => clampZoom(z * 1.25))}>Zoom +</Button>
+        <Button type="button" size="touch" variant="outline" onClick={() => setZoom((z) => clampZoom(z / 1.25))}>Zoom −</Button>
+        <Button type="button" size="touch" variant="outline" onClick={() => setInvert((v) => !v)} aria-pressed={invert}>Invert</Button>
+        <Button type="button" size="touch" variant="ghost" onClick={reset}>Reset</Button>
         {instance.downloadUrl && <a className="text-xs underline" href={instance.downloadUrl}>Download original</a>}
         <span className="ml-auto text-xs text-muted-foreground">{count > 1 ? `Image ${index + 1}/${count} · ` : ""}{label}{win ? ` · W ${Math.round(win.width)} L ${Math.round(win.center)}` : ""}</span>
       </div>

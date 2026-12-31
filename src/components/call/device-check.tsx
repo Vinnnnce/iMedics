@@ -26,7 +26,7 @@ export function DeviceCheck() {
 
   return (
     <div className="space-y-2">
-      <Button type="button" size="sm" variant="ghost" onClick={stream ? () => setStream(null) : check}>{stream ? "Close preview" : "Check camera and microphone"}</Button>
+      <Button type="button" size="touch" variant="ghost" onClick={stream ? () => setStream(null) : check}>{stream ? "Close preview" : "Check camera and microphone"}</Button>
       {stream && <video ref={video} autoPlay playsInline muted className="w-48 rounded-lg" />}
       {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
     </div>

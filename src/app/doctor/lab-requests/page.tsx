@@ -1,3 +1,5 @@
+import { buttonVariants } from "@/components/ui/button";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,6 +28,7 @@ export default async function DoctorResultsAndReportsPage() {
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
       <WorkspaceHeader title="Results & Reports">What would you like to request for your patient?</WorkspaceHeader>
       <DoctorHub openCriticalCount={openCritical} />
+      <Link href="/doctor/imaging" className={buttonVariants({ variant: "outline", size: "touch" })}>Patient scans (DICOM)</Link>
       <PatientLabVerification />
 
       {legacy.length > 0 && (

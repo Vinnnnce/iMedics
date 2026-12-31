@@ -126,9 +126,9 @@ describe("existing-table notification outbox", () => {
     expect(mocks.email).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
   });
-  it("does not claim push delivery when no browser is enrolled", async () => {
+  it("closes the push channel when no browser is enrolled, so jobs do not pile up", async () => {
     mocks.count.mockResolvedValue(0);
-    expect((await deliverPendingNotifications()).completed).toBe(0);
+    expect((await deliverPendingNotifications()).completed).toBe(1);
     expect(mocks.push).not.toHaveBeenCalled();
   });
 });

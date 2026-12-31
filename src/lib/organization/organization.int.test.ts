@@ -216,11 +216,13 @@ describe.skipIf(!enabled)("organization and platform control: real PostgreSQL bo
     identity.actor = admin;
     const body = { action: "POLICY", key: `test-${token}`, kind: "FEATURE", resource: "STAFF", mode: "DISABLED", rules: { facilityIds: [facilityId] }, expectedRevision: 0, reason: "Synthetic reversible access restriction", confirmation: "APPLY POLICY" };
     expect((await master.POST(request("/admin/control", "POST", body), noParams)).status).toBe(201);
-    await expect(enforceRequestPolicy(owner, request("/facility/staff"))).rejects.toMatchObject({ status: 403 });
-    await expect(enforceRequestPolicy(other, request("/facility/staff", "GET", undefined, otherFacilityId))).resolves.toBeUndefined();
+    // DISABLED stops changes; existing records stay readable.
+    await expect(enforceRequestPolicy(owner, request("/facility/staff", "POST", {}))).rejects.toMatchObject({ status: 403 });
+    await expect(enforceRequestPolicy(owner, request("/facility/staff"))).resolves.toBeUndefined();
+    await expect(enforceRequestPolicy(other, request("/facility/staff", "POST", {}, otherFacilityId))).resolves.toBeUndefined();
     expect((await master.POST(request("/admin/control", "POST", body), noParams)).status).toBe(409);
     expect((await master.POST(request("/admin/control", "POST", { ...body, mode: "ENABLED", expectedRevision: 1 }), noParams)).status).toBe(201);
-    await expect(enforceRequestPolicy(owner, request("/facility/staff"))).resolves.toBeUndefined();
+    await expect(enforceRequestPolicy(owner, request("/facility/staff", "POST", {}))).resolves.toBeUndefined();
   });
   it("requires the same safeguards on both legacy and current account-control endpoints", async () => {
     const ungranted = await makeUser("OrdinaryAdmin", "ADMIN");

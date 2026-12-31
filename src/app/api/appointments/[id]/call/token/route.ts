@@ -8,6 +8,7 @@ import { requireCallAppointment } from "@/lib/calls/access";
 import { callBlockReason, callWindow } from "@/lib/calls/rules";
 import { callIdentity } from "@/lib/calls/provider";
 import { getCallProvider } from "@/lib/calls/twilio";
+import { announceArrival } from "@/lib/calls/arrival";
 
 export const POST = withAuth<{ id: string }>(["PATIENT", "DOCTOR"], async (req, { user, params }) => {
   const id = parseId((await params).id);
@@ -35,5 +36,6 @@ export const POST = withAuth<{ id: string }>(["PATIENT", "DOCTOR"], async (req, 
     ttlSeconds,
   });
   await writeAudit({ userId: user.id, actorRole: user.role, patientId: appointment.patientId, action: "CALL_TOKEN_ISSUED", resourceType: "call_sessions", resourceId: session.id, req });
+  await announceArrival(user.role === "DOCTOR" ? appointment.patient.userId : appointment.doctor.userId, id);
   return NextResponse.json({ token, roomName: session.roomName });
 }, { rateLimit: { scope: "call-token", limit: 30, windowSeconds: 10 * 60 } });
