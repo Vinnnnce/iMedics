@@ -5,12 +5,20 @@ import { extensionAudit } from "@/lib/workspace/extensions";
 import { csvCell } from "@/lib/workspace/intelligence";
 import { forbidden } from "@/lib/errors";
 import { dashboardFilterSchema, filterWorkspaceItems } from "@/lib/workspace/filters";
+import { requireAdminPermission } from "@/lib/superadmin/access";
+import type { AdminSection } from "@/lib/superadmin/permissions";
 const schema = dashboardFilterSchema.safeExtend({
   section: z.enum(["appointments", "results", "payments", "timeline", "operations"]),
 });
+/** What an administrator needs to export each list; results and appointments are never available to them. */
+const ADMIN_SECTION: Partial<Record<z.infer<typeof schema>["section"], AdminSection>> = { payments: "PAYMENTS", timeline: "AUDIT", operations: "USERS" };
 export const GET = withAuth(null, async (req, { user }) => {
   const query = parseQuery(req, schema);
-  if (user.role === "ADMIN" && query.section === "results") throw forbidden();
+  if (user.role === "ADMIN") {
+    const section = ADMIN_SECTION[query.section];
+    if (!section) throw forbidden();
+    await requireAdminPermission(user, section, "EXPORT");
+  }
   const data = await loadWorkspace(user);
   const rows = filterWorkspaceItems(data[query.section], query);
   await extensionAudit(user, "DASHBOARD_RECORDS_EXPORTED");

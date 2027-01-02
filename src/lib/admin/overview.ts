@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 
@@ -25,7 +26,8 @@ async function dailySeries(table: "users" | "appointments" | "payments", days: n
   });
 }
 
-export async function getOverview() {
+/** One load per request, however many dashboard panels use it. */
+export const getOverview = cache(async () => {
   const now = new Date();
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
@@ -107,7 +109,7 @@ export async function getOverview() {
     series: { registrations, appointments: appointmentSeries, payments: paymentSeries },
     recentActivity,
   };
-}
+});
 export type Overview = Awaited<ReturnType<typeof getOverview>>;
 
 /** Sidebar badge: how many applications are waiting. Cheap enough for every admin page. */

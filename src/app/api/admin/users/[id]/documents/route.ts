@@ -4,9 +4,11 @@ import { withAuth, parseId } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { DOWNLOAD_URL_TTL_SECONDS, presignDownload } from "@/lib/storage";
 import { writeAudit } from "@/lib/audit";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/users/[id]/documents — short-lived links to a professional's verification documents.
 export const GET = withAuth<{ id: string }>(["ADMIN"], async (req, { user: admin, params }) => {
+  await requireAdminPermission(admin, "DOCTORS", "APPROVE");
   const userId = parseId((await params).id);
 
   const [doctor, lab, records] = await Promise.all([

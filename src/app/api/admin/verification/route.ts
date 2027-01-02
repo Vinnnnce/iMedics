@@ -5,6 +5,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications/service";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const dimensionSchema = z.enum(["PENDING", "VERIFIED", "REJECTED"]).optional();
 
@@ -23,6 +24,7 @@ const verificationSchema = z.object({
  * evidence documents and this audit trail stay admin-only.
  */
 export const PATCH = withAuth(["ADMIN"], async (req, { user: admin }) => {
+  await requireAdminPermission(admin, "DOCTORS", "APPROVE");
   const data = await parseBody(req, verificationSchema);
 
   const doctor = await prisma.doctorProfile.findFirst({
@@ -72,7 +74,8 @@ export const PATCH = withAuth(["ADMIN"], async (req, { user: admin }) => {
 });
 
 // GET /api/admin/verification?userId= — the current per-dimension verification state for a doctor.
-export const GET = withAuth(["ADMIN"], async (req) => {
+export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "DOCTORS", "VIEW");
   const userId = z.string().uuid().parse(new URL(req.url).searchParams.get("userId") ?? "");
   const doctor = await prisma.doctorProfile.findFirst({
     where: { userId },

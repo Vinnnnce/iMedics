@@ -8,15 +8,18 @@ import { extensionAudit } from "@/lib/workspace/extensions";
 import { requestRefund } from "@/lib/payments/service";
 import { queueNotification } from "@/lib/notifications/service";
 import { facilityBookingVisible } from "@/lib/facilities";
+import { getAdminAccess, requireAdminPermission } from "@/lib/superadmin/access";
+import { can, type AdminSection } from "@/lib/superadmin/permissions";
 
 export const GET = withAuth(null, async (_req, { user }) => {
   await extensionAudit(user, "WORKSPACE_OPERATIONS_READ");
   await extensionAudit(user, "WORKSPACE_OPERATIONS_READ");
-  const admin = user.role === "ADMIN";
-  const disputes = admin
+  const access = user.role === "ADMIN" ? await getAdminAccess(user) : null;
+  const staffCan = (section: AdminSection) => Boolean(access && can(access.permissions, section, "VIEW"));
+  const disputes = staffCan("PAYMENTS")
     ? await prisma.$queryRaw`SELECT id, payment_id, status, reason, resolution, created_at FROM workspace_disputes ORDER BY created_at DESC LIMIT 100`
     : await prisma.$queryRaw`SELECT id, payment_id, status, reason, resolution, created_at FROM workspace_disputes WHERE opened_by = ${user.id}::uuid ORDER BY created_at DESC LIMIT 100`;
-  const subscriptions = admin
+  const subscriptions = staffCan("SUBSCRIPTIONS")
     ? await prisma.$queryRaw`SELECT s.id, s.owner_id, u.name, s.plan, s.status, s.renews_at FROM workspace_subscriptions s JOIN users u ON u.id = s.owner_id ORDER BY s.updated_at DESC LIMIT 100`
     : await prisma.$queryRaw`SELECT id, owner_id, plan, status, renews_at FROM workspace_subscriptions WHERE owner_id = ${user.id}::uuid`;
   const resources = user.role === "LAB_SCIENTIST" ? await prisma.$queryRaw`
@@ -24,7 +27,7 @@ export const GET = withAuth(null, async (_req, { user }) => {
     COALESCE(SUM(EXTRACT(EPOCH FROM (b.ends_at - b.starts_at)) / 3600),0)::float AS booked_hours
     FROM workspace_resources r LEFT JOIN workspace_resource_bookings b ON b.resource_id = r.id
     WHERE r.owner_id = ${user.id}::uuid GROUP BY r.id ORDER BY r.name` : [];
-  const delivery = admin ? await prisma.$queryRaw`SELECT
+  const delivery = staffCan("SYSTEM_HEALTH") ? await prisma.$queryRaw`SELECT
     COUNT(*) FILTER (WHERE email_done AND push_done)::int AS completed,
     COUNT(*) FILTER (WHERE NOT (email_done AND push_done) AND attempts < 5)::int AS pending,
     COUNT(*) FILTER (WHERE NOT (email_done AND push_done) AND attempts >= 5)::int AS needs_review
@@ -85,6 +88,8 @@ export const POST = withAuth(null, async (req, { user }) => {
     }
   } else {
     if (user.role !== "ADMIN") throw notFound();
+    if (b.action === "subscription") await requireAdminPermission(user, "SUBSCRIPTIONS", "MANAGE");
+    else await requireAdminPermission(user, "PAYMENTS", "APPROVE");
     if (b.action === "resolve") {
       const dispute = await prisma.$transaction(async tx => {
         const rows = await tx.$queryRaw<{ payment_id: string; opened_by: string }[]>`UPDATE workspace_disputes SET status = ${b.status}, resolution = ${b.resolution}, updated_at = now()

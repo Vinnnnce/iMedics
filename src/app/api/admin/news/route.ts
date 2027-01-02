@@ -6,6 +6,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { HOME_CACHE_TAG } from "@/lib/home/home-data";
 import { PUBLISH_STATUSES, nextPublishedAt, optionalImageRef, uniqueSlug } from "@/lib/content";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const fields = {
   title: z.string().trim().min(1, "Title is required").max(200),
@@ -17,7 +18,8 @@ const fields = {
 };
 
 // GET /api/admin/news — every article, newest first (admin only)
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "VIEW");
   const articles = await prisma.newsArticle.findMany({ orderBy: { updatedAt: "desc" }, take: 200 });
   return NextResponse.json({ articles });
 });
@@ -26,6 +28,7 @@ const createSchema = z.object({ ...fields, status: fields.status.default("DRAFT"
 
 // POST /api/admin/news — create an article
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "CREATE");
   const data = await parseBody(req, createSchema);
   const article = await prisma.newsArticle.create({
     data: {
@@ -53,6 +56,7 @@ const updateSchema = z
 
 // PATCH /api/admin/news — edit, publish, archive
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "EDIT");
   const { id, coverImageUrl, summary, authorName, ...rest } = await parseBody(req, updateSchema);
   const current = await prisma.newsArticle.findUnique({ where: { id }, select: { publishedAt: true } });
   if (!current) return NextResponse.json({ error: "Article not found" }, { status: 404 });
@@ -72,6 +76,7 @@ export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
 
 // DELETE /api/admin/news — remove permanently
 export const DELETE = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "DELETE");
   const { id } = await parseBody(req, z.object({ id: z.string().uuid() }));
   await prisma.newsArticle.delete({ where: { id } });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "NewsArticle", resourceId: id, details: { removed: true }, req });

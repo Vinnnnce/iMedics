@@ -4,7 +4,7 @@ import { PageHeader, StatCard } from "@/components/admin/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { requirePageRole } from "@/lib/guards";
-import { requireSectionPage } from "@/lib/superadmin/access";
+import { requireSuperAdminPage } from "@/lib/superadmin/access";
 import { prisma } from "@/lib/prisma";
 import { formatClinicDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SuperAdminOverviewPage() {
   const user = await requirePageRole("ADMIN");
-  await requireSectionPage(user, "OVERVIEW");
+  await requireSuperAdminPage(user);
   const now = new Date();
   const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const startOfYear = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));

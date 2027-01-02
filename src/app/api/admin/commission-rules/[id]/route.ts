@@ -6,6 +6,7 @@ import { badRequest } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { syncSubaccountCharges } from "@/lib/subaccounts";
 import type { ProviderType } from "@prisma/client";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const patchSchema = z.object({
   kind: z.enum(["PERCENT", "FIXED"]).optional(),
@@ -17,6 +18,7 @@ const patchSchema = z.object({
 
 // PATCH /api/admin/commission-rules/[id] — edit or deactivate a rule.
 export const PATCH = withAuth<{ id: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const id = parseId((await params).id);
   const data = await parseBody(req, patchSchema);
   const current = await prisma.commissionRule.findUnique({ where: { id } });
@@ -59,6 +61,7 @@ export const PATCH = withAuth<{ id: string }>(["ADMIN"], async (req, { user, par
 
 // DELETE /api/admin/commission-rules/[id] — remove a rule.
 export const DELETE = withAuth<{ id: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const id = parseId((await params).id);
   await prisma.commissionRule.delete({ where: { id } });
   await writeAudit({

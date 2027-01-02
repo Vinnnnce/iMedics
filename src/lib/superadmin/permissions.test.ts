@@ -11,7 +11,7 @@ const past = new Date("2026-01-01T00:00:00Z");
 
 describe("permission catalog", () => {
   it("covers the recommended sidebar sections", () => {
-    expect(ADMIN_SECTIONS).toHaveLength(27);
+    expect(ADMIN_SECTIONS).toHaveLength(29);
     for (const section of ADMIN_SECTIONS) expect(SECTION_VERBS[section]).toContain("VIEW");
   });
 
@@ -39,6 +39,37 @@ describe("permission catalog", () => {
     const support = DEFAULT_ROLES.find((r) => r.key === "TECH_SUPPORT_OFFICER")!;
     expect(support.permissions).not.toContain(permissionKey("PATIENT_ACCOUNTS", "VIEW"));
     expect(support.permissions).not.toContain(permissionKey("DOCTORS", "APPROVE"));
+  });
+
+  it("ships the 13 internal team roles, with Super Admin separate from Admin", () => {
+    expect(DEFAULT_ROLES.map((r) => r.name)).toEqual([
+      "Super Admin", "Admin", "Operations Manager", "Verification Officer", "Customer Support Officer", "Finance Officer",
+      "Medical Director", "Data Protection and Security Officer", "Content and Marketing Officer",
+      "Technical Support Officer", "Quality Assurance Officer", "Data Analyst", "Training and Onboarding Officer",
+    ]);
+    const departments = DEFAULT_DEPARTMENTS.map((d) => d.key);
+    for (const role of DEFAULT_ROLES) expect(departments, role.key).toContain(role.departmentKey);
+  });
+
+  it("keeps platform control with the Super Admin", () => {
+    const reserved = ["ROLES:", "SETTINGS:", "MODULES:", "AI:", "TEAM:CREATE", "TEAM:EDIT", "TEAM:MANAGE", "TEAM:ASSIGN", "USERS:EDIT", "USERS:DELETE"];
+    for (const role of DEFAULT_ROLES.filter((r) => r.key !== "SUPER_ADMIN")) {
+      expect(role.permissions.filter((p) => reserved.some((r) => p.startsWith(r))), role.key).toEqual([]);
+    }
+  });
+
+  it("only uses verbs that the section offers in the role builder", () => {
+    const offered = new Set(allPermissionKeys());
+    for (const role of DEFAULT_ROLES) expect(role.permissions.filter((p) => !offered.has(p)), role.key).toEqual([]);
+    expect(offered).toContain("ROLES:ASSIGN");
+  });
+
+  it("sends approvals only to roles that exist and can decide them", () => {
+    for (const w of DEFAULT_APPROVAL_WORKFLOWS) {
+      for (const key of [w.approverRoleKey, w.secondApproverRoleKey].filter(Boolean)) {
+        expect(DEFAULT_ROLES.find((r) => r.key === key)?.permissions, `${w.actionKey}: ${key}`).toContain("APPROVALS:APPROVE");
+      }
+    }
   });
 
   it("ships the recommended departments and approval gates", () => {

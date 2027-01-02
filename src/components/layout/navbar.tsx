@@ -65,7 +65,7 @@ export function Navbar({ children }: { children?: ReactNode }) {
   const blocked = me ? me.status === "SUSPENDED" || me.status === "BANNED" : false;
   const staffOnly = me?.role === "PATIENT" && me.onboardingComplete && !me.accountType && Boolean(me.facility);
   const navigationRole = staffOnly ? "LAB_SCIENTIST" : me?.role;
-  const items = me && !blocked ? [...visibleNavigation(navigationRole, me.facility?.kind), ...(staffOnly ? [{ href: "/lab/me", label: "My staff profile", icon: UserCog }] : [])] : [];
+  const items = me && !blocked ? [...visibleNavigation(navigationRole, me.facility?.kind, me.adminAccess), ...(staffOnly ? [{ href: "/lab/me", label: "My staff profile", icon: UserCog }] : [])] : [];
   const bottom = me && !blocked && navigationRole ? getBottomNavigation(navigationRole, me.facility?.kind) : [];
   const sidebarRole = me?.role === "PATIENT" || me?.role === "DOCTOR" || me?.role === "LAB_SCIENTIST";
   const sidebarSlot = navigationRole === "PATIENT" ? "SIDEBAR_PATIENT" : navigationRole === "DOCTOR" ? "SIDEBAR_DOCTOR" : "SIDEBAR_FACILITY";

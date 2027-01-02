@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/api";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/stats — platform metrics (admin only)
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "OVERVIEW", "VIEW");
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
   const endOfToday = new Date(startOfToday);

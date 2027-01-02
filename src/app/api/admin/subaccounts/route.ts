@@ -5,9 +5,11 @@ import { withAuth, parseBody } from "@/lib/api";
 import { badRequest } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { provisionSubaccountForUser, retryFailedSubaccounts } from "@/lib/subaccounts";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/subaccounts — every provider subaccount and its provisioning state.
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const records = await prisma.providerSubaccount.findMany({
     orderBy: { createdAt: "desc" },
     take: 500,
@@ -43,6 +45,7 @@ const retrySchema = z.object({ userId: z.string().uuid().optional() });
 
 // POST /api/admin/subaccounts — retry provisioning (one provider, or every failed record).
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const { userId } = await parseBody(req, retrySchema);
   if (userId) {
     const status = await provisionSubaccountForUser(userId);
@@ -63,6 +66,7 @@ const updateSchema = z.object({
 
 // PUT /api/admin/subaccounts — correct a provider's bank details before provisioning.
 export const PUT = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const data = await parseBody(req, updateSchema);
   const existing = await prisma.providerSubaccount.findUnique({ where: { userId: data.userId } });
   if (!existing) throw badRequest("No payout settings found for this provider");

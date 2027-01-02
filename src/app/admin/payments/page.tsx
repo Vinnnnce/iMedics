@@ -9,11 +9,14 @@ import { formatClinicDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
+import { can } from "@/lib/superadmin/permissions";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  const access = await requireSectionPage(staff, "PAYMENTS");
   const filters = paymentFilterSchema.parse(firstValues(await searchParams));
   const { rows, total, pageCount, totals } = await listPayments(filters);
   const current = { q: filters.q, status: filters.status, kind: filters.kind, from: filters.from, to: filters.to };
@@ -28,7 +31,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
       <PageHeader
         title="Payments"
         description="Every transaction on the platform. Totals reflect your current filters."
-        actions={<a href={withParams("/api/admin/export/payments", current, {})} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"><Download className="h-4 w-4" /> Export CSV</a>}
+        actions={can(access.permissions, "PAYMENTS", "EXPORT") && <a href={withParams("/api/admin/export/payments", current, {})} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"><Download className="h-4 w-4" /> Export CSV</a>}
       />
 
       {currencies.length > 0 && (

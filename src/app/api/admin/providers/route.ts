@@ -3,10 +3,12 @@ import { withAuth } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { onboardingChecklist, providerTypeForAccountType } from "@/lib/providers/types";
 import type { ProviderType } from "@prisma/client";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/providers — the provider verification workflow view: every professional account,
 // their onboarding checklist, and the state of their gateway settlement subaccount.
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "DOCTORS", "VIEW");
   const users = await prisma.user.findMany({
     where: {
       deletedAt: null,
@@ -31,7 +33,7 @@ export const GET = withAuth(["ADMIN"], async () => {
           specialty: true,
           consultationFee: true,
           mdcnRegistrationNumber: true,
-          subaccount: { select: { status: true, subaccountCode: true, lastError: true, settlementBank: true, accountNumber: true, businessName: true } },
+          subaccount: { select: { status: true, subaccountCode: true, lastError: true, settlementBank: true, businessName: true } },
         },
       },
       labStaffProfile: {
@@ -42,7 +44,7 @@ export const GET = withAuth(["ADMIN"], async () => {
           facilityLicenseNumber: true,
           operatingHours: true,
           addressLine: true,
-          subaccount: { select: { status: true, subaccountCode: true, lastError: true, settlementBank: true, accountNumber: true, businessName: true } },
+          subaccount: { select: { status: true, subaccountCode: true, lastError: true, settlementBank: true, businessName: true } },
           services: { where: { isActive: true }, select: { id: true } },
         },
       },
@@ -90,7 +92,6 @@ export const GET = withAuth(["ADMIN"], async () => {
               subaccountCode: subaccount.subaccountCode,
               lastError: subaccount.lastError,
               settlementBank: subaccount.settlementBank,
-              accountNumber: subaccount.accountNumber,
               businessName: subaccount.businessName,
             }
           : null,

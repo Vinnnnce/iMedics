@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
-import { requireAdminPermission, getAdminAccess } from "@/lib/superadmin/access";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 import { controlAudit } from "@/lib/organization/security";
 import { isValidPermissionKey } from "@/lib/superadmin/permissions";
 import { badRequest, notFound, conflict, forbidden } from "@/lib/errors";
@@ -61,7 +61,10 @@ const schema = z.discriminatedUnion("action", [
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
   const body = await parseBody(req, schema);
   const verb = body.action.startsWith("CREATE") ? "CREATE" : body.action.startsWith("DELETE") ? "DELETE" : body.action === "ASSIGN_ROLE" ? "ASSIGN" : body.action === "REVOKE_ROLE" ? "MANAGE" : "EDIT";
-  await requireAdminPermission(user, "ROLES", verb);
+  const access = await requireAdminPermission(user, "ROLES", verb);
+  // Anyone who could edit roles or grant overrides could give themselves everything.
+  if (!access.superAdmin && body.action !== "ASSIGN_ROLE" && body.action !== "REVOKE_ROLE") throw forbidden("Only a Super Admin can change roles and permission overrides.");
+  if (!access.superAdmin && body.action === "ASSIGN_ROLE" && body.userId === user.id) throw forbidden("You cannot assign a role to yourself.");
   const requestedPermissions = "permissions" in body ? body.permissions : undefined;
   if (requestedPermissions && !requestedPermissions.every(isValidPermissionKey)) throw badRequest("Unknown permission key. Permission keys look like SECTION:VERB from the platform catalog.");
   return NextResponse.json({ result: await prisma.$transaction(async (tx) => {
@@ -110,14 +113,13 @@ export const POST = withAuth(["ADMIN"], async (req, { user }) => {
         if (await tx.adminRoleAssignment.findFirst({ where: { userId: body.userId, roleId: body.roleId, revokedAt: null } })) throw conflict("This role is already assigned to the user");
         const privileged = isPrivilegedRole(role.permissions.map((p) => p.permissionKey));
         if (privileged) {
-          const access = await getAdminAccess(user);
           const approved = body.approvedRequestId
             ? await tx.approvalRequest.findUnique({ where: { id: body.approvedRequestId }, include: { workflow: true } })
             : null;
           const valid = approved && approved.workflow.actionKey === "ASSIGN_PRIVILEGED_ROLE" && approved.status === "APPROVED"
             && (approved.payload as { userId?: string; roleKey?: string })?.userId === body.userId
             && (approved.payload as { roleKey?: string })?.roleKey === role.key;
-          if (!access?.superAdmin && !valid) {
+          if (!access.superAdmin && !valid) {
             throw forbidden("Assigning a privileged role requires Super Admin action or an approved ASSIGN_PRIVILEGED_ROLE approval request.");
           }
         }

@@ -6,6 +6,7 @@ import { EXPERIMENTS } from "@/lib/workspace/experiments";
 import { extensionAudit } from "@/lib/workspace/extensions";
 import { analyticsRange, analyticsRangeSchema } from "@/lib/workspace/analytics";
 import { badRequest } from "@/lib/errors";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 const schema = z.object({ experiment: z.enum(EXPERIMENTS), event: z.enum(["exposure", "engagement"]), consent: z.literal(true) });
 export const POST = withAuth(null, async (req, { user }) => {
   const body = await parseBody(req, schema);
@@ -25,6 +26,7 @@ export const POST = withAuth(null, async (req, { user }) => {
   return Response.json({ variant });
 });
 export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "ANALYTICS", "VIEW");
   let range;
   try { range = analyticsRange(parseQuery(req, analyticsRangeSchema)); } catch { throw badRequest("Choose an ordered date range of up to 366 days"); }
   await extensionAudit(user, "EXPERIMENT_REPORT_READ");

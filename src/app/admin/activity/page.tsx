@@ -8,11 +8,14 @@ import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { formatClinicDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
+import { can } from "@/lib/superadmin/permissions";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminActivityPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  const access = await requireSectionPage(staff, "AUDIT");
   const filters = auditFilterSchema.parse(firstValues(await searchParams));
   const { rows, total, pageCount } = await listAudit(filters);
   const current = { q: filters.q, group: filters.group, role: filters.role, from: filters.from, to: filters.to };
@@ -23,7 +26,7 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
       <PageHeader
         title="Activity log"
         description="A permanent record of who did what: sign-ups, record access, payments and every administrator action."
-        actions={<a href={withParams("/api/admin/export/audit", current, {})} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"><Download className="h-4 w-4" /> Export CSV</a>}
+        actions={can(access.permissions, "AUDIT", "EXPORT") && <a href={withParams("/api/admin/export/audit", current, {})} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"><Download className="h-4 w-4" /> Export CSV</a>}
       />
 
       <form action="/admin/activity" className="flex flex-wrap gap-2">

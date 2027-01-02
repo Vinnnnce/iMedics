@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseId } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { badRequest, conflict, notFound } from "@/lib/errors";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const metadataSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
@@ -42,7 +43,8 @@ async function findPlan(id: string) {
 }
 
 // GET /api/admin/pricing/plans/[id] — plan, version history and billing impact.
-export const GET = withAuth<{ id: string }>(["ADMIN"], async (req, { params }) => {
+export const GET = withAuth<{ id: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "VIEW");
   const id = parseId((await params).id);
   const plan = await findPlan(id);
   const [doctorSubs, facilitySubs] = await Promise.all([
@@ -58,6 +60,7 @@ export const GET = withAuth<{ id: string }>(["ADMIN"], async (req, { params }) =
  * billing on the version they bought.
  */
 export const PATCH = withAuth<{ id: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "EDIT");
   const id = parseId((await params).id);
   const data = await parseBody(req, metadataSchema);
   const plan = await findPlan(id);
@@ -77,6 +80,7 @@ export const PATCH = withAuth<{ id: string }>(["ADMIN"], async (req, { user, par
 
 // POST /api/admin/pricing/plans/[id] — version lifecycle and controlled migration.
 export const POST = withAuth<{ id: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "MANAGE");
   const id = parseId((await params).id);
   const data = await parseBody(req, actionSchema);
   const plan = await findPlan(id);

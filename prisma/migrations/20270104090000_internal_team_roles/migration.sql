@@ -1,0 +1,61 @@
+-- The internal Medic1905 team: 13 roles (see DEFAULT_ROLES in src/lib/superadmin/permissions.ts).
+-- Facility staff roles are a separate system and are not touched. Safe to run again.
+
+INSERT INTO "admin_departments" ("id", "name", "description", "rank")
+SELECT gen_random_uuid(), 'Content & Marketing', 'Website, news, notices and campaigns.', 110
+WHERE NOT EXISTS (SELECT 1 FROM "admin_departments" WHERE "name" = 'Content & Marketing');
+
+INSERT INTO "admin_roles" ("id", "key", "name", "description", "department_id", "system", "active")
+SELECT gen_random_uuid(), r.key, r.name, r.description, (SELECT d."id" FROM "admin_departments" d WHERE d."name" = r.department LIMIT 1), true, true
+FROM (VALUES
+  ('SUPER_ADMIN', 'Super Admin', 'Full platform control. Needs an explicit Super Administrator grant; the role alone opens nothing.', 'Executive Leadership'),
+  ('PLATFORM_ADMIN', 'Admin', 'Day-to-day administration. Cannot change roles, settings, modules or account status, and cannot move money.', 'Platform Administration'),
+  ('OPERATIONS_MANAGER', 'Operations Manager', 'Oversees daily operations: support, providers, calls and reports.', 'Platform Administration'),
+  ('VERIFICATION_OFFICER', 'Verification Officer', 'Reviews applications and identity documents, and approves or returns them.', 'User & Facility Management'),
+  ('CUSTOMER_SUPPORT_OFFICER', 'Customer Support Officer', 'Answers support tickets and looks up basic account details.', 'User & Facility Management'),
+  ('FINANCE_ADMIN', 'Finance Officer', 'Payments, refunds, reconciliation, payouts, commission and plans.', 'Finance & Subscriptions'),
+  ('CLINICAL_GOVERNANCE', 'Medical Director', 'Clinical standards, doctor oversight, reviews and profile reports. No patient records.', 'Clinical Governance'),
+  ('DATA_PROTECTION_OFFICER', 'Data Protection and Security Officer', 'Audit logs, security incidents, privacy and data governance.', 'Security & Compliance'),
+  ('CONTENT_MARKETING_OFFICER', 'Content and Marketing Officer', 'Website pages, news, podcasts, notices and adverts.', 'Content & Marketing'),
+  ('TECH_SUPPORT_OFFICER', 'Technical Support Officer', 'Technical tickets, system health and integrations.', 'Technical Support'),
+  ('QA_OFFICER', 'Quality Assurance Officer', 'Checks the quality of calls, reviews and service. Read-only.', 'Quality Assurance'),
+  ('ANALYTICS_ADMIN', 'Data Analyst', 'Reports and analytics. Read-only.', 'Data & Analytics'),
+  ('TRAINING_ADMIN', 'Training and Onboarding Officer', 'Helps doctors and staff get started.', 'Training & Onboarding')
+) AS r(key, name, description, department)
+ON CONFLICT ("key") DO UPDATE SET "name" = EXCLUDED."name", "description" = EXCLUDED."description",
+  "department_id" = EXCLUDED."department_id", "system" = true, "active" = true, "updated_at" = now();
+
+-- Each of these roles gets exactly its listed permissions.
+DELETE FROM "admin_role_permissions" WHERE "role_id" IN (SELECT "id" FROM "admin_roles" WHERE "key" IN ('SUPER_ADMIN', 'PLATFORM_ADMIN', 'OPERATIONS_MANAGER', 'VERIFICATION_OFFICER', 'CUSTOMER_SUPPORT_OFFICER', 'FINANCE_ADMIN', 'CLINICAL_GOVERNANCE', 'DATA_PROTECTION_OFFICER', 'CONTENT_MARKETING_OFFICER', 'TECH_SUPPORT_OFFICER', 'QA_OFFICER', 'ANALYTICS_ADMIN', 'TRAINING_ADMIN'));
+
+INSERT INTO "admin_role_permissions" ("id", "role_id", "permission_key")
+SELECT gen_random_uuid(), r."id", unnest(p.keys)
+FROM (VALUES
+  ('SUPER_ADMIN', ARRAY['OVERVIEW:VIEW', 'OVERVIEW:EXPORT', 'USERS:VIEW', 'USERS:CREATE', 'USERS:EDIT', 'USERS:DELETE', 'USERS:EXPORT', 'USERS:AUDIT', 'TEAM:VIEW', 'TEAM:CREATE', 'TEAM:EDIT', 'TEAM:DELETE', 'TEAM:ASSIGN', 'TEAM:MANAGE', 'TEAM:AUDIT', 'ROLES:VIEW', 'ROLES:CREATE', 'ROLES:EDIT', 'ROLES:DELETE', 'ROLES:ASSIGN', 'ROLES:CONFIGURE', 'ROLES:MANAGE', 'ROLES:AUDIT', 'APPROVALS:VIEW', 'APPROVALS:CREATE', 'APPROVALS:EDIT', 'APPROVALS:APPROVE', 'APPROVALS:REJECT', 'APPROVALS:MANAGE', 'FACILITIES:VIEW', 'FACILITIES:CREATE', 'FACILITIES:EDIT', 'FACILITIES:DELETE', 'FACILITIES:APPROVE', 'FACILITIES:REJECT', 'FACILITIES:EXPORT', 'FACILITIES:AUDIT', 'DEPARTMENTS:VIEW', 'DEPARTMENTS:CREATE', 'DEPARTMENTS:EDIT', 'DEPARTMENTS:DELETE', 'DEPARTMENTS:CONFIGURE', 'DEPARTMENTS:MANAGE', 'GOVERNANCE:VIEW', 'GOVERNANCE:CONFIGURE', 'GOVERNANCE:APPROVE', 'GOVERNANCE:AUDIT', 'DOCUMENTS:VIEW', 'DOCUMENTS:CREATE', 'DOCUMENTS:EDIT', 'DOCUMENTS:DELETE', 'DOCUMENTS:APPROVE', 'DOCUMENTS:SIGN', 'DOCUMENTS:RELEASE', 'DOCUMENTS:DOWNLOAD', 'DOCUMENTS:PRINT', 'DOCUMENTS:EXPORT', 'DOCUMENTS:CONFIGURE', 'PATIENT_ACCOUNTS:VIEW', 'PATIENT_ACCOUNTS:EDIT', 'PATIENT_ACCOUNTS:EXPORT', 'PATIENT_ACCOUNTS:AUDIT', 'DOCTORS:VIEW', 'DOCTORS:EDIT', 'DOCTORS:APPROVE', 'DOCTORS:REJECT', 'DOCTORS:EXPORT', 'DOCTORS:AUDIT', 'NURSING:VIEW', 'NURSING:EXPORT', 'LABORATORY:VIEW', 'LABORATORY:EXPORT', 'RADIOLOGY:VIEW', 'RADIOLOGY:EXPORT', 'PHARMACY:VIEW', 'PHARMACY:EXPORT', 'MODULES:VIEW', 'MODULES:CONFIGURE', 'MODULES:MANAGE', 'SUBSCRIPTIONS:VIEW', 'SUBSCRIPTIONS:CREATE', 'SUBSCRIPTIONS:EDIT', 'SUBSCRIPTIONS:DELETE', 'SUBSCRIPTIONS:EXPORT', 'SUBSCRIPTIONS:MANAGE', 'AI:VIEW', 'AI:CONFIGURE', 'AI:MANAGE', 'INTEGRATIONS:VIEW', 'INTEGRATIONS:CONFIGURE', 'INTEGRATIONS:MANAGE', 'ANALYTICS:VIEW', 'ANALYTICS:EXPORT', 'SECURITY:VIEW', 'SECURITY:CREATE', 'SECURITY:EDIT', 'SECURITY:MANAGE', 'SECURITY:AUDIT', 'AUDIT:VIEW', 'AUDIT:EXPORT', 'DATA_GOVERNANCE:VIEW', 'DATA_GOVERNANCE:CONFIGURE', 'DATA_GOVERNANCE:EXPORT', 'DATA_GOVERNANCE:MANAGE', 'NOTIFICATIONS:VIEW', 'NOTIFICATIONS:CREATE', 'NOTIFICATIONS:EDIT', 'NOTIFICATIONS:MANAGE', 'SYSTEM_HEALTH:VIEW', 'SYSTEM_HEALTH:MANAGE', 'SETTINGS:VIEW', 'SETTINGS:CONFIGURE', 'WEBSITE:VIEW', 'WEBSITE:CREATE', 'WEBSITE:EDIT', 'WEBSITE:DELETE', 'WEBSITE:APPROVE', 'WEBSITE:CONFIGURE', 'WEBSITE:MANAGE', 'WEBSITE:AUDIT', 'PAYMENTS:VIEW', 'PAYMENTS:APPROVE', 'PAYMENTS:EXPORT', 'PAYMENTS:MANAGE', 'SUPPORT:VIEW', 'SUPPORT:EDIT']),
+  ('PLATFORM_ADMIN', ARRAY['OVERVIEW:VIEW', 'OVERVIEW:EXPORT', 'USERS:VIEW', 'USERS:EXPORT', 'PATIENT_ACCOUNTS:VIEW', 'DOCTORS:VIEW', 'DOCTORS:EDIT', 'DOCTORS:APPROVE', 'DOCTORS:REJECT', 'FACILITIES:VIEW', 'DEPARTMENTS:VIEW', 'DEPARTMENTS:CREATE', 'DEPARTMENTS:EDIT', 'SUPPORT:VIEW', 'SUPPORT:EDIT', 'PAYMENTS:VIEW', 'SUBSCRIPTIONS:VIEW', 'WEBSITE:VIEW', 'WEBSITE:CREATE', 'WEBSITE:EDIT', 'WEBSITE:DELETE', 'NOTIFICATIONS:VIEW', 'NOTIFICATIONS:CREATE', 'NOTIFICATIONS:EDIT', 'ANALYTICS:VIEW', 'SYSTEM_HEALTH:VIEW', 'AUDIT:VIEW', 'TEAM:VIEW', 'APPROVALS:VIEW']),
+  ('OPERATIONS_MANAGER', ARRAY['OVERVIEW:VIEW', 'USERS:VIEW', 'DOCTORS:VIEW', 'DOCTORS:EDIT', 'FACILITIES:VIEW', 'SUPPORT:VIEW', 'SUPPORT:EDIT', 'PAYMENTS:VIEW', 'NOTIFICATIONS:VIEW', 'NOTIFICATIONS:CREATE', 'NOTIFICATIONS:EDIT', 'ANALYTICS:VIEW', 'SYSTEM_HEALTH:VIEW']),
+  ('VERIFICATION_OFFICER', ARRAY['OVERVIEW:VIEW', 'DOCTORS:VIEW', 'DOCTORS:APPROVE', 'DOCTORS:REJECT', 'FACILITIES:VIEW', 'FACILITIES:APPROVE', 'FACILITIES:REJECT']),
+  ('CUSTOMER_SUPPORT_OFFICER', ARRAY['OVERVIEW:VIEW', 'SUPPORT:VIEW', 'SUPPORT:EDIT', 'USERS:VIEW']),
+  ('FINANCE_ADMIN', ARRAY['OVERVIEW:VIEW', 'PAYMENTS:VIEW', 'PAYMENTS:APPROVE', 'PAYMENTS:EXPORT', 'PAYMENTS:MANAGE', 'SUBSCRIPTIONS:VIEW', 'SUBSCRIPTIONS:CREATE', 'SUBSCRIPTIONS:EDIT', 'SUBSCRIPTIONS:EXPORT', 'SUBSCRIPTIONS:MANAGE', 'ANALYTICS:VIEW', 'ANALYTICS:EXPORT']),
+  ('CLINICAL_GOVERNANCE', ARRAY['OVERVIEW:VIEW', 'GOVERNANCE:VIEW', 'GOVERNANCE:CONFIGURE', 'GOVERNANCE:APPROVE', 'GOVERNANCE:AUDIT', 'DOCUMENTS:VIEW', 'DOCUMENTS:APPROVE', 'DOCUMENTS:CONFIGURE', 'DOCTORS:VIEW', 'DOCTORS:EDIT', 'DOCTORS:AUDIT', 'DEPARTMENTS:VIEW', 'DEPARTMENTS:CREATE', 'DEPARTMENTS:EDIT', 'APPROVALS:VIEW', 'APPROVALS:APPROVE', 'APPROVALS:REJECT']),
+  ('DATA_PROTECTION_OFFICER', ARRAY['OVERVIEW:VIEW', 'DATA_GOVERNANCE:VIEW', 'DATA_GOVERNANCE:CONFIGURE', 'DATA_GOVERNANCE:EXPORT', 'DATA_GOVERNANCE:MANAGE', 'SECURITY:VIEW', 'SECURITY:CREATE', 'SECURITY:EDIT', 'SECURITY:MANAGE', 'SECURITY:AUDIT', 'AUDIT:VIEW', 'AUDIT:EXPORT', 'USERS:VIEW', 'SYSTEM_HEALTH:VIEW', 'APPROVALS:VIEW', 'APPROVALS:APPROVE', 'APPROVALS:REJECT']),
+  ('CONTENT_MARKETING_OFFICER', ARRAY['OVERVIEW:VIEW', 'WEBSITE:VIEW', 'WEBSITE:CREATE', 'WEBSITE:EDIT', 'WEBSITE:DELETE', 'NOTIFICATIONS:VIEW', 'NOTIFICATIONS:CREATE', 'NOTIFICATIONS:EDIT']),
+  ('TECH_SUPPORT_OFFICER', ARRAY['OVERVIEW:VIEW', 'SUPPORT:VIEW', 'SUPPORT:EDIT', 'SYSTEM_HEALTH:VIEW', 'INTEGRATIONS:VIEW', 'USERS:VIEW']),
+  ('QA_OFFICER', ARRAY['OVERVIEW:VIEW', 'SUPPORT:VIEW', 'DOCTORS:VIEW', 'SYSTEM_HEALTH:VIEW']),
+  ('ANALYTICS_ADMIN', ARRAY['OVERVIEW:VIEW', 'OVERVIEW:EXPORT', 'ANALYTICS:VIEW', 'ANALYTICS:EXPORT']),
+  ('TRAINING_ADMIN', ARRAY['OVERVIEW:VIEW', 'USERS:VIEW', 'DOCTORS:VIEW', 'NOTIFICATIONS:VIEW', 'NOTIFICATIONS:CREATE'])
+) AS p(role_key, keys)
+JOIN "admin_roles" r ON r."key" = p.role_key;
+
+-- Retire the older built-in roles this list replaces, unless someone still holds one.
+UPDATE "admin_roles" r SET "active" = false, "updated_at" = now()
+WHERE r."key" IN ('DEPUTY_SUPER_ADMIN', 'CTO', 'FACILITY_ADMIN', 'USER_MGMT_OFFICER', 'MEDICAL_INFORMATICS', 'SECURITY_ADMIN', 'COMPLIANCE_OFFICER', 'INTEGRATION_ADMIN')
+  AND NOT EXISTS (
+    SELECT 1 FROM "admin_role_assignments" a
+    WHERE a."role_id" = r."id" AND a."revoked_at" IS NULL AND (a."expires_at" IS NULL OR a."expires_at" > now())
+  );
+
+-- Approvals that named a retired role now go to its replacement.
+UPDATE "approval_workflows" SET "approver_role_key" = 'SUPER_ADMIN' WHERE "approver_role_key" = 'DEPUTY_SUPER_ADMIN';
+UPDATE "approval_workflows" SET "approver_role_key" = 'DATA_PROTECTION_OFFICER' WHERE "approver_role_key" = 'SECURITY_ADMIN';
+UPDATE "approval_workflows" SET "second_approver_role_key" = 'DATA_PROTECTION_OFFICER' WHERE "second_approver_role_key" IN ('DEPUTY_SUPER_ADMIN', 'SECURITY_ADMIN');

@@ -4,11 +4,13 @@ import { FacilityTrialsTable } from "@/components/admin/facility-trials-table";
 import { billingConfigured, resolveAccessState } from "@/lib/facility-subscriptions";
 import { requirePageRole } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
+import { requireSectionPage } from "@/lib/superadmin/access";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminFacilitySubscriptionsPage() {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  await requireSectionPage(staff, "SUBSCRIPTIONS", "MANAGE");
   const [plans, subscriptions, configured] = await Promise.all([
     prisma.subscriptionPlan.findMany({ where: { audience: "FACILITY" }, orderBy: { sortOrder: "asc" } }),
     prisma.facilitySubscription.findMany({

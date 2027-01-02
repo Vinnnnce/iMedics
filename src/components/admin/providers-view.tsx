@@ -18,7 +18,6 @@ interface ProviderRecord {
     subaccountCode: string | null;
     lastError: string | null;
     settlementBank: string;
-    accountNumber: string;
     businessName: string;
   } | null;
 }
@@ -32,7 +31,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 /** The provider verification workflow: onboarding checklist, verification state and settlement subaccount. */
-export function ProvidersView() {
+export function ProvidersView({ canRetryPayouts }: { canRetryPayouts: boolean }) {
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -100,7 +99,7 @@ export function ProvidersView() {
               <p className="text-xs text-destructive">Subaccount error: {provider.subaccount.lastError}</p>
             )}
 
-            {provider.subaccount && provider.subaccount.status !== "CREATED" && (
+            {canRetryPayouts && provider.subaccount && provider.subaccount.status !== "CREATED" && (
               <Button variant="outline" size="sm" onClick={() => retry(provider)} disabled={busy === provider.userId}>
                 {busy === provider.userId ? "Retrying…" : "Retry payout setup"}
               </Button>

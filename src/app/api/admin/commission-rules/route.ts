@@ -6,6 +6,7 @@ import { badRequest } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import { syncSubaccountCharges } from "@/lib/subaccounts";
 import type { CommissionKind, ProviderType } from "@prisma/client";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const ruleSelect = {
   id: true,
@@ -47,7 +48,8 @@ const serializeRule = (rule: RuleRow) => ({
 });
 
 // GET /api/admin/commission-rules — every rule: defaults and facility overrides.
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "VIEW");
   const rules = await prisma.commissionRule.findMany({
     orderBy: [{ providerType: "asc" }, { facilityId: { sort: "desc", nulls: "last" } }],
     select: ruleSelect,
@@ -66,6 +68,7 @@ const createSchema = z.object({
 
 // POST /api/admin/commission-rules — add a default rule for a provider type or a facility override.
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const data = await parseBody(req, createSchema);
   if (data.kind === "PERCENT" && data.value > 100) throw badRequest("A percentage commission cannot exceed 100");
 

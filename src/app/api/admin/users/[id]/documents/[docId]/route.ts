@@ -5,10 +5,12 @@ import { notFound } from "@/lib/errors";
 import { DOWNLOAD_URL_TTL_SECONDS, presignDownload, presignView } from "@/lib/storage";
 import { writeAudit } from "@/lib/audit";
 import { kindLabel } from "@/lib/verification";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/users/[id]/documents/[docId]?download=1 — a short-lived link to one verification document.
 // Every open is written to the audit log, because these are identity documents.
 export const GET = withAuth<{ id: string; docId: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "DOCTORS", "APPROVE");
   const { id, docId } = await params;
   const document = await prisma.verificationDocument.findFirst({
     where: { id: parseId(docId), userId: parseId(id) },

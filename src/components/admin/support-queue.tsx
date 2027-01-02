@@ -31,7 +31,7 @@ export interface QueueTicket {
 const STATUSES = ["OPEN", "IN_PROGRESS", "WAITING_ON_USER", "RESOLVED", "CLOSED"] as const;
 
 /** Admin work queue for support tickets: assign, re-prioritise, change status, add an internal note. */
-export function SupportQueue({ tickets }: { tickets: QueueTicket[] }) {
+export function SupportQueue({ tickets, canEdit }: { tickets: QueueTicket[]; canEdit: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -71,7 +71,7 @@ export function SupportQueue({ tickets }: { tickets: QueueTicket[] }) {
                 {t.contactName ?? "Anonymous"} · <a className="underline underline-offset-2" href={`mailto:${t.contactEmail}?subject=${encodeURIComponent(`Re: ${t.reference}`)}`}>{t.contactEmail}</a>
                 {t.signedIn ? " · signed-in account" : " · visitor"} · received {new Date(t.createdAt).toLocaleString()} · first response due {new Date(t.slaDueAt).toLocaleString()}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              {canEdit && <div className="flex flex-wrap items-center gap-2">
                 {!t.assignedToMe && <Button size="sm" variant="outline" disabled={busy === t.id} onClick={() => update(t.id, { assignToMe: true })}>{t.assigned ? "Take over" : "Assign to me"}</Button>}
                 <label className="sr-only" htmlFor={`status-${t.id}`}>Status</label>
                 <select id={`status-${t.id}`} value={t.status} disabled={busy === t.id} onChange={(e) => update(t.id, { status: e.target.value })} className="h-8 rounded-lg border border-input bg-background px-2 text-sm">
@@ -81,7 +81,7 @@ export function SupportQueue({ tickets }: { tickets: QueueTicket[] }) {
                 <select id={`priority-${t.id}`} value={t.priority} disabled={busy === t.id} onChange={(e) => update(t.id, { priority: e.target.value })} className="h-8 rounded-lg border border-input bg-background px-2 text-sm">
                   {["LOW", "NORMAL", "HIGH", "URGENT"].map((p) => <option key={p} value={p}>{p.toLowerCase()}</option>)}
                 </select>
-              </div>
+              </div>}
             </CardContent>
           </Card>
         </li>

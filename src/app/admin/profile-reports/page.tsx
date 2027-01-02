@@ -4,11 +4,13 @@ import { ProfileReportsList } from "@/components/admin/profile-reports-list";
 import { prisma } from "@/lib/prisma";
 import { REPORT_REASONS, type ReportReason } from "@/lib/profile-reports";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProfileReportsPage() {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  await requireSectionPage(staff, "DOCTORS", "EDIT");
   const reports = await prisma.profileReport.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 200,

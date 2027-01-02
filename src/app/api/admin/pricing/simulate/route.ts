@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { notFound } from "@/lib/errors";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const schema = z.object({
   planId: z.string().uuid().optional(),
@@ -20,7 +21,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * POST /api/admin/pricing/simulate — revenue what-if for a proposed price. Reads the
  * plan's current subscriber count when a plan is supplied; never writes anything.
  */
-export const POST = withAuth(["ADMIN"], async (req) => {
+export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "VIEW");
   const input = await parseBody(req, schema);
   let monthly = input.monthlyPrice;
   let currency = input.currency;

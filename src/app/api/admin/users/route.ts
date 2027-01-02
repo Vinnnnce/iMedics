@@ -9,6 +9,7 @@ import { writeAudit } from "@/lib/audit";
 import type { AccountType, Role } from "@prisma/client";
 import { requireSuperAdmin, confirmSensitive } from "@/lib/platform/access";
 import { controlAudit } from "@/lib/organization/security";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const userSelect = {
   id: true,
@@ -23,7 +24,8 @@ const userSelect = {
 } as const;
 
 // GET /api/admin/users — list accounts (admin only)
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "USERS", "VIEW");
   const rows = await prisma.user.findMany({
     where: { deletedAt: null },
     select: userSelect,

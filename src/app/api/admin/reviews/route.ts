@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { notFound } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const moderationSchema = z.object({
   id: z.string().uuid(),
@@ -12,7 +13,8 @@ const moderationSchema = z.object({
 });
 
 // GET /api/admin/reviews — recent reviews across the platform, with their moderation state.
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "DOCTORS", "VIEW");
   const reviews = await prisma.doctorReview.findMany({
     orderBy: { updatedAt: "desc" },
     take: 100,
@@ -30,6 +32,7 @@ export const GET = withAuth(["ADMIN"], async () => {
 // PATCH /api/admin/reviews — moderate a review. Hiding a review also removes it from the doctor's
 // averages. Moderation is admin-only: doctors cannot hide reviews of themselves.
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "DOCTORS", "EDIT");
   const { id, moderationStatus } = await parseBody(req, moderationSchema);
 
   const review = await prisma.doctorReview.findUnique({ where: { id }, select: { id: true, doctorId: true } });

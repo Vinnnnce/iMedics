@@ -1,8 +1,10 @@
 import { ReportsView } from "@/components/admin/reports-view";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
 
 export default async function AdminReportsPage() {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  await requireSectionPage(staff, "ANALYTICS");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 md:px-0">

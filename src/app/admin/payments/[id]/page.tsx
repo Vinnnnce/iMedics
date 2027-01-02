@@ -11,6 +11,8 @@ import { getPaymentDetail } from "@/lib/admin/payments";
 import { formatClinicDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
+import { can } from "@/lib/superadmin/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,18 +23,22 @@ const EVENT_LABEL: Record<string, string> = {
 };
 
 export default async function AdminPaymentPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  const access = await requireSectionPage(staff, "PAYMENTS");
   const parsed = z.string().uuid().safeParse((await params).id);
   if (!parsed.success) notFound();
   const p = await getPaymentDetail(parsed.data);
   if (!p) notFound();
   const amount = formatMoney(p.amount, p.currency);
 
+  const person = (u: { id: string; name: string }) =>
+    can(access.permissions, "USERS", "VIEW") ? <Link className="underline" href={`/admin/users/${u.id}`}>{u.name}</Link> : u.name;
+
   const rows: [string, React.ReactNode][] = [
     ["Amount", amount],
     ["For", p.description],
-    ["Payer", <Link key="a" className="underline" href={`/admin/users/${p.payer.id}`}>{p.payer.name}</Link>],
-    ["Payee", <Link key="b" className="underline" href={`/admin/users/${p.payee.id}`}>{p.payee.name}</Link>],
+    ["Payer", person(p.payer)],
+    ["Payee", person(p.payee)],
     ["Method", p.method ? PAYMENT_METHODS[p.method].label : "—"],
     ["Gateway", p.provider],
     ["Reference", <code key="c" className="text-xs">{p.providerReference}</code>],
@@ -45,7 +51,7 @@ export default async function AdminPaymentPage({ params }: { params: Promise<{ i
   return (
     <>
       <Link href="/admin/payments" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All payments</Link>
-      <PageHeader title={amount} description={p.description} actions={<><PaymentStatusBadge status={p.status} />{p.status === "SUCCESSFUL" && <RefundButton paymentId={p.id} amountLabel={amount} />}</>} />
+      <PageHeader title={amount} description={p.description} actions={<><PaymentStatusBadge status={p.status} />{p.status === "SUCCESSFUL" && can(access.permissions, "PAYMENTS", "APPROVE") && <RefundButton paymentId={p.id} amountLabel={amount} />}</>} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="beeline-card">
           <CardHeader><CardTitle className="text-base">Details</CardTitle></CardHeader>

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/api";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/refunds — the refund queue: pending requests first, then recent decisions.
-export const GET = withAuth(["ADMIN"], async (req) => {
+export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "VIEW");
   const status = new URL(req.url).searchParams.get("status");
   const refunds = await prisma.refund.findMany({
     where: status ? { status: status as "PENDING" | "APPROVED" | "REJECTED" | "PROCESSING" | "PROCESSED" | "FAILED" } : undefined,

@@ -7,6 +7,7 @@ import { effectivePermissions } from "@/lib/facility-auth";
 import type { Me, MeFacility, MeResponse } from "@/lib/me-types";
 import { effectivePolicyRevisions, policyAllows, MODULES } from "@/lib/platform/policy";
 import { policyContext } from "@/lib/platform/access";
+import { getAdminAccess } from "@/lib/superadmin/access";
 
 /**
  * The user's facility context for navigation: their own facility profile, or
@@ -67,7 +68,7 @@ async function facilityContext(
  * first paint instead of waiting on a client-side fetch.
  */
 export async function loadMe(user: User): Promise<MeResponse> {
-  const [patient, doctor, lab, facility] = await Promise.all([
+  const [patient, doctor, lab, facility, adminAccess] = await Promise.all([
     user.role === "PATIENT"
       ? prisma.patient.findFirst({
           where: { userId: user.id, deletedAt: null },
@@ -87,6 +88,7 @@ export async function loadMe(user: User): Promise<MeResponse> {
         })
       : null,
     facilityContext(user.id, user.role, user.accountType),
+    user.role === "ADMIN" ? getAdminAccess(user) : null,
   ]);
 
   const revisions = await prisma.platformPolicy.findMany({ where: { kind: "FEATURE" }, orderBy: { revision: "desc" } });
@@ -94,6 +96,7 @@ export async function loadMe(user: User): Promise<MeResponse> {
   const context = policies.length ? await policyContext(user, facility?.id) : null;
   const blockedModules = context ? MODULES.filter((m) => policies.some((p) => (p.resource === m || p.resource === "*") && !policyAllows(p, context, "VIEW"))) : [];
   return {
+    adminAccess: adminAccess && { superAdmin: adminAccess.superAdmin, permissions: [...adminAccess.permissions] },
     blockedModules,
     id: user.id,
     name: user.name,

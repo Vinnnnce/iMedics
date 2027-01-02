@@ -11,6 +11,8 @@ import { requirePageRole } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
 import { formatClinicDateTime } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
+import { requireSectionPage } from "@/lib/superadmin/access";
+import { can, type AdminSection, type AdminVerb } from "@/lib/superadmin/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ const Item = ({ label, children }: { label: string; children: React.ReactNode })
 
 export default async function AdminUserPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requirePageRole("ADMIN");
+  const access = await requireSectionPage(admin, "USERS");
   const parsed = z.string().uuid().safeParse((await params).id);
   if (!parsed.success) notFound();
   const detail = await getUserDetail(parsed.data);
@@ -31,6 +34,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
 
   await writeAudit({ userId: admin.id, actorRole: "ADMIN", action: "ADMIN_VIEWED_USER", resourceType: "User", resourceId: user.id, details: { context: "account" } });
 
+  const allowed = (section: AdminSection, verb: AdminVerb = "VIEW") => can(access.permissions, section, verb);
   const doctor = user.doctorProfile;
   const facility = user.labStaffProfile;
   const professional = Boolean(doctor || facility);
@@ -67,7 +71,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
             <Card className="beeline-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-base">Professional profile</CardTitle>
-                <Link href={`/admin/verifications/${user.id}`} className="inline-flex items-center gap-1 text-xs underline"><ShieldCheck className="h-3.5 w-3.5" /> Open verification file ({documentCount} document{documentCount === 1 ? "" : "s"})</Link>
+                {allowed("DOCTORS", "APPROVE") && <Link href={`/admin/verifications/${user.id}`} className="inline-flex items-center gap-1 text-xs underline"><ShieldCheck className="h-3.5 w-3.5" /> Open verification file ({documentCount} document{documentCount === 1 ? "" : "s"})</Link>}
               </CardHeader>
               <CardContent>
                 <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -114,10 +118,10 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
             <CardContent className="space-y-4">
               <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
                 <Item label="Appointments">{apptTotal}{apptTotal > 0 && <span className="block text-xs font-normal text-muted-foreground">{Object.entries(appointments).map(([k, v]) => `${v} ${k.toLowerCase().replace("_", " ")}`).join(", ")}</span>}</Item>
-                <Item label="Paid by this user">{payments.paidCount} · {payments.paidTotal.toLocaleString()}</Item>
-                <Item label="Received by this user">{payments.receivedCount} · {payments.receivedTotal.toLocaleString()}</Item>
+                {allowed("PAYMENTS") && <Item label="Paid by this user">{payments.paidCount} · {payments.paidTotal.toLocaleString()}</Item>}
+                {allowed("PAYMENTS") && <Item label="Received by this user">{payments.receivedCount} · {payments.receivedTotal.toLocaleString()}</Item>}
               </dl>
-              <div className="space-y-2 border-t border-border pt-4">
+              {allowed("AUDIT") && <div className="space-y-2 border-t border-border pt-4">
                 <p className="text-xs font-medium text-muted-foreground">Recent events</p>
                 {activity.length === 0 && <p className="text-sm text-muted-foreground">Nothing recorded.</p>}
                 {activity.map((a) => (
@@ -127,14 +131,14 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                   </div>
                 ))}
                 <Link href={`/admin/activity?q=${user.id}`} className="inline-block text-xs underline">Open in activity log</Link>
-              </div>
+              </div>}
             </CardContent>
           </Card>
         </div>
 
         <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
-          <AccountControls userId={user.id} name={user.name} status={user.status} role={user.role} statusReason={user.statusReason} isSelf={user.id === admin.id} />
-          {reviews.length > 0 && (
+          {access.superAdmin && <AccountControls userId={user.id} name={user.name} status={user.status} role={user.role} statusReason={user.statusReason} isSelf={user.id === admin.id} />}
+          {allowed("DOCTORS") && reviews.length > 0 && (
             <Card className="beeline-card">
               <CardHeader><CardTitle className="text-base">Verification decisions</CardTitle></CardHeader>
               <CardContent className="space-y-3">

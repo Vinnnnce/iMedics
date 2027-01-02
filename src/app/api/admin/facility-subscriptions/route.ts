@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { notFound } from "@/lib/errors";
 import { extendFacilityTrial, getFacilityAccessState } from "@/lib/facility-subscriptions";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const listQuery = z.object({
   status: z.enum(["TRIALING", "ACTIVE", "EXPIRED", "CANCELLED"]).optional(),
@@ -12,7 +13,8 @@ const listQuery = z.object({
 });
 
 // GET /api/admin/facility-subscriptions — every facility's plan state, soonest trial end first (admin only)
-export const GET = withAuth(["ADMIN"], async (req) => {
+export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "VIEW");
   const { status, take } = parseQuery(req, listQuery);
   const rows = await prisma.facilitySubscription.findMany({
     where: status ? { status } : undefined,
@@ -32,6 +34,7 @@ const extendSchema = z.object({
 
 // PATCH /api/admin/facility-subscriptions — extend a facility's trial (support tool, audited, never shortens)
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "EDIT");
   const input = await parseBody(req, extendSchema);
   const facility = await prisma.labStaffProfile.findUnique({ where: { id: input.facilityId }, select: { id: true } });
   if (!facility) throw notFound("Facility not found");

@@ -14,6 +14,7 @@ export const ADMIN_SECTIONS = [
   "GOVERNANCE", "DOCUMENTS", "PATIENT_ACCOUNTS", "DOCTORS", "NURSING", "LABORATORY",
   "RADIOLOGY", "PHARMACY", "MODULES", "SUBSCRIPTIONS", "AI", "INTEGRATIONS",
   "ANALYTICS", "SECURITY", "AUDIT", "DATA_GOVERNANCE", "NOTIFICATIONS", "SYSTEM_HEALTH", "SETTINGS", "WEBSITE",
+  "PAYMENTS", "SUPPORT",
 ] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
@@ -29,7 +30,7 @@ export const SECTION_VERBS: Record<AdminSection, readonly AdminVerb[]> = {
   OVERVIEW: ["VIEW", "EXPORT"],
   USERS: ["VIEW", "CREATE", "EDIT", "DELETE", "EXPORT", "AUDIT"],
   TEAM: ["VIEW", "CREATE", "EDIT", "DELETE", "ASSIGN", "MANAGE", "AUDIT"],
-  ROLES: ["VIEW", "CREATE", "EDIT", "DELETE", "CONFIGURE", "MANAGE", "AUDIT"],
+  ROLES: ["VIEW", "CREATE", "EDIT", "DELETE", "ASSIGN", "CONFIGURE", "MANAGE", "AUDIT"],
   APPROVALS: ["VIEW", "CREATE", "EDIT", "APPROVE", "REJECT", "MANAGE"],
   FACILITIES: ["VIEW", "CREATE", "EDIT", "DELETE", "APPROVE", "REJECT", "EXPORT", "AUDIT"],
   DEPARTMENTS: ["VIEW", "CREATE", "EDIT", "DELETE", "CONFIGURE", "MANAGE"],
@@ -53,6 +54,8 @@ export const SECTION_VERBS: Record<AdminSection, readonly AdminVerb[]> = {
   SYSTEM_HEALTH: ["VIEW", "MANAGE"],
   SETTINGS: ["VIEW", "CONFIGURE"],
   WEBSITE: ["VIEW", "CREATE", "EDIT", "DELETE", "APPROVE", "CONFIGURE", "MANAGE", "AUDIT"],
+  PAYMENTS: ["VIEW", "APPROVE", "EXPORT", "MANAGE"],
+  SUPPORT: ["VIEW", "EDIT"],
 };
 
 export function permissionKey(section: AdminSection, verb: AdminVerb) {
@@ -112,8 +115,9 @@ export function visibleSections(permissions: ReadonlySet<string>): AdminSection[
 }
 
 // ---------------------------------------------------------------------------
-// Recommended default organisation (spec §2.1, §3, §18). The Super Admin can
-// rename, combine or remove all of these — they are seed data, not code.
+// The internal Medic1905 team. The database copy (seeded by migration) is what is
+// enforced, and a Super Admin can adjust it in Roles & Permissions. Facility staff
+// roles are a separate system (FacilityStaff).
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_DEPARTMENTS: { key: string; name: string; description: string; rank: number }[] = [
@@ -128,6 +132,7 @@ export const DEFAULT_DEPARTMENTS: { key: string; name: string; description: stri
   { key: "TRAINING", name: "Training & Onboarding", description: "User onboarding and training.", rank: 80 },
   { key: "QA", name: "Quality Assurance", description: "Testing, quality and issue tracking.", rank: 90 },
   { key: "INTEGRATIONS", name: "Integrations & API Management", description: "API and external system integrations.", rank: 100 },
+  { key: "CONTENT", name: "Content & Marketing", description: "Website, news, notices and campaigns.", rank: 110 },
 ];
 
 const p = (s: AdminSection, ...verbs: AdminVerb[]) => verbs.map((v) => permissionKey(s, v));
@@ -143,111 +148,86 @@ export interface RoleSeed {
 export const DEFAULT_ROLES: RoleSeed[] = [
   {
     key: "SUPER_ADMIN", name: "Super Admin", departmentKey: "EXECUTIVE",
-    description: "Global platform governance and master settings. Requires an explicit Super Administrator grant; the role alone is directory metadata.",
+    description: "Full platform control. Needs an explicit Super Administrator grant; the role alone opens nothing.",
     permissions: allPermissionKeys(),
   },
   {
-    key: "DEPUTY_SUPER_ADMIN", name: "Deputy Super Admin", departmentKey: "EXECUTIVE",
-    description: "Delegated platform administration across teams, facilities and operations.",
+    key: "PLATFORM_ADMIN", name: "Admin", departmentKey: "PLATFORM_ADMIN",
+    description: "Day-to-day administration. Cannot change roles, settings, modules or account status, and cannot move money.",
     permissions: [
-      ...p("OVERVIEW", "VIEW", "EXPORT"), ...p("USERS", "VIEW", "CREATE", "EDIT", "EXPORT", "AUDIT"),
-      ...p("TEAM", "VIEW", "CREATE", "EDIT", "ASSIGN", "MANAGE", "AUDIT"), ...p("ROLES", "VIEW", "CREATE", "EDIT", "CONFIGURE", "MANAGE", "AUDIT"),
-      ...p("APPROVALS", "VIEW", "CREATE", "EDIT", "APPROVE", "REJECT", "MANAGE"), ...p("FACILITIES", "VIEW", "CREATE", "EDIT", "APPROVE", "REJECT", "EXPORT", "AUDIT"),
-      ...p("DEPARTMENTS", "VIEW", "CREATE", "EDIT", "CONFIGURE", "MANAGE"), ...p("GOVERNANCE", "VIEW", "CONFIGURE", "APPROVE", "AUDIT"),
-      ...p("DOCUMENTS", "VIEW", "CREATE", "EDIT", "APPROVE", "CONFIGURE", "EXPORT"), ...p("PATIENT_ACCOUNTS", "VIEW", "EDIT", "AUDIT"),
-      ...p("DOCTORS", "VIEW", "EDIT", "APPROVE", "REJECT", "EXPORT", "AUDIT"), ...p("NURSING", "VIEW"), ...p("LABORATORY", "VIEW"),
-      ...p("RADIOLOGY", "VIEW"), ...p("PHARMACY", "VIEW"), ...p("MODULES", "VIEW", "CONFIGURE"), ...p("SUBSCRIPTIONS", "VIEW", "CREATE", "EDIT", "EXPORT", "MANAGE"),
-      ...p("AI", "VIEW", "CONFIGURE"), ...p("INTEGRATIONS", "VIEW"), ...p("ANALYTICS", "VIEW", "EXPORT"), ...p("SECURITY", "VIEW", "MANAGE", "AUDIT"),
-      ...p("AUDIT", "VIEW", "EXPORT"), ...p("DATA_GOVERNANCE", "VIEW"), ...p("WEBSITE", "VIEW", "CREATE", "EDIT", "CONFIGURE", "MANAGE", "AUDIT"), ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT", "MANAGE"),
-      ...p("SYSTEM_HEALTH", "VIEW"), ...p("SETTINGS", "VIEW"),
+      ...p("OVERVIEW", "VIEW", "EXPORT"), ...p("USERS", "VIEW", "EXPORT"), ...p("PATIENT_ACCOUNTS", "VIEW"),
+      ...p("DOCTORS", "VIEW", "EDIT", "APPROVE", "REJECT"), ...p("FACILITIES", "VIEW"), ...p("DEPARTMENTS", "VIEW", "CREATE", "EDIT"),
+      ...p("SUPPORT", "VIEW", "EDIT"), ...p("PAYMENTS", "VIEW"), ...p("SUBSCRIPTIONS", "VIEW"),
+      ...p("WEBSITE", "VIEW", "CREATE", "EDIT", "DELETE"), ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT"),
+      ...p("ANALYTICS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("AUDIT", "VIEW"), ...p("TEAM", "VIEW"), ...p("APPROVALS", "VIEW"),
     ],
   },
   {
-    key: "CTO", name: "Chief Technology Officer", departmentKey: "EXECUTIVE",
-    description: "Technical architecture and infrastructure. No default clinical-record access.",
+    key: "OPERATIONS_MANAGER", name: "Operations Manager", departmentKey: "PLATFORM_ADMIN",
+    description: "Oversees daily operations: support, providers, calls and reports.",
     permissions: [
-      ...p("OVERVIEW", "VIEW"), ...p("USERS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW", "MANAGE"), ...p("INTEGRATIONS", "VIEW", "CONFIGURE", "MANAGE"),
-      ...p("MODULES", "VIEW", "CONFIGURE", "MANAGE"), ...p("ANALYTICS", "VIEW"), ...p("SECURITY", "VIEW", "AUDIT"), ...p("AUDIT", "VIEW"), ...p("AI", "VIEW", "CONFIGURE", "MANAGE"),
+      ...p("OVERVIEW", "VIEW"), ...p("USERS", "VIEW"), ...p("DOCTORS", "VIEW", "EDIT"), ...p("FACILITIES", "VIEW"), ...p("SUPPORT", "VIEW", "EDIT"),
+      ...p("PAYMENTS", "VIEW"), ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT"), ...p("ANALYTICS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"),
     ],
   },
   {
-    key: "PLATFORM_ADMIN", name: "Platform Administrator", departmentKey: "PLATFORM_ADMIN",
-    description: "Platform configuration and operations within an assigned scope.",
+    key: "VERIFICATION_OFFICER", name: "Verification Officer", departmentKey: "USER_FACILITY",
+    description: "Reviews applications and identity documents, and approves or returns them.",
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("DOCTORS", "VIEW", "APPROVE", "REJECT"), ...p("FACILITIES", "VIEW", "APPROVE", "REJECT")],
+  },
+  {
+    key: "CUSTOMER_SUPPORT_OFFICER", name: "Customer Support Officer", departmentKey: "USER_FACILITY",
+    description: "Answers support tickets and looks up basic account details.",
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("SUPPORT", "VIEW", "EDIT"), ...p("USERS", "VIEW")],
+  },
+  {
+    key: "FINANCE_ADMIN", name: "Finance Officer", departmentKey: "FINANCE",
+    description: "Payments, refunds, reconciliation, payouts, commission and plans.",
     permissions: [
-      ...p("OVERVIEW", "VIEW"), ...p("USERS", "VIEW", "EDIT", "EXPORT"), ...p("FACILITIES", "VIEW", "EDIT", "EXPORT"), ...p("MODULES", "VIEW", "CONFIGURE"),
-      ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT"), ...p("ANALYTICS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("SETTINGS", "VIEW"),
+      ...p("OVERVIEW", "VIEW"), ...p("PAYMENTS", "VIEW", "APPROVE", "EXPORT", "MANAGE"),
+      ...p("SUBSCRIPTIONS", "VIEW", "CREATE", "EDIT", "EXPORT", "MANAGE"), ...p("ANALYTICS", "VIEW", "EXPORT"),
     ],
   },
   {
-    key: "FACILITY_ADMIN", name: "Facility Administrator", departmentKey: "USER_FACILITY",
-    description: "Facility registration and account administration.",
-    permissions: [...p("FACILITIES", "VIEW", "CREATE", "EDIT", "APPROVE", "EXPORT", "AUDIT"), ...p("USERS", "VIEW"), ...p("OVERVIEW", "VIEW")],
-  },
-  {
-    key: "USER_MGMT_OFFICER", name: "User Management Officer", departmentKey: "USER_FACILITY",
-    description: "User accounts and verification. Cannot view patient medical records.",
+    key: "CLINICAL_GOVERNANCE", name: "Medical Director", departmentKey: "CLINICAL_GOVERNANCE",
+    description: "Clinical standards, doctor oversight, reviews and profile reports. No patient records.",
     permissions: [
-      ...p("OVERVIEW", "VIEW"), ...p("USERS", "VIEW", "CREATE", "EDIT", "EXPORT", "AUDIT"), ...p("PATIENT_ACCOUNTS", "VIEW", "EDIT", "AUDIT"),
-      ...p("DOCTORS", "VIEW", "APPROVE", "REJECT", "AUDIT"),
+      ...p("OVERVIEW", "VIEW"), ...p("GOVERNANCE", "VIEW", "CONFIGURE", "APPROVE", "AUDIT"), ...p("DOCUMENTS", "VIEW", "APPROVE", "CONFIGURE"),
+      ...p("DOCTORS", "VIEW", "EDIT", "AUDIT"), ...p("DEPARTMENTS", "VIEW", "CREATE", "EDIT"), ...p("APPROVALS", "VIEW", "APPROVE", "REJECT"),
     ],
   },
   {
-    key: "CLINICAL_GOVERNANCE", name: "Clinical Governance Officer", departmentKey: "CLINICAL_GOVERNANCE",
-    description: "Clinical standards and governance. Clinical-record access only within an approved, audited scope.",
+    key: "DATA_PROTECTION_OFFICER", name: "Data Protection and Security Officer", departmentKey: "SECURITY_COMPLIANCE",
+    description: "Audit logs, security incidents, privacy and data governance.",
     permissions: [
-      ...p("OVERVIEW", "VIEW"), ...p("GOVERNANCE", "VIEW", "CONFIGURE", "APPROVE", "AUDIT"), ...p("DOCUMENTS", "VIEW", "CONFIGURE", "APPROVE", "AUDIT"),
-      ...p("DOCTORS", "VIEW", "AUDIT"), ...p("DEPARTMENTS", "VIEW", "CONFIGURE"),
+      ...p("OVERVIEW", "VIEW"), ...p("DATA_GOVERNANCE", "VIEW", "CONFIGURE", "EXPORT", "MANAGE"), ...p("SECURITY", "VIEW", "CREATE", "EDIT", "MANAGE", "AUDIT"),
+      ...p("AUDIT", "VIEW", "EXPORT"), ...p("USERS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("APPROVALS", "VIEW", "APPROVE", "REJECT"),
     ],
   },
   {
-    key: "MEDICAL_INFORMATICS", name: "Medical Informatics Officer", departmentKey: "CLINICAL_GOVERNANCE",
-    description: "Clinical workflows and medical terminology.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("GOVERNANCE", "VIEW", "CONFIGURE"), ...p("DOCUMENTS", "VIEW", "CONFIGURE"), ...p("DEPARTMENTS", "VIEW", "CREATE", "EDIT", "CONFIGURE")],
-  },
-  {
-    key: "DATA_PROTECTION_OFFICER", name: "Data Protection Officer", departmentKey: "SECURITY_COMPLIANCE",
-    description: "Privacy, data protection and access reviews.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("DATA_GOVERNANCE", "VIEW", "CONFIGURE", "MANAGE"), ...p("SECURITY", "VIEW", "AUDIT"), ...p("AUDIT", "VIEW", "EXPORT"), ...p("USERS", "VIEW")],
-  },
-  {
-    key: "SECURITY_ADMIN", name: "Security Administrator", departmentKey: "SECURITY_COMPLIANCE",
-    description: "Security policies and incident management.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("SECURITY", "VIEW", "CREATE", "EDIT", "MANAGE", "AUDIT"), ...p("AUDIT", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("USERS", "VIEW")],
+    key: "CONTENT_MARKETING_OFFICER", name: "Content and Marketing Officer", departmentKey: "CONTENT",
+    description: "Website pages, news, podcasts, notices and adverts.",
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("WEBSITE", "VIEW", "CREATE", "EDIT", "DELETE"), ...p("NOTIFICATIONS", "VIEW", "CREATE", "EDIT")],
   },
   {
     key: "TECH_SUPPORT_OFFICER", name: "Technical Support Officer", departmentKey: "TECH_SUPPORT",
-    description: "Technical support and troubleshooting. Account status only — no patient records.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("USERS", "VIEW"), ...p("FACILITIES", "VIEW")],
-  },
-  {
-    key: "FINANCE_ADMIN", name: "Finance Administrator", departmentKey: "FINANCE",
-    description: "Billing, subscriptions and payments. Cannot edit clinical reports.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("SUBSCRIPTIONS", "VIEW", "CREATE", "EDIT", "EXPORT", "MANAGE"), ...p("ANALYTICS", "VIEW", "EXPORT")],
-  },
-  {
-    key: "COMPLIANCE_OFFICER", name: "Compliance Officer", departmentKey: "SECURITY_COMPLIANCE",
-    description: "Compliance documentation and reviews.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("GOVERNANCE", "VIEW"), ...p("AUDIT", "VIEW", "EXPORT"), ...p("DATA_GOVERNANCE", "VIEW"), ...p("WEBSITE", "VIEW", "CREATE", "EDIT", "CONFIGURE", "MANAGE", "AUDIT"), ...p("SECURITY", "VIEW"), ...p("USERS", "VIEW")],
+    description: "Technical tickets, system health and integrations.",
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("SUPPORT", "VIEW", "EDIT"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("INTEGRATIONS", "VIEW"), ...p("USERS", "VIEW")],
   },
   {
     key: "QA_OFFICER", name: "Quality Assurance Officer", departmentKey: "QA",
-    description: "Testing, quality and issue tracking.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("ANALYTICS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW"), ...p("MODULES", "VIEW")],
+    description: "Checks the quality of calls, reviews and service. Read-only.",
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("SUPPORT", "VIEW"), ...p("DOCTORS", "VIEW"), ...p("SYSTEM_HEALTH", "VIEW")],
   },
   {
-    key: "INTEGRATION_ADMIN", name: "Integration Administrator", departmentKey: "INTEGRATIONS",
-    description: "API and external system integrations.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("INTEGRATIONS", "VIEW", "CONFIGURE", "MANAGE"), ...p("SYSTEM_HEALTH", "VIEW")],
-  },
-  {
-    key: "TRAINING_ADMIN", name: "Training Administrator", departmentKey: "TRAINING",
-    description: "User onboarding and training.",
-    permissions: [...p("OVERVIEW", "VIEW"), ...p("USERS", "VIEW"), ...p("NOTIFICATIONS", "VIEW", "CREATE")],
-  },
-  {
-    key: "ANALYTICS_ADMIN", name: "Analytics Administrator", departmentKey: "DATA_ANALYTICS",
-    description: "Reports, usage statistics and analytics. De-identified data by default.",
+    key: "ANALYTICS_ADMIN", name: "Data Analyst", departmentKey: "DATA_ANALYTICS",
+    description: "Reports and analytics. Read-only.",
     permissions: [...p("OVERVIEW", "VIEW", "EXPORT"), ...p("ANALYTICS", "VIEW", "EXPORT")],
+  },
+  {
+    key: "TRAINING_ADMIN", name: "Training and Onboarding Officer", departmentKey: "TRAINING",
+    description: "Helps doctors and staff get started.",
+    permissions: [...p("OVERVIEW", "VIEW"), ...p("USERS", "VIEW"), ...p("DOCTORS", "VIEW"), ...p("NOTIFICATIONS", "VIEW", "CREATE")],
   },
 ];
 
@@ -256,12 +236,12 @@ export const DEFAULT_APPROVAL_WORKFLOWS: {
   actionKey: string; name: string; description: string;
   approverRoleKey: string; secondApproverRoleKey: string | null; requiresReauth: boolean;
 }[] = [
-  { actionKey: "CREATE_ADMIN_ACCOUNT", name: "Create ordinary admin account", description: "A team manager must approve new internal administrator accounts before activation.", approverRoleKey: "DEPUTY_SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
+  { actionKey: "CREATE_ADMIN_ACCOUNT", name: "Create ordinary admin account", description: "A Super Admin must approve new internal administrator accounts before activation.", approverRoleKey: "SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
   { actionKey: "ASSIGN_PRIVILEGED_ROLE", name: "Assign privileged admin role", description: "Only the Super Admin may approve assignment of privileged administrative roles.", approverRoleKey: "SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
-  { actionKey: "CHANGE_GLOBAL_PERMISSIONS", name: "Change global permissions", description: "Dual approval: Super Admin plus a second approver.", approverRoleKey: "SUPER_ADMIN", secondApproverRoleKey: "DEPUTY_SUPER_ADMIN", requiresReauth: true },
-  { actionKey: "SUSPEND_FACILITY", name: "Suspend a healthcare facility", description: "An authorised administrator approves; the suspension is reviewed afterwards.", approverRoleKey: "DEPUTY_SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
-  { actionKey: "CHANGE_SECURITY_POLICY", name: "Change security policy", description: "Dual approval: Security Administrator plus Super Admin.", approverRoleKey: "SECURITY_ADMIN", secondApproverRoleKey: "SUPER_ADMIN", requiresReauth: true },
+  { actionKey: "CHANGE_GLOBAL_PERMISSIONS", name: "Change global permissions", description: "Dual approval: Super Admin plus the Data Protection and Security Officer.", approverRoleKey: "SUPER_ADMIN", secondApproverRoleKey: "DATA_PROTECTION_OFFICER", requiresReauth: true },
+  { actionKey: "SUSPEND_FACILITY", name: "Suspend a healthcare facility", description: "A Super Admin approves; the suspension is reviewed afterwards.", approverRoleKey: "SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
+  { actionKey: "CHANGE_SECURITY_POLICY", name: "Change security policy", description: "Dual approval: Data Protection and Security Officer plus Super Admin.", approverRoleKey: "DATA_PROTECTION_OFFICER", secondApproverRoleKey: "SUPER_ADMIN", requiresReauth: true },
   { actionKey: "EXPORT_SENSITIVE_DATA", name: "Export sensitive data", description: "An authorised data officer approves any sensitive export.", approverRoleKey: "DATA_PROTECTION_OFFICER", secondApproverRoleKey: null, requiresReauth: true },
   { actionKey: "CHANGE_CLINICAL_TEMPLATES", name: "Change global clinical templates", description: "Clinical governance approval is required for global template changes.", approverRoleKey: "CLINICAL_GOVERNANCE", secondApproverRoleKey: null, requiresReauth: true },
-  { actionKey: "DELETE_ADMIN_RECORDS", name: "Delete administrative records", description: "An authorised approver decides; the deletion is audited.", approverRoleKey: "DEPUTY_SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
+  { actionKey: "DELETE_ADMIN_RECORDS", name: "Delete administrative records", description: "An authorised approver decides; the deletion is audited.", approverRoleKey: "SUPER_ADMIN", secondApproverRoleKey: null, requiresReauth: true },
 ];

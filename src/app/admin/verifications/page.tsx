@@ -6,11 +6,13 @@ import { APPLICATION_PAGE_SIZE, applicationFilterSchema, listApplications } from
 import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { cn } from "@/lib/utils";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
 
 const TABS = [["PENDING", "Awaiting review"], ["REJECTED", "Changes requested"], ["VERIFIED", "Verified"], ["ALL", "All"]] as const;
 
 export default async function VerificationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  await requireSectionPage(staff, "DOCTORS", "APPROVE");
   const raw = firstValues(await searchParams);
   const filters = applicationFilterSchema.parse(raw);
   const { rows, total, pageCount, tabCounts } = await listApplications(filters);

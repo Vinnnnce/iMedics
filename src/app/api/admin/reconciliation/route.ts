@@ -4,13 +4,15 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody, parseQuery } from "@/lib/api";
 import { recentRuns, runDailyReconciliation } from "@/lib/reconciliation";
 import { writeAudit } from "@/lib/audit";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const querySchema = z.object({
   runId: z.string().uuid().optional(),
 });
 
 // GET /api/admin/reconciliation — recent runs (with open discrepancies) or one run's findings.
-export const GET = withAuth(["ADMIN"], async (req) => {
+export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "VIEW");
   const { runId } = parseQuery(req, querySchema);
   if (runId) {
     const run = await prisma.reconciliationRun.findUnique({
@@ -37,6 +39,7 @@ const runSchema = z.object({
 
 // POST /api/admin/reconciliation — run the comparison now (the scheduled job does this daily).
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const { date } = await parseBody(req, runSchema);
   const target = date ? new Date(`${date}T00:00:00Z`) : new Date(Date.now() - 86_400_000);
   const result = await runDailyReconciliation(target);
@@ -56,6 +59,7 @@ const resolveSchema = z.object({ id: z.string().uuid() });
 
 // PATCH /api/admin/reconciliation — mark a finding as handled.
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "PAYMENTS", "MANAGE");
   const { id } = await parseBody(req, resolveSchema);
   await prisma.reconciliationDiscrepancy.update({ where: { id }, data: { resolvedAt: new Date() } });
   await writeAudit({

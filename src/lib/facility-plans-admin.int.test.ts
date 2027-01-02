@@ -50,7 +50,8 @@ describe.skipIf(!url)("admin facility plans and trials", () => {
     lib = await import("./facility-subscriptions");
     const identities = new Map(acceptanceRoster(runId).map((r) => [r.email, `local_test_${runId}_${r.hospital}_${r.role}`]));
     await createAcceptanceFixtures(prisma, manifest, identities);
-    await prisma.user.create({ data: { clerkId: adminClerk, email: `${adminClerk}@t.test`, name: "Admin", role: "ADMIN", onboardingComplete: true } });
+    const admin = await prisma.user.create({ data: { clerkId: adminClerk, email: `${adminClerk}@t.test`, name: "Admin", role: "ADMIN", onboardingComplete: true } });
+    await prisma.superAdminGrant.create({ data: { userId: admin.id, grantedBy: "test", reason: "Facility plans test grant" } });
   }, 120_000);
   afterAll(async () => { await prisma.$disconnect(); });
 

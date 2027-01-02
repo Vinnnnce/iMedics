@@ -6,6 +6,7 @@ import { withAuth, parseBody } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { HOME_CACHE_TAG } from "@/lib/home/home-data";
 import { PUBLISH_STATUSES, nextPublishedAt, optionalHttpsUrl, optionalImageRef, uniqueSlug } from "@/lib/content";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const optionalInt = (max: number) =>
   z.number().int().min(0).max(max).nullable().optional().transform((v) => v ?? null);
@@ -21,7 +22,8 @@ const fields = {
 };
 
 // GET /api/admin/podcasts — every episode, newest first (admin only)
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "VIEW");
   const episodes = await prisma.podcastEpisode.findMany({ orderBy: { updatedAt: "desc" }, take: 200 });
   return NextResponse.json({ episodes });
 });
@@ -30,6 +32,7 @@ const createSchema = z.object({ ...fields, status: fields.status.default("DRAFT"
 
 // POST /api/admin/podcasts — create an episode
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "CREATE");
   const data = await parseBody(req, createSchema);
   if (data.status === "PUBLISHED" && !data.audioUrl) {
     return NextResponse.json({ error: "Add the audio URL before publishing an episode" }, { status: 400 });
@@ -57,6 +60,7 @@ const updateSchema = z
 
 // PATCH /api/admin/podcasts — edit, publish, archive
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "EDIT");
   const { id, audioUrl, coverImageUrl, ...rest } = await parseBody(req, updateSchema);
   const current = await prisma.podcastEpisode.findUnique({ where: { id }, select: { publishedAt: true, audioUrl: true } });
   if (!current) return NextResponse.json({ error: "Episode not found" }, { status: 404 });
@@ -79,6 +83,7 @@ export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
 
 // DELETE /api/admin/podcasts — remove permanently
 export const DELETE = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "DELETE");
   const { id } = await parseBody(req, z.object({ id: z.string().uuid() }));
   await prisma.podcastEpisode.delete({ where: { id } });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "PodcastEpisode", resourceId: id, details: { removed: true }, req });

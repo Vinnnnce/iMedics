@@ -7,11 +7,14 @@ import { firstValues, withParams, type SearchParams } from "@/lib/admin/params";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { requirePageRole } from "@/lib/guards";
+import { requireSectionPage } from "@/lib/superadmin/access";
+import { can } from "@/lib/superadmin/permissions";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  await requirePageRole("ADMIN");
+  const staff = await requirePageRole("ADMIN");
+  const access = await requireSectionPage(staff, "USERS");
   const raw = firstValues(await searchParams);
   const filters = userFilterSchema.parse(raw);
   const { rows, total, pageCount } = await listUsers(filters);
@@ -24,7 +27,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       <PageHeader
         title="Users"
         description="Everyone registered on the platform. Open an account for details and controls."
-        actions={<a href={exportHref} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"><Download className="h-4 w-4" /> Export CSV</a>}
+        actions={can(access.permissions, "USERS", "EXPORT") && <a href={exportHref} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-muted"><Download className="h-4 w-4" /> Export CSV</a>}
       />
 
       <form action="/admin/users" className="flex flex-wrap gap-2">

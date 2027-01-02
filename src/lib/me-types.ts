@@ -13,6 +13,8 @@ export interface MeFacility {
 }
 
 export interface Me {
+  /** Internal team permissions, for building the menu. Null unless the account is on the admin team. */
+  adminAccess?: { superAdmin: boolean; permissions: readonly string[] } | null;
   blockedModules?: readonly string[];
   id: string;
   name: string;

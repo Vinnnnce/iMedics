@@ -3,22 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import {
-  LayoutDashboard, Users, UsersRound, KeyRound, ClipboardCheck, Building2, Stethoscope,
-  ShieldCheck, FileText, UserRound, HeartPulse, BriefcaseMedical, Microscope, Scan, Pill,
-  Blocks, CreditCard, Bot, Plug, BarChart3, Siren, ScrollText, Database, Bell, Server,
-  Settings, Menu, PanelLeftClose, ShieldPlus, Globe,
-} from "lucide-react";
+import { LayoutDashboard, Menu, PanelLeftClose, ShieldPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { CONSOLE_ICONS } from "@/components/superadmin/console-icons";
 import { CONSOLE_LINKS, CONSOLE_GROUPS, type ConsoleLink } from "@/lib/superadmin/sections";
-
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  LayoutDashboard, Users, UsersRound, KeyRound, ClipboardCheck, Building2, Stethoscope,
-  ShieldCheck, FileText, UserRound, HeartPulse, BriefcaseMedical, Microscope, Scan, Pill,
-  Blocks, CreditCard, Bot, Plug, BarChart3, Siren, ScrollText, Database, Bell, Server, Settings, Globe,
-};
 
 export function ConsoleNav({ allowedSections }: { allowedSections: string[] }) {
   const pathname = usePathname();
@@ -29,12 +19,12 @@ export function ConsoleNav({ allowedSections }: { allowedSections: string[] }) {
   const byGroup = CONSOLE_GROUPS.map((g) => ({ group: g, links: visible.filter((l) => l.group === g) })).filter((g) => g.links.length);
 
   const links = (mobile: boolean) => (
-    <nav aria-label="Super Admin console" className="flex flex-col gap-4">
+    <nav aria-label="Control centre" className="flex flex-col gap-4">
       {byGroup.map(({ group, links: groupLinks }) => (
         <div key={group} className="space-y-1">
           {!collapsed || mobile ? <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{group}</p> : <div className="mx-3 border-b" />}
           {groupLinks.map(({ href, label, icon, exact }: ConsoleLink) => {
-            const Icon = ICONS[icon] ?? LayoutDashboard;
+            const Icon = CONSOLE_ICONS[icon] ?? LayoutDashboard;
             const active = exact ? pathname === href : pathname.startsWith(href);
             return (
               <Link key={href} href={href} title={label} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
@@ -69,7 +59,7 @@ export function ConsoleNav({ allowedSections }: { allowedSections: string[] }) {
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="left-0 top-0 h-dvh max-h-dvh w-[min(22rem,90vw)] translate-x-0 translate-y-0 overflow-y-auto rounded-none">
-          <DialogHeader><DialogTitle>Super Admin Console</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Control Centre</DialogTitle></DialogHeader>
           {links(true)}
         </DialogContent>
       </Dialog>

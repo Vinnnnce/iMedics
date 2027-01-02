@@ -16,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/notifications/service", () => ({ queueNotification: mocks.notify }));
 vi.mock("@/lib/audit", () => ({ writeAudit: mocks.audit }));
+vi.mock("@/lib/superadmin/access", () => ({ requireAdminPermission: vi.fn(), getAdminAccess: vi.fn() }));
 vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn() }));
 
 import { PATCH } from "@/app/api/admin/verification/route";

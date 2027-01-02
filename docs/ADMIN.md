@@ -1,12 +1,12 @@
 # Admin console
 
-Everything lives under `/admin` and is available only to accounts with the `ADMIN` role (the first admins come from `ADMIN_EMAILS`). All admin APIs are under `/api/admin` and require the same role.
+Everything lives under `/admin` and is open to accounts with the `ADMIN` role (the first admins come from `ADMIN_EMAILS`). That role alone opens only the welcome page: every page and every API under `/api/admin` also checks the person's team role. See the roles in `SUPER_ADMIN.md`.
 
 ## Pages
 
 | Page | What it is for |
 |---|---|
-| **Overview** `/admin` | "Needs attention" queue (applications waiting, refunds stuck over a day, failed payments, restricted accounts), key figures, 30-day trends (registrations, appointments, payments), payments by status, recent administrator activity. |
+| **Overview** `/admin` | The dashboard for the person's role: the work waiting for them, oldest first, and the figures that matter to that work. |
 | **Verifications** `/admin/verifications` | The review queue: tabs for awaiting review, changes requested, verified, all; search; filter by doctor or facility; oldest first. |
 | **Review** `/admin/verifications/[userId]` | The full file on an applicant (see below) and the decision panel. |
 | **Users** `/admin/users` | Searchable, filterable, sortable, paginated directory with CSV export. |

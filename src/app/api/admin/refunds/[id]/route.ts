@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withAuth, parseBody, parseId } from "@/lib/api";
 import { decideRefund } from "@/lib/payments/service";
 import { writeAudit } from "@/lib/audit";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const decisionSchema = z.object({
   approve: z.boolean(),
@@ -11,6 +12,7 @@ const decisionSchema = z.object({
 
 // POST /api/admin/refunds/[id] — approve or reject a pending refund request.
 export const POST = withAuth<{ id: string }>(["ADMIN"], async (req, { user, params }) => {
+  await requireAdminPermission(user, "PAYMENTS", "APPROVE");
   const id = parseId((await params).id);
   const { approve, note } = await parseBody(req, decisionSchema);
   await decideRefund(id, user.id, approve, note);

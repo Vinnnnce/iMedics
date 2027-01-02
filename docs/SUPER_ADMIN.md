@@ -16,7 +16,7 @@ Administrator pages and requests subject to the platform MFA policy require a re
 
 Everything is enforced server-side:
 
-- Permission keys are `SECTION:VERB` strings (26 sections × up to 15 verbs: VIEW, CREATE, EDIT, DELETE, APPROVE, REJECT, SIGN, RELEASE, DOWNLOAD, PRINT, EXPORT, ASSIGN, CONFIGURE, MANAGE, AUDIT).
+- Permission keys are `SECTION:VERB` strings (29 sections × up to 15 verbs: VIEW, CREATE, EDIT, DELETE, APPROVE, REJECT, SIGN, RELEASE, DOWNLOAD, PRINT, EXPORT, ASSIGN, CONFIGURE, MANAGE, AUDIT).
 - `resolvePermissions()` merges role permissions with per-user `AdminPermissionOverride` rows; **DENY always wins**, and memberships/assignments expire on schedule (`startsAt`/`endsAt`, checked per request).
 - Administrative permissions are checked separately from platform module policies. Module policies cover registered routes; disabling a module preserves read, download and print access while blocking covered write operations.
 - Seniority is never implied by job title — permissions are explicitly assigned and audited. Roles never confer clinical privileges: a technical administrator cannot prescribe, approve lab results or sign clinical reports, because clinical actions are gated by the separate clinical privilege models.
@@ -31,9 +31,33 @@ Everything is enforced server-side:
 | Clinical & Content | Clinical Governance, Medical Documents & Templates, AI Management |
 | Security & Operations | Security Centre, Audit Logs, Data Governance, Analytics & Reports, Integrations & API Management, Subscription & Billing, System Health |
 
-## Roles and departments
+## The internal team roles
 
-The migration seeds 11 departments (Executive Leadership, Platform Administration, Technical Support, User & Facility Management, Clinical Governance, Finance & Subscriptions, Security & Compliance, Data & Analytics, Training, Quality Assurance, Integrations) and 17 roles, including Super Admin, Deputy Super Admin, CTO, Platform Administrator, Technical Support Officer, Finance Administrator, Data Protection Officer and Compliance Officer. Role permissions are stored as explicit `AdminRolePermission` rows (324 seeded), so every role can be customised or replaced from the Roles & Permissions screen.
+Thirteen roles ship with the platform. They are separate from facility staff roles and none of them opens patient medical records. The database copy is what is enforced; a Super Admin can adjust it in Roles & Permissions.
+
+| Role | Key | Main work |
+|---|---|---|
+| Super Admin | `SUPER_ADMIN` | Everything. Comes only from a `SuperAdminGrant`; the role by itself opens nothing |
+| Admin | `PLATFORM_ADMIN` | Day-to-day administration. No roles, settings, modules, account suspension or money movement |
+| Operations Manager | `OPERATIONS_MANAGER` | Support, providers, calls, reports |
+| Verification Officer | `VERIFICATION_OFFICER` | Applications and identity documents |
+| Customer Support Officer | `CUSTOMER_SUPPORT_OFFICER` | Tickets and basic account lookup |
+| Finance Officer | `FINANCE_ADMIN` | Payments, refunds, payouts, commission, plans |
+| Medical Director | `CLINICAL_GOVERNANCE` | Clinical standards, doctor oversight, reviews, profile reports |
+| Data Protection and Security Officer | `DATA_PROTECTION_OFFICER` | Audit, incidents, data governance |
+| Content and Marketing Officer | `CONTENT_MARKETING_OFFICER` | Website, news, notices, adverts |
+| Technical Support Officer | `TECH_SUPPORT_OFFICER` | Technical tickets, system health, integrations |
+| Quality Assurance Officer | `QA_OFFICER` | Read-only view of calls, reviews and service |
+| Data Analyst | `ANALYTICS_ADMIN` | Read-only reports and analytics |
+| Training and Onboarding Officer | `TRAINING_ADMIN` | Onboarding help |
+
+**Adding someone:** a Super Admin gives the account administrator access (Users → the account), adds them in Admin Team Management, then assigns a role in Roles & Permissions. An administrator without both a membership and a role sees only a welcome page.
+
+**Dashboards:** `/admin` is every staff member's home. `ROLE_DASHBOARDS` in `src/lib/admin/dashboards.ts` lists the panels each role sees, in order; the panels are in `src/components/admin/dashboard-panels.tsx`. Each panel names its permission, and someone without it never sees the panel. A custom role gets every panel its permissions open.
+
+**Adding a page or API:** name its permission with `requireSectionPage` or `requireAdminPermission`. `admin-guard-inventory.test.ts` fails if one is missing, and `team-roles.int.test.ts` lists by hand which roles may use each route.
+
+Only a Super Admin can create, edit or delete roles and permission overrides. Nobody else can assign a role to themselves.
 
 ## Privileged changes and dual approval
 

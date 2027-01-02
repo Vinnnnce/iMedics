@@ -4,7 +4,9 @@ import { extensionAudit } from "@/lib/workspace/extensions";
 import { csvCell } from "@/lib/workspace/intelligence";
 import { analyticsRange, analyticsRangeSchema } from "@/lib/workspace/analytics";
 import { badRequest } from "@/lib/errors";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "AUDIT", "EXPORT");
   let range;
   try { range = analyticsRange(parseQuery(req, analyticsRangeSchema)); } catch { throw badRequest("Choose an ordered date range of up to 366 days"); }
   await extensionAudit(user, "WORKSPACE_AUDIT_EXPORTED");

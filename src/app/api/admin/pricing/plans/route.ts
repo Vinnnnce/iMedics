@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { withAuth, parseBody } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { badRequest, conflict } from "@/lib/errors";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const createSchema = z.object({
   code: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,40}$/, "Use lowercase letters, numbers and dashes"),
@@ -26,7 +27,8 @@ const createSchema = z.object({
 });
 
 // GET /api/admin/pricing/plans — every plan with its price history and live subscriber counts.
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "VIEW");
   const plans = await prisma.subscriptionPlan.findMany({
     orderBy: [{ audience: "asc" }, { sortOrder: "asc" }],
     include: {
@@ -42,6 +44,7 @@ export const GET = withAuth(["ADMIN"], async () => {
  * version 1; nothing is visible on the public pricing page until it is published.
  */
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "CREATE");
   const input = await parseBody(req, createSchema);
   const existing = await prisma.subscriptionPlan.findUnique({ where: { code: input.code }, select: { id: true } });
   if (existing) throw conflict("A plan with that code already exists");

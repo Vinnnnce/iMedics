@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({ requireUser: mocks.auth, requireRole: mocks.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { supportTicket: { findUnique: mocks.findUnique, update: mocks.update } } }));
 vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn() }));
+vi.mock("@/lib/superadmin/access", () => ({ requireAdminPermission: vi.fn(), getAdminAccess: vi.fn() }));
 vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn() }));
 vi.mock("@/lib/notifications/email", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/notifications/email")>()),

@@ -153,7 +153,7 @@ export function ApprovalWorkflows() {
           <Field label="Action key (e.g. EXPORT_SENSITIVE_DATA)"><input name="actionKey" required pattern="[A-Z][A-Z0-9_]{2,60}" className={inputClass} defaultValue={editing?.actionKey ?? ""} /></Field>
           <Field label="Name"><input name="name" required minLength={2} maxLength={120} className={inputClass} defaultValue={editing?.name ?? ""} /></Field>
           <Field label="Description"><input name="description" maxLength={1000} className={inputClass} defaultValue={editing?.description ?? ""} /></Field>
-          <Field label="First approver role key"><input name="approverRoleKey" required pattern="[A-Z][A-Z0-9_]{1,60}" className={inputClass} defaultValue={editing?.approverRoleKey ?? ""} placeholder="DEPUTY_SUPER_ADMIN" /></Field>
+          <Field label="First approver role key"><input name="approverRoleKey" required pattern="[A-Z][A-Z0-9_]{1,60}" className={inputClass} defaultValue={editing?.approverRoleKey ?? ""} placeholder="DATA_PROTECTION_OFFICER" /></Field>
           <Field label="Second approver role key (optional)"><input name="secondApproverRoleKey" pattern="[A-Z][A-Z0-9_]{1,60}" className={inputClass} defaultValue={editing?.secondApproverRoleKey ?? ""} placeholder="SUPER_ADMIN" /></Field>
           <div className="grid gap-2 text-sm font-medium">
             <span className="text-sm font-medium">Behaviour</span>

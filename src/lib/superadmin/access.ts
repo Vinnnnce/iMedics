@@ -20,12 +20,14 @@ import { forbidden } from "@/lib/errors";
 import { freshMfa } from "@/lib/platform/access";
 import { controlAudit } from "@/lib/organization/security";
 import {
-  ADMIN_SECTIONS, resolvePermissions, visibleSections,
+  ADMIN_SECTIONS, can, resolvePermissions, visibleSections,
   type AdminSection, type AdminVerb,
 } from "./permissions";
 
 export interface AdminAccess {
   superAdmin: boolean;
+  /** The active roles: for the heading and dashboard layout, never for access decisions. */
+  roles: { key: string; name: string }[];
   permissions: Set<string>;
   sections: AdminSection[];
   membershipIds: string[];
@@ -100,9 +102,10 @@ export const getAdminAccess = cache(async function getAdminAccess(user: User): P
     prisma.adminRoleAssignment.findMany({
       where: {
         userId: user.id, ...assignmentWindow(now),
-        role: { active: true },
+        // The Super Admin role is a label: full access comes only from an explicit grant.
+        role: { active: true, key: { not: "SUPER_ADMIN" } },
       },
-      select: { role: { select: { permissions: { select: { permissionKey: true } } } } },
+      select: { role: { select: { key: true, name: true, permissions: { select: { permissionKey: true } } } } },
     }),
     prisma.adminPermissionOverride.findMany({
       where: { userId: user.id, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
@@ -129,6 +132,7 @@ export const getAdminAccess = cache(async function getAdminAccess(user: User): P
 
   return {
     superAdmin: grantActive,
+    roles: assignments.map((a) => ({ key: a.role.key, name: a.role.name })),
     permissions,
     sections: visibleSections(permissions),
     membershipIds: memberships.map((m) => m.id),
@@ -143,10 +147,17 @@ export async function requireConsolePage(user: User) {
   return access;
 }
 
-/** Page guard for one section: needs at least VIEW, else back to the console home. */
-export async function requireSectionPage(user: User, section: AdminSection) {
+/** Page guard for one section: needs the given permission, else back to the staff home. */
+export async function requireSectionPage(user: User, section: AdminSection, verb: AdminVerb = "VIEW") {
   const access = await requireConsolePage(user);
-  if (!access.sections.includes(section)) redirect("/super-admin");
+  if (!can(access.permissions, section, verb)) redirect("/admin");
+  return access;
+}
+
+/** Page guard for master screens that only a Super Admin grant opens. */
+export async function requireSuperAdminPage(user: User) {
+  const access = await requireConsolePage(user);
+  if (!access.superAdmin) redirect("/admin");
   return access;
 }
 
@@ -157,7 +168,7 @@ export async function requireSectionPage(user: User, section: AdminSection) {
  */
 export async function requireAdminPermission(user: User, section: AdminSection, verb: AdminVerb) {
   const access = await getAdminAccess(user);
-  if (!access) throw forbidden("Super Admin console authorization required");
+  if (!access) throw forbidden("You have no active place on the Medic1905 team. Ask a Super Admin to add you.");
   if (!access.permissions.has(`${section}:${verb}`)) {
     throw forbidden(`Your role does not include ${section}:${verb}. Request access from a Super Administrator.`);
   }

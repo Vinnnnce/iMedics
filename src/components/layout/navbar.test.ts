@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import path from "node:path";
+import { ADMIN_LINKS } from "@/components/admin/admin-links";
+import { DEFAULT_ROLES } from "@/lib/superadmin/permissions";
 import { visibleNavigation } from "@/lib/navigation-visibility";
 
 const source = readFileSync("src/components/layout/navbar.tsx", "utf8");
@@ -58,8 +61,34 @@ describe("facility menu by organisation kind", () => {
 });
 
 describe("administrator menu", () => {
-  it("is built from the shared admin link list, including Support", () => {
-    const hrefs = visibleNavigation("ADMIN", null).map((i) => i.href);
+  const menu = (roleKey: string) => visibleNavigation("ADMIN", null, {
+    superAdmin: roleKey === "SUPER_ADMIN", permissions: DEFAULT_ROLES.find((r) => r.key === roleKey)!.permissions,
+  }).map((i) => i.href);
+
+  it("shows staff only the pages their role opens", () => {
+    expect(menu("FINANCE_ADMIN")).toEqual(expect.arrayContaining(["/admin/payments", "/admin/refunds", "/admin/reconciliation"]));
+    expect(menu("FINANCE_ADMIN")).not.toContain("/admin/verifications");
+    expect(menu("CUSTOMER_SUPPORT_OFFICER")).toEqual(["/admin", "/admin/users", "/admin/support", "/admin/calls"]);
+    expect(menu("CONTENT_MARKETING_OFFICER")).toContain("/super-admin/website");
+    expect(menu("PLATFORM_ADMIN")).not.toContain("/super-admin");
+    expect(menu("PLATFORM_ADMIN")).not.toContain("/admin/control");
+  });
+
+  it("shows only the home page to staff without a role", () => {
+    expect(visibleNavigation("ADMIN", null, null).map((i) => i.href)).toEqual(["/admin"]);
+  });
+
+  it("asks for the same permission as the page each link opens", () => {
+    for (const { href, needs } of ADMIN_LINKS.filter((l) => l.needs && l.needs !== "SUPER_ADMIN")) {
+      const source = readFileSync(path.join(process.cwd(), "src/app", href, "page.tsx"), "utf8");
+      const guard = source.match(/requireSectionPage\(\w+, "(\w+)"(?:, "(\w+)")?\)/)!;
+      expect(`${guard[1]}:${guard[2] ?? "VIEW"}`, href).toBe(needs);
+    }
+  });
+
+  it("gives a Super Admin the full administration menu, including Support", () => {
+    const hrefs = menu("SUPER_ADMIN");
+    expect(hrefs).toHaveLength(ADMIN_LINKS.length);
     expect(hrefs).toContain("/admin/support");
     expect(hrefs).toContain("/admin/verifications");
     expect(hrefs.some((h) => h.startsWith("/patient"))).toBe(false);

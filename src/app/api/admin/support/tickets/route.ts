@@ -7,6 +7,7 @@ import { notFound } from "@/lib/errors";
 import { adminTicketUpdateSchema, isClosedStatus, slaDueAt } from "@/lib/support";
 import { sendBestEffortEmail } from "@/lib/notifications/email";
 import { renderRecommendedEmailTemplate } from "@/lib/notifications/templates";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const listQuery = z.object({
   status: z.enum(["OPEN", "IN_PROGRESS", "WAITING_ON_USER", "RESOLVED", "CLOSED"]).optional(),
@@ -14,7 +15,8 @@ const listQuery = z.object({
 });
 
 // GET /api/admin/support/tickets — newest urgent work first (admin only)
-export const GET = withAuth(["ADMIN"], async (req) => {
+export const GET = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUPPORT", "VIEW");
   const { status, take } = parseQuery(req, listQuery);
   const tickets = await prisma.supportTicket.findMany({
     where: status ? { status } : { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_ON_USER"] } },
@@ -27,6 +29,7 @@ export const GET = withAuth(["ADMIN"], async (req) => {
 
 // PATCH /api/admin/support/tickets — assign, change status or priority, add an internal note
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUPPORT", "EDIT");
   const input = await parseBody(req, adminTicketUpdateSchema);
   const existing = await prisma.supportTicket.findUnique({ where: { id: input.id } });
   if (!existing) throw notFound("Ticket not found");

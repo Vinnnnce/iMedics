@@ -15,6 +15,7 @@ vi.mock("@/lib/workspace/extensions", () => ({ extensionAudit: vi.fn() }));
 vi.mock("@/lib/payments/service", () => ({ requestRefund: mocks.refund }));
 vi.mock("@/lib/notifications/service", () => ({ queueNotification: mocks.notify }));
 vi.mock("@/lib/facilities", () => ({ facilityBookingVisible: { status: { not: "CANCELLED" } } }));
+vi.mock("@/lib/superadmin/access", () => ({ requireAdminPermission: vi.fn(), getAdminAccess: vi.fn() }));
 vi.mock("@/lib/security/mfa-policy", () => ({ enforceMfaPolicy: vi.fn() }));
 import { POST } from "@/app/api/workspace/operations/route";
 const id = "33333333-3333-4333-8333-333333333333";

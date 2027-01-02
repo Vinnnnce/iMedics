@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withAuth } from "@/lib/api";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/doctors/verification — every doctor with their per-dimension verification state.
 // Evidence documents are not included; they stay in the admin document viewer.
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "DOCTORS", "VIEW");
   const doctors = await prisma.doctorProfile.findMany({ take: 500,
     select: {
       userId: true,

@@ -14,6 +14,16 @@ export async function hasNotificationOutbox(): Promise<boolean> {
   return Boolean(rows[0]?.installed);
 }
 
+/** Emails and push messages still waiting, and those that ran out of retries. Counts only. */
+export async function deliveryBacklog() {
+  const installed = await hasNotificationOutbox();
+  const rows = installed ? await prisma.$queryRaw<{ pending: bigint; exhausted: bigint }[]>`
+    SELECT count(*) FILTER (WHERE attempts < 5) AS pending,
+      count(*) FILTER (WHERE attempts >= 5) AS exhausted
+    FROM workspace_delivery WHERE NOT email_done OR NOT push_done` : [];
+  return { installed, pending: Number(rows[0]?.pending ?? 0), exhausted: Number(rows[0]?.exhausted ?? 0) };
+}
+
 /** Reuse the checked-in delivery table; never creates or migrates a database. */
 export async function persistQueuedNotification(userId: string, notification: RenderedNotification, toast: boolean, sender?: EmailSender) {
   await prisma.$transaction((tx) => persistQueuedNotificationInTransaction(tx, userId, notification, toast, sender));

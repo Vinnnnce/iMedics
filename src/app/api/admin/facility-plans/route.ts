@@ -4,9 +4,11 @@ import { withAuth, parseBody } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { conflict } from "@/lib/errors";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 // GET /api/admin/facility-plans — facility plans including unconfirmed ones (admin only)
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "VIEW");
   const plans = await prisma.subscriptionPlan.findMany({ where: { audience: "FACILITY" }, orderBy: { sortOrder: "asc" } });
   return NextResponse.json({ plans });
 });
@@ -25,6 +27,7 @@ const planSchema = z.object({
 // POST /api/admin/facility-plans — create or update a facility plan by code. Confirming the first
 // plan is what switches on end-of-trial restrictions, so it is a deliberate, audited act.
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "SUBSCRIPTIONS", "MANAGE");
   const input = await parseBody(req, planSchema);
   const existing = await prisma.subscriptionPlan.findUnique({ where: { code: input.code } });
   if (existing && existing.audience !== "FACILITY") throw conflict("This code belongs to a doctor plan");

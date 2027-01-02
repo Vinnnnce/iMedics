@@ -7,15 +7,15 @@ import { Menu, PanelLeftClose } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { ADMIN_LINKS } from "@/components/admin/admin-links";
+import { adminLinksFor, type AdminNavAccess } from "@/components/admin/admin-links";
 
-export function AdminNav({ pending }: { pending: number }) {
+export function AdminNav({ pending, access }: { pending: number; access: AdminNavAccess | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const links = (mobile: boolean) => (
     <nav aria-label="Admin" className="flex flex-col gap-1">
-      {ADMIN_LINKS.map(({ href, label, icon: Icon, exact, badge }) => {
+      {adminLinksFor(access).map(({ href, label, icon: Icon, exact, badge }) => {
         const active = exact ? pathname === href : pathname.startsWith(href);
         return <Link key={href} href={href} title={label} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
           className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors", active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>

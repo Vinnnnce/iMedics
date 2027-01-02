@@ -7,6 +7,7 @@ import { writeAudit } from "@/lib/audit";
 import { HOME_CACHE_TAG } from "@/lib/home/home-data";
 import { SITE_CONTENT_TAG } from "@/lib/cms/store";
 import { optionalImageRef } from "@/lib/content";
+import { requireAdminPermission } from "@/lib/superadmin/access";
 
 const PLACEMENTS = [
   "SIDEBAR", "DASHBOARD", "LOGIN", "HOMEPAGE_CAROUSEL", "HOMEPAGE_BANNER",
@@ -58,7 +59,8 @@ function validWindow(v: { startsAt?: Date | null; endsAt?: Date | null }) {
 const WINDOW_ERROR = { message: "The end date must be after the start date", path: ["endsAt"] };
 
 // GET /api/admin/ads — list all advertisements (admin only)
-export const GET = withAuth(["ADMIN"], async () => {
+export const GET = withAuth(["ADMIN"], async (_req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "VIEW");
   const ads = await prisma.ad.findMany({
     orderBy: [{ placement: "asc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
     take: 500,
@@ -72,6 +74,7 @@ const createAdSchema = z
 
 // POST /api/admin/ads — publish an advertisement
 export const POST = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "CREATE");
   const data = await parseBody(req, createAdSchema);
   const ad = await prisma.ad.create({ data });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "Ad", resourceId: ad.id, details: { created: true }, req });
@@ -102,6 +105,7 @@ const updateSchema = z
 
 // PATCH /api/admin/ads — toggle on or off, or edit
 export const PATCH = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "EDIT");
   const raw = await parseBody(req, updateSchema);
   const { id, imageUrl, linkUrl, startsAt, endsAt, ...rest } = raw;
   const data: Record<string, unknown> = { ...rest };
@@ -125,6 +129,7 @@ const deleteSchema = z.object({ id: z.string().uuid() });
 
 // DELETE /api/admin/ads — remove permanently
 export const DELETE = withAuth(["ADMIN"], async (req, { user }) => {
+  await requireAdminPermission(user, "WEBSITE", "DELETE");
   const { id } = await parseBody(req, deleteSchema);
   await prisma.ad.delete({ where: { id } });
   await writeAudit({ userId: user.id, actorRole: user.role, action: "ADMIN_CONTENT_CHANGED", resourceType: "Ad", resourceId: id, details: { removed: true }, req });

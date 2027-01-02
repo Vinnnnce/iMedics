@@ -10,11 +10,14 @@ import { REJECTION_REASONS, getDossier } from "@/lib/admin/verification-review";
 import { requirePageRole } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
 import { formatClinicDateTime } from "@/lib/format";
+import { requireSectionPage } from "@/lib/superadmin/access";
+import { can } from "@/lib/superadmin/permissions";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReviewPage({ params }: { params: Promise<{ userId: string }> }) {
   const admin = await requirePageRole("ADMIN");
+  const access = await requireSectionPage(admin, "DOCTORS", "APPROVE");
   const parsed = z.string().uuid().safeParse((await params).userId);
   if (!parsed.success) notFound();
   const dossier = await getDossier(parsed.data);
@@ -23,6 +26,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ userId:
   // Opening an application exposes identity details, so it is recorded.
   await writeAudit({ userId: admin.id, actorRole: "ADMIN", action: "ADMIN_VIEWED_USER", resourceType: "User", resourceId: dossier.user.id, details: { context: "verification" } });
 
+  const canOpenAccounts = can(access.permissions, "USERS", "VIEW");
   const blockers = dossier.missingDocuments.map((d) => `Missing document: ${d}`);
 
   return (
@@ -48,7 +52,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ userId:
                     <Copy className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
                       The {d.field.toLowerCase()} <strong>{d.value}</strong> is also used by{" "}
-                      <Link className="underline" href={`/admin/users/${d.other.id}`}>{d.other.name}</Link> ({d.other.status.toLowerCase()}).
+                      {canOpenAccounts ? <Link className="underline" href={`/admin/users/${d.other.id}`}>{d.other.name}</Link> : d.other.name} ({d.other.status.toLowerCase()}).
                     </span>
                   </p>
                 ))}
@@ -90,7 +94,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ userId:
               <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-xs text-muted-foreground">Terms accepted</dt><dd className="font-medium">{dossier.user.termsAcceptedAt ? `${formatClinicDateTime(dossier.user.termsAcceptedAt)} (v${dossier.user.termsVersion ?? "?"})` : "Not recorded"}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Last sign-in</dt><dd className="font-medium">{dossier.user.lastLoginAt ? formatClinicDateTime(dossier.user.lastLoginAt) : "Never"}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Account</dt><dd><Link className="font-medium underline" href={`/admin/users/${dossier.user.id}`}>Open full account</Link></dd></div>
+                {canOpenAccounts && <div><dt className="text-xs text-muted-foreground">Account</dt><dd><Link className="font-medium underline" href={`/admin/users/${dossier.user.id}`}>Open full account</Link></dd></div>}
               </dl>
             </CardContent>
           </Card>

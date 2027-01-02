@@ -5,9 +5,11 @@ import { forbidden, notFound } from "@/lib/errors";
 import { DOWNLOAD_URL_TTL_SECONDS, presignDownload } from "@/lib/storage";
 import { portfolioItemIsPublic } from "@/lib/doctor-profile";
 import { writeAudit } from "@/lib/audit";
+import { getAdminAccess } from "@/lib/superadmin/access";
+import { can } from "@/lib/superadmin/permissions";
 
 // GET /api/doctor-files/[id] — download a doctor portfolio attachment.
-// The owning doctor may always fetch it; anyone signed in may fetch it while the item is published
+// The owning doctor and verification staff may always fetch it; anyone signed in may fetch it while the item is published
 // (case studies only with recorded consent). Private items are reported as "not found".
 export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) => {
   const id = parseId((await params).id);
@@ -18,8 +20,9 @@ export const GET = withAuth<{ id: string }>(null, async (req, { user, params }) 
   });
   if (!file) throw notFound("File not found");
 
-  const isOwner = file.doctor.userId === user.id || user.role === "ADMIN";
-  if (!isOwner) {
+  const access = user.role === "ADMIN" ? await getAdminAccess(user) : null;
+  const reviewer = Boolean(access && can(access.permissions, "DOCTORS", "APPROVE"));
+  if (file.doctor.userId !== user.id && !reviewer) {
     if (file.doctor.verificationStatus !== "VERIFIED" || file.doctor.user.status !== "ACTIVE" || file.doctor.user.deletedAt) {
       throw notFound("File not found");
     }
